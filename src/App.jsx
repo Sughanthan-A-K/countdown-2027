@@ -1358,8 +1358,8 @@ function App() {
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
-          {/* Full Screen Multiverse Cosmos / Portal Environment (Floods entire viewport for Dec 16) */}
-          {isDec16Card && (
+          {/* Full Screen Multiverse Cosmos / Portal Environment: Hidden for now (preserved, not deleted) */}
+          {false && isDec16Card && (
             <>
               {/* Cosmos Nebula while cracking */}
               {lokiCrackStage >= 2 && lokiCrackStage < 5 && (
