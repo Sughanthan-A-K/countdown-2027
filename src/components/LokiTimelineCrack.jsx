@@ -24,7 +24,7 @@ import { motion } from 'framer-motion';
  *   - 1.0s: Final perimeter cracks reach outer corners.
  *   - 1.5s: Glass completely shatters into the portal!
  */
-export default function LokiTimelineCrack({ 
+function LokiTimelineCrack({ 
   crackStage = 0, 
   stage4Step = null, 
   activeBeams = null, 
@@ -119,37 +119,53 @@ export default function LokiTimelineCrack({
             scale: (crackStage >= 3 || previewAllBeams) ? 1.35 : (crackStage === 2 ? 1.0 : 0.8),
           }}
           transition={{ duration: 1.2, ease: "easeOut" }}
-          className="absolute w-80 h-96 rounded-full pointer-events-none"
+          className="absolute w-96 h-[460px] rounded-full pointer-events-none"
           style={{
-            background: 'radial-gradient(ellipse at 50% 50%, rgba(16,185,129,0.85) 0%, rgba(5,150,105,0.45) 50%, transparent 75%)',
-            filter: 'blur(35px)'
+            background: 'radial-gradient(ellipse at 50% 50%, rgba(16,185,129,0.75) 0%, rgba(5,150,105,0.42) 38%, rgba(5,150,105,0.12) 64%, transparent 82%)',
+            transform: 'translateZ(0)',
+            willChange: 'transform, opacity'
           }}
         />
       )}
 
-      {/* Internal Glass Reflection Glow on Tap 3 / Climax: Volumetric anime neon-green radiation preserving card text readability */}
+      {/* Internal Glass Reflection Glow on Tap 3 / Climax: GPU-composited opacity cross-fade (zero CPU blur/gradient repaint) */}
       {(crackStage >= 3 || previewAllBeams) && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={previewAllBeams ? { opacity: 0.25 } : {
-            opacity: [0, 0.2, 0.4, 0.6, 0.72, 0.75],
-            background: [
-              "radial-gradient(circle at 50% 46%, rgba(16,185,129,0.3) 0%, rgba(5,150,105,0.15) 45%, transparent 75%)",
-              "radial-gradient(circle at 50% 46%, rgba(52,211,153,0.45) 0%, rgba(16,185,129,0.25) 50%, transparent 80%)",
-              "radial-gradient(circle at 50% 46%, rgba(110,231,183,0.6) 0%, rgba(52,211,153,0.38) 45%, rgba(16,185,129,0.18) 70%, transparent 90%)",
-              "radial-gradient(circle at 50% 46%, rgba(209,250,229,0.7) 0%, rgba(52,211,153,0.5) 40%, rgba(16,185,129,0.22) 75%, transparent 100%)",
-              "radial-gradient(circle at 50% 46%, rgba(236,253,245,0.8) 0%, rgba(110,231,183,0.65) 45%, rgba(16,185,129,0.35) 80%, transparent 100%)",
-              "radial-gradient(circle at 50% 46%, rgba(236,253,245,0.82) 0%, rgba(110,231,183,0.68) 48%, rgba(16,185,129,0.38) 85%, transparent 100%)"
-            ]
-          }}
-          transition={previewAllBeams ? { duration: 0.3 } : {
-            duration: 4.5,
-            times: [0, 0.25, 0.45, 0.65, 0.85, 1.0],
-            ease: "easeInOut"
-          }}
-          className="absolute inset-0 pointer-events-none z-[45]"
-          style={{ mixBlendMode: "screen", filter: "blur(14px)" }}
-        />
+        <div className="absolute inset-0 pointer-events-none z-[45] rounded-3xl overflow-hidden" style={{ mixBlendMode: "screen" }}>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={previewAllBeams ? { opacity: 0.25 } : {
+              opacity: [0, 0.25, 0.45, 0.35, 0.25, 0.2]
+            }}
+            transition={previewAllBeams ? { duration: 0.3 } : {
+              duration: 4.5,
+              times: [0, 0.25, 0.45, 0.65, 0.85, 1.0],
+              ease: "easeInOut"
+            }}
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background: "radial-gradient(circle at 50% 46%, rgba(52,211,153,0.55) 0%, rgba(16,185,129,0.3) 45%, rgba(5,150,105,0.12) 72%, transparent 95%)",
+              willChange: 'opacity'
+            }}
+          />
+          {!previewAllBeams && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{
+                opacity: [0, 0.05, 0.28, 0.62, 0.78, 0.82]
+              }}
+              transition={{
+                duration: 4.5,
+                times: [0, 0.25, 0.45, 0.65, 0.85, 1.0],
+                ease: "easeInOut"
+              }}
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background: "radial-gradient(circle at 50% 46%, rgba(236,253,245,0.85) 0%, rgba(110,231,183,0.65) 45%, rgba(16,185,129,0.35) 80%, transparent 100%)",
+                willChange: 'opacity'
+              }}
+            />
+          )}
+        </div>
       )}
 
       {/* ============================================================ */}
@@ -387,10 +403,10 @@ export default function LokiTimelineCrack({
                 <stop offset="100%" stopColor="#059669" stopOpacity="0" />
               </linearGradient>
 
-              {/* Crisp piercing beam glow */}
-              <filter id="outwardBeamGlow" x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation="3.5" result="blur1" />
-                <feGaussianBlur stdDeviation="9" result="blur2" />
+              {/* Crisp piercing beam glow (bounded to viewport for mobile/TV GPU stability) */}
+              <filter id="outwardBeamGlow" filterUnits="userSpaceOnUse" x="-1200" y="-1200" width="2600" height="3200">
+                <feGaussianBlur stdDeviation="3" result="blur1" />
+                <feGaussianBlur stdDeviation="7" result="blur2" />
                 <feMerge>
                   <feMergeNode in="blur2" />
                   <feMergeNode in="blur1" />
@@ -401,18 +417,15 @@ export default function LokiTimelineCrack({
 
             {/* ============================================================ */}
             {/* TAP 3 CLIMAX SEQUENCE: ACCELERATING TAK... TAK, TAK, TAK! */}
-            {/* 11 Checked Lights emerge with organic accelerating rhythm: */}
-            {/* Starts steady (0.15s, 0.70s) -> then faster (1.15s, 1.50s) -> then rapid (1.80s, 2.05s, 2.25s) -> then lightning bursts (2.42s, 2.56s, 2.68s, 2.78s)! */}
-            {/* Once emerged, every light blazes and smoothly morphs into pure blinding supernova white! */}
+            {/* Single group filter avoids 14 separate 9000px offscreen blur buffers */}
             {/* ============================================================ */}
             {showOuterBeams && (
-              <g key="tap-3-climax-light-shafts">
+              <g key="tap-3-climax-light-shafts" filter="url(#outwardBeamGlow)">
                 {/* 1. Beam 102: Tap 3 Beam 2 Lower-Left Spine Seam (0.15s) - TAK! */}
                 {isBeamActive(102) && (
                   <motion.polygon
                     points={getDynamicBeamPoints(102, "102,185 85,248 -2600,4500 -3200,3800")}
                     fill="url(#outwardBeam2)"
-                    filter="url(#outwardBeamGlow)"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: [0, 0.9, 1.0] }}
                     transition={{ duration: 0.25, delay: previewAllBeams ? 0 : 0.15, ease: "easeOut" }}
@@ -424,7 +437,6 @@ export default function LokiTimelineCrack({
                   <motion.polygon
                     points={getDynamicBeamPoints(1, "76,100 45,108 -3400,-2600 -2400,-3600")}
                     fill="url(#outwardBeamUpperLeft)"
-                    filter="url(#outwardBeamGlow)"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: [0, 0.88, 1.0] }}
                     transition={{ duration: 0.22, delay: previewAllBeams ? 0 : 0.70, ease: "easeOut" }}
@@ -436,7 +448,6 @@ export default function LokiTimelineCrack({
                   <motion.polygon
                     points={getDynamicBeamPoints(2, "165,138 182,148 4500,1800 4200,300")}
                     fill="url(#outwardBeamMidRightSeam)"
-                    filter="url(#outwardBeamGlow)"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: [0, 0.88, 1.0] }}
                     transition={{ duration: 0.20, delay: previewAllBeams ? 0 : 1.15, ease: "easeOut" }}
@@ -448,7 +459,6 @@ export default function LokiTimelineCrack({
                   <motion.polygon
                     points={getDynamicBeamPoints(4, "85,248 126,274 3800,4200 3000,4800")}
                     fill="url(#outwardBeamLowerRightSeam)"
-                    filter="url(#outwardBeamGlow)"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: [0, 0.9, 1.0] }}
                     transition={{ duration: 0.18, delay: previewAllBeams ? 0 : 1.50, ease: "easeOut" }}
@@ -460,7 +470,6 @@ export default function LokiTimelineCrack({
                   <motion.polygon
                     points={getDynamicBeamPoints(6, "96,350 102,400 1200,4500 200,4500")}
                     fill="url(#outwardBeamBottomSpineSeam)"
-                    filter="url(#outwardBeamGlow)"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: [0, 0.92, 1.0] }}
                     transition={{ duration: 0.15, delay: previewAllBeams ? 0 : 1.80, ease: "easeOut" }}
@@ -472,7 +481,6 @@ export default function LokiTimelineCrack({
                   <motion.polygon
                     points={getDynamicBeamPoints(7, "108,78 92,122 -4200,-1800 -3800,-3200")}
                     fill="url(#beamRedLine2)"
-                    filter="url(#outwardBeamGlow)"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: [0, 0.92, 1.0] }}
                     transition={{ duration: 0.12, delay: previewAllBeams ? 0 : 2.05, ease: "easeOut" }}
@@ -484,7 +492,6 @@ export default function LokiTimelineCrack({
                   <motion.polygon
                     points={getDynamicBeamPoints(8, "104,65 108,78 400,-4200 -800,-3800")}
                     fill="url(#outwardBeamTopSpine)"
-                    filter="url(#outwardBeamGlow)"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: [0, 0.93, 1.0] }}
                     transition={{ duration: 0.10, delay: previewAllBeams ? 0 : 2.25, ease: "easeOut" }}
@@ -496,7 +503,6 @@ export default function LokiTimelineCrack({
                   <motion.polygon
                     points={getDynamicBeamPoints(9, "92,122 64,146 -4500,-600 -4200,-1800")}
                     fill="url(#climaxLeftInfiniteBeam)"
-                    filter="url(#outwardBeamGlow)"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: [0, 0.95, 1.0] }}
                     transition={{ duration: 0.08, delay: previewAllBeams ? 0 : 2.42, ease: "easeOut" }}
@@ -508,7 +514,6 @@ export default function LokiTimelineCrack({
                   <motion.polygon
                     points={getDynamicBeamPoints(10, "92,122 102,185 -4500,1800 -4500,600")}
                     fill="url(#beamRedLine1)"
-                    filter="url(#outwardBeamGlow)"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: [0, 0.95, 1.0] }}
                     transition={{ duration: 0.07, delay: previewAllBeams ? 0 : 2.56, ease: "easeOut" }}
@@ -520,7 +525,6 @@ export default function LokiTimelineCrack({
                   <motion.polygon
                     points={getDynamicBeamPoints(11, "140,152 155,210 4500,3800 4200,2400")}
                     fill="url(#beamRedLine5)"
-                    filter="url(#outwardBeamGlow)"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: [0, 0.95, 1.0] }}
                     transition={{ duration: 0.06, delay: previewAllBeams ? 0 : 2.68, ease: "easeOut" }}
@@ -532,7 +536,6 @@ export default function LokiTimelineCrack({
                   <motion.polygon
                     points={getDynamicBeamPoints(12, "102,185 140,152 4800,-400 3800,-1600")}
                     fill="url(#climaxCenterInfiniteBeam)"
-                    filter="url(#outwardBeamGlow)"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: [0, 1.0] }}
                     transition={{ duration: 0.06, delay: previewAllBeams ? 0 : 2.78, ease: "easeOut" }}
@@ -544,7 +547,6 @@ export default function LokiTimelineCrack({
                   <motion.polygon
                     points={getDynamicBeamPoints(101, "102,185 140,152 4200,-1600 3200,-2200")}
                     fill="url(#outwardBeam1)"
-                    filter="url(#outwardBeamGlow)"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ duration: 0.1, delay: previewAllBeams ? 0 : 0.35, ease: "easeOut" }}
@@ -554,7 +556,6 @@ export default function LokiTimelineCrack({
                   <motion.polygon
                     points={getDynamicBeamPoints(3, "168,22 200,5 3800,-1600 3200,-2400")}
                     fill="url(#microBeamTopRight)"
-                    filter="url(#outwardBeamGlow)"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 0.85 }}
                     transition={{ duration: 0.22, delay: previewAllBeams ? 0 : 1.35, ease: "easeOut" }}
@@ -564,7 +565,6 @@ export default function LokiTimelineCrack({
                   <motion.polygon
                     points={getDynamicBeamPoints(5, "14,382 0,400 -2600,4800 -3400,4000")}
                     fill="url(#microBeamBottomCorner)"
-                    filter="url(#outwardBeamGlow)"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 0.85 }}
                     transition={{ duration: 0.18, delay: previewAllBeams ? 0 : 1.65, ease: "easeOut" }}
@@ -583,79 +583,74 @@ export default function LokiTimelineCrack({
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
-          <filter id="pureGreenGlow" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation={crackStage >= 3 ? "2.2" : "1.2"} />
+          <filter id="pureGreenGlow" filterUnits="userSpaceOnUse" x="-40" y="-40" width="280" height="480">
+            <feGaussianBlur stdDeviation={crackStage >= 3 ? "2.0" : "1.2"} />
           </filter>
         </defs>
 
         {/* ============================================================ */}
         {/* TAP 3 / CLIMAX: ESCALATING ANIME NEON GREEN & WHITE SWELLING OVER THE CARD */}
-        {/* Blends smoothly from epicenter (100, 195) with pre-blast screen-pulsing buildup */}
+        {/* Smoothly cross-faded gradients (zero CPU Gaussian blur or discrete fill snap) */}
         {/* ============================================================ */}
         {(crackStage >= 3 || previewAllBeams) && (
           <g key="crack-stage-3-center-bright-core">
             <defs>
-              {/* Natural behind-the-glass blur filter for organic glass depth */}
-              <filter id="naturalGlassRefractGlow" x="-30%" y="-30%" width="160%" height="160%">
-                <feGaussianBlur stdDeviation="14" result="softBlur" />
-                <feMerge>
-                  <feMergeNode in="softBlur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-
-              {/* Anime High-Energy Neon: Vibrant emerald & mint aura with balanced white specular highlight (protects text contrast) */}
               <radialGradient id="animeNeonGreenCore" cx="50%" cy="48%" r="50%">
                 <stop offset="0%" stopColor="#ffffff" stopOpacity="0.85" />
                 <stop offset="18%" stopColor="#a7f3d0" stopOpacity="0.75" />
                 <stop offset="45%" stopColor="#34d399" stopOpacity="0.55" />
-                <stop offset="75%" stopColor="#10b981" stopOpacity="0.3" />
+                <stop offset="75%" stopColor="#10b981" stopOpacity="0.25" />
                 <stop offset="100%" stopColor="#059669" stopOpacity="0" />
               </radialGradient>
               <radialGradient id="animeSupernovaBurst" cx="50%" cy="48%" r="50%">
                 <stop offset="0%" stopColor="#ffffff" stopOpacity="0.95" />
                 <stop offset="22%" stopColor="#d1fae5" stopOpacity="0.85" />
-                <stop offset="50%" stopColor="#34d399" stopOpacity="0.7" />
-                <stop offset="80%" stopColor="#10b981" stopOpacity="0.4" />
+                <stop offset="50%" stopColor="#34d399" stopOpacity="0.65" />
+                <stop offset="80%" stopColor="#10b981" stopOpacity="0.3" />
                 <stop offset="100%" stopColor="#047857" stopOpacity="0" />
               </radialGradient>
             </defs>
 
-            {/* 1. Concentric Radial Wave: Feathered organically across card with rapid pre-blast pulsing */}
-            <g filter="url(#naturalGlassRefractGlow)">
+            <g style={{ mixBlendMode: "screen" }}>
               <motion.circle
                 cx="100"
                 cy="195"
                 r={circleRadius || 160}
                 fill="url(#animeNeonGreenCore)"
-                initial={{ scale: previewAllBeams ? 1.0 : 0.15, opacity: previewAllBeams ? 0.7 : 0 }}
+                initial={{ scale: previewAllBeams ? 1.0 : 0.15, opacity: previewAllBeams ? 0.72 : 0 }}
                 animate={previewAllBeams ? {
                   scale: 1.0,
-                  opacity: 0.72,
-                  fill: "url(#animeNeonGreenCore)"
+                  opacity: 0.72
                 } : {
-                  // Starts small green (0.15) at 0s, expands with accelerating Tak lights up to 2.4s, reaches 1.0 at 2.6s, then does an intense rapid pre-blast energetic pulse (3.5s - 4.5s)!
                   scale: [0.15, 0.35, 0.65, 0.95, 1.0, 1.02, 1.08, 1.04, 1.15],
-                  opacity: [0, 0.4, 0.58, 0.72, 0.8, 0.85, 0.95, 0.88, 1.0],
-                  fill: [
-                    "url(#animeNeonGreenCore)",
-                    "url(#animeNeonGreenCore)",
-                    "url(#animeNeonGreenCore)",
-                    "url(#animeSupernovaBurst)",
-                    "url(#animeSupernovaBurst)",
-                    "url(#animeSupernovaBurst)",
-                    "url(#animeSupernovaBurst)",
-                    "url(#animeSupernovaBurst)",
-                    "url(#animeSupernovaBurst)"
-                  ]
+                  opacity: [0, 0.4, 0.58, 0.35, 0.2, 0.15, 0.15, 0.1, 0.1]
                 }}
                 transition={previewAllBeams ? { duration: 0.3 } : {
                   duration: 4.5,
                   times: [0, 0.25, 0.45, 0.6, 0.75, 0.82, 0.88, 0.94, 1.0],
                   ease: "easeInOut"
                 }}
-                style={{ mixBlendMode: "screen" }}
+                style={{ transformOrigin: "100px 195px" }}
               />
+              {!previewAllBeams && (
+                <motion.circle
+                  cx="100"
+                  cy="195"
+                  r={circleRadius || 160}
+                  fill="url(#animeSupernovaBurst)"
+                  initial={{ scale: 0.15, opacity: 0 }}
+                  animate={{
+                    scale: [0.15, 0.35, 0.65, 0.95, 1.0, 1.02, 1.08, 1.04, 1.15],
+                    opacity: [0, 0, 0.15, 0.55, 0.72, 0.8, 0.9, 0.84, 0.98]
+                  }}
+                  transition={{
+                    duration: 4.5,
+                    times: [0, 0.25, 0.45, 0.6, 0.75, 0.82, 0.88, 0.94, 1.0],
+                    ease: "easeInOut"
+                  }}
+                  style={{ transformOrigin: "100px 195px" }}
+                />
+              )}
             </g>
           </g>
         )}
@@ -864,3 +859,5 @@ export default function LokiTimelineCrack({
     </div>
   );
 }
+
+export default React.memo(LokiTimelineCrack);

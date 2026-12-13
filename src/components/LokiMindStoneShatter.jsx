@@ -10,7 +10,7 @@ import { motion } from 'framer-motion';
  * - Pure neon green & incandescent white shockwave flashes
  * - Dispersing glass crystalline dust
  */
-export default function LokiMindStoneShatter({ onAnimationComplete }) {
+function LokiMindStoneShatter({ onAnimationComplete }) {
   // 18 realistic polygonal crystalline glass shards with high-energy explosive trajectories
   const shards = [
     // Top-Left corner & razor slivers
@@ -63,7 +63,7 @@ export default function LokiMindStoneShatter({ onAnimationComplete }) {
           style={{ mixBlendMode: 'screen', transform: 'translateZ(0)', willChange: 'opacity' }}
         />
 
-        {/* 0B. Card Center Blinding Supernova Epicenter Burst */}
+        {/* 0B. Card Center Blinding Supernova Epicenter Burst (soft gradient instead of scaled blur-3xl) */}
         <motion.div
           initial={{ opacity: 1, scale: 0.05 }}
           animate={{ 
@@ -71,8 +71,12 @@ export default function LokiMindStoneShatter({ onAnimationComplete }) {
             scale: [0.05, 4.5, 7.5] 
           }}
           transition={{ duration: 0.6, ease: [0.02, 0.98, 0.15, 1] }}
-          className="absolute w-80 h-80 rounded-full bg-white blur-2xl pointer-events-none z-[120]"
-          style={{ transform: 'translateZ(0)', willChange: 'transform, opacity' }}
+          className="absolute w-96 h-96 rounded-full pointer-events-none z-[120]"
+          style={{
+            background: 'radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(255,255,255,0.85) 30%, rgba(167,243,208,0.4) 58%, transparent 78%)',
+            transform: 'translateZ(0)',
+            willChange: 'transform, opacity'
+          }}
         />
         <motion.div
           initial={{ opacity: 1, scale: 0.1 }}
@@ -81,26 +85,30 @@ export default function LokiMindStoneShatter({ onAnimationComplete }) {
             scale: [0.1, 5.5, 9.0] 
           }}
           transition={{ duration: 0.8, ease: "easeOut" }}
-          className="absolute w-96 h-96 rounded-full bg-emerald-400/90 blur-3xl pointer-events-none z-[110]"
-          style={{ transform: 'translateZ(0)', willChange: 'transform, opacity' }}
+          className="absolute w-[440px] h-[440px] rounded-full pointer-events-none z-[110]"
+          style={{
+            background: 'radial-gradient(circle, rgba(52,211,153,0.95) 0%, rgba(16,185,129,0.65) 38%, rgba(5,150,105,0.2) 65%, transparent 82%)',
+            transform: 'translateZ(0)',
+            willChange: 'transform, opacity'
+          }}
         />
 
         {/* 1. Fast Full-Screen High-Velocity Shockwave Ring Expanding outward past screen */}
         <motion.div
-          initial={{ scale: 0.05, opacity: 1, borderWidth: '40px' }}
+          initial={{ scale: 0.05, opacity: 1 }}
           animate={{ 
             scale: [0.05, 8.5], 
-            opacity: [1, 0.9, 0],
-            borderWidth: ['40px', '1px']
+            opacity: [1, 0.9, 0]
           }}
           transition={{ 
             duration: 1.2, 
             ease: [0.02, 0.9, 0.2, 1] 
           }}
-          className="absolute rounded-full border-white shadow-[0_0_120px_#34d399,_inset_0_0_80px_#a7f3d0] pointer-events-none z-[100]"
+          className="absolute rounded-full pointer-events-none z-[100]"
           style={{
-            width: '320px',
-            height: '320px',
+            width: '340px',
+            height: '340px',
+            background: 'radial-gradient(circle, transparent 54%, rgba(167,243,208,0.45) 62%, rgba(255,255,255,0.98) 68%, rgba(52,211,153,0.8) 74%, transparent 82%)',
             transform: 'translateZ(0)',
             willChange: 'transform, opacity'
           }}
@@ -108,21 +116,21 @@ export default function LokiMindStoneShatter({ onAnimationComplete }) {
 
         {/* 2. Secondary Emerald Expansion Shockwave sweeping entire display */}
         <motion.div
-          initial={{ scale: 0.05, opacity: 1, borderWidth: '32px' }}
+          initial={{ scale: 0.05, opacity: 1 }}
           animate={{ 
             scale: [0.05, 9.8], 
-            opacity: [1, 0.75, 0],
-            borderWidth: ['32px', '2px']
+            opacity: [1, 0.75, 0]
           }}
           transition={{ 
             duration: 1.4, 
             delay: 0.03,
             ease: [0.05, 0.92, 0.25, 1] 
           }}
-          className="absolute rounded-full border-teal-200 shadow-[0_0_140px_#10b981] pointer-events-none z-[95]"
+          className="absolute rounded-full pointer-events-none z-[95]"
           style={{
-            width: '280px',
-            height: '280px',
+            width: '300px',
+            height: '300px',
+            background: 'radial-gradient(circle, transparent 56%, rgba(16,185,129,0.5) 64%, rgba(153,246,228,0.92) 70%, rgba(16,185,129,0.45) 77%, transparent 85%)',
             transform: 'translateZ(0)',
             willChange: 'transform, opacity'
           }}
@@ -140,10 +148,11 @@ export default function LokiMindStoneShatter({ onAnimationComplete }) {
             delay: 0.05,
             ease: "easeOut" 
           }}
-          className="absolute rounded-full bg-radial from-emerald-300/80 via-teal-500/50 to-transparent blur-3xl pointer-events-none z-[90]"
+          className="absolute rounded-full pointer-events-none z-[90]"
           style={{
-            width: '360px',
-            height: '360px',
+            width: '420px',
+            height: '420px',
+            background: 'radial-gradient(circle, rgba(110,231,183,0.75) 0%, rgba(20,184,166,0.42) 45%, transparent 76%)',
             transform: 'translateZ(0)',
             willChange: 'transform, opacity'
           }}
@@ -172,9 +181,8 @@ export default function LokiMindStoneShatter({ onAnimationComplete }) {
             className="absolute w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px] rounded-3xl pointer-events-none"
             style={{
               clipPath: s.clip,
-              background: 'linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(52,211,153,0.9) 35%, rgba(5,150,105,0.95) 100%)',
+              background: 'linear-gradient(135deg, rgba(255,255,255,0.92) 0%, rgba(52,211,153,0.9) 35%, rgba(5,150,105,0.95) 100%)',
               border: '2px solid rgba(255, 255, 255, 0.95)',
-              boxShadow: '0 0 35px rgba(52,211,153,0.9), inset 0 0 20px rgba(255,255,255,0.7)',
               backfaceVisibility: 'hidden',
               transform: 'translateZ(0)',
               willChange: 'transform, opacity'
@@ -188,3 +196,5 @@ export default function LokiMindStoneShatter({ onAnimationComplete }) {
     </div>
   );
 }
+
+export default React.memo(LokiMindStoneShatter);

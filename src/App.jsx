@@ -471,6 +471,19 @@ function App() {
       setLokiCrackStage(0);
     }
   }, [isDec16Card, lokiCrackStage]);
+
+  // Tap 3 on Dec 16: switch to dark mode and automatically shatter after 4.5s (with cleanup on reset/unmount)
+  useEffect(() => {
+    if (!isDec16Card || lokiCrackStage !== 3) return;
+    setIsDarkMode(true);
+    try {
+      localStorage.setItem('isDarkMode', 'true');
+    } catch (e) {}
+    const shatterTimer = setTimeout(() => {
+      setLokiCrackStage(5);
+    }, 4500);
+    return () => clearTimeout(shatterTimer);
+  }, [isDec16Card, lokiCrackStage]);
   
   // Diwali Frame states
   const [diwaliRevealed, setDiwaliRevealed] = useState(() => localStorage.getItem('diwaliEventDone_2026') === 'true');
@@ -1367,27 +1380,18 @@ function App() {
                     className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(16,185,129,0.35)_0%,_rgba(6,78,59,0.25)_40%,_rgba(0,0,0,0.95)_75%)]"
                   />
 
-                  {/* Glowing green multiverse stars specks */}
+                  {/* Glowing green multiverse stars specks (GPU CSS compositor animation) */}
                   {[...Array(35)].map((_, i) => (
-                    <motion.div
+                    <div
                       key={`cosmos-star-${i}`}
-                      initial={{ opacity: 0 }}
-                      animate={{ 
-                        opacity: [0.1, 0.9, 0.1],
-                        scale: [0.5, 1.3, 0.5]
-                      }}
-                      transition={{
-                        duration: 2 + (i % 4) * 0.7,
-                        repeat: Infinity,
-                        delay: (i * 0.12) % 2,
-                        ease: "easeInOut"
-                      }}
-                      className="absolute rounded-full bg-emerald-200 shadow-[0_0_10px_#34d399]"
+                      className="absolute rounded-full bg-emerald-200 shadow-[0_0_8px_#34d399]"
                       style={{
                         width: `${(i % 3) + 1.5}px`,
                         height: `${(i % 3) + 1.5}px`,
                         top: `${(i * 19) % 95}%`,
-                        left: `${(i * 29) % 95}%`
+                        left: `${(i * 29) % 95}%`,
+                        animation: `cosmos-twinkle ${2 + (i % 4) * 0.7}s ease-in-out ${(i * 0.12) % 2}s infinite`,
+                        willChange: 'transform, opacity'
                       }}
                     />
                   ))}
@@ -1817,19 +1821,7 @@ function App() {
                       isDec16UnderlyingHidden={page.isDec16UnderlyingHidden}
                       onLokiCardTap={() => {
                         if (navigator.vibrate) navigator.vibrate(30);
-                        setLokiCrackStage(prev => {
-                          const next = prev < 3 ? prev + 1 : 5;
-                          if (next === 3) {
-                            setIsDarkMode(true);
-                            localStorage.setItem('isDarkMode', 'true');
-                            // Tap 3: Branch bundle forms behind the card, 11 light beams shoot out!
-                            // Card automatically shatters and explodes into cosmic light after 4.5s
-                            setTimeout(() => {
-                              setLokiCrackStage(5);
-                            }, 4500);
-                          }
-                          return next;
-                        });
+                        setLokiCrackStage(prev => (prev < 3 ? prev + 1 : 5));
                       }}
                     />
                   ))
