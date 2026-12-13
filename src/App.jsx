@@ -466,23 +466,15 @@ function App() {
   // Ensure Loki crack stage is strictly 0 whenever we are NOT on Dec 16 (or if dev mode is off)
   // Loki Multiverse easter egg is only active when in devMode OR on actual Dec 16 date
   const isDec16Card = isDevMode && calendarDate.getFullYear() === 2026 && calendarDate.getMonth() === 11 && calendarDate.getDate() === 16;
+  // After Dec 16 shatters (stage 5), advance to Dec 17 so the user can continue swiping
   useEffect(() => {
-    if (!isDec16Card && lokiCrackStage !== 0) {
-      setLokiCrackStage(0);
+    if (isDec16Card && lokiCrackStage === 5) {
+      const timer = setTimeout(() => {
+        setCalendarDate(prev => addDays(prev, 1));
+        setLokiCrackStage(0);
+      }, 1500);
+      return () => clearTimeout(timer);
     }
-  }, [isDec16Card, lokiCrackStage]);
-
-  // Tap 3 on Dec 16: switch to dark mode and automatically shatter after 4.5s (with cleanup on reset/unmount)
-  useEffect(() => {
-    if (!isDec16Card || lokiCrackStage !== 3) return;
-    setIsDarkMode(true);
-    try {
-      localStorage.setItem('isDarkMode', 'true');
-    } catch (e) {}
-    const shatterTimer = setTimeout(() => {
-      setLokiCrackStage(5);
-    }, 4500);
-    return () => clearTimeout(shatterTimer);
   }, [isDec16Card, lokiCrackStage]);
   
   // Diwali Frame states
@@ -1202,7 +1194,7 @@ function App() {
     const isSharedDiwaliInTutorial = (tutorialState === 3 || tutorialState === 4) && pendingSharedDate && pendingSharedDate.getMonth() === 10 && pendingSharedDate.getDate() === 8;
     const pages = [0, 1, 2].map((i) => {
     const pageDate = addDays(calendarDate, i);
-    const isHiddenBehindDec16 = isDec16Active && i > 0;
+    const isHiddenBehindDec16 = false;
     const isDiwaliDate = pageDate.getMonth() === 10 && pageDate.getDate() === 8;
     return {
       id: `${pageDate.getTime()}-${resetCount}`, 
@@ -1380,26 +1372,35 @@ function App() {
                     className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(16,185,129,0.35)_0%,_rgba(6,78,59,0.25)_40%,_rgba(0,0,0,0.95)_75%)]"
                   />
 
-                  {/* Glowing green multiverse stars specks (GPU CSS compositor animation) */}
+                  {/* Glowing green multiverse stars specks */}
                   {[...Array(35)].map((_, i) => (
-                    <div
+                    <motion.div
                       key={`cosmos-star-${i}`}
-                      className="absolute rounded-full bg-emerald-200 shadow-[0_0_8px_#34d399]"
+                      initial={{ opacity: 0 }}
+                      animate={{ 
+                        opacity: [0.1, 0.9, 0.1],
+                        scale: [0.5, 1.3, 0.5]
+                      }}
+                      transition={{
+                        duration: 2 + (i % 4) * 0.7,
+                        repeat: Infinity,
+                        delay: (i * 0.12) % 2,
+                        ease: "easeInOut"
+                      }}
+                      className="absolute rounded-full bg-emerald-200 shadow-[0_0_10px_#34d399]"
                       style={{
                         width: `${(i % 3) + 1.5}px`,
                         height: `${(i % 3) + 1.5}px`,
                         top: `${(i * 19) % 95}%`,
-                        left: `${(i * 29) % 95}%`,
-                        animation: `cosmos-twinkle ${2 + (i % 4) * 0.7}s ease-in-out ${(i * 0.12) % 2}s infinite`,
-                        willChange: 'transform, opacity'
+                        left: `${(i * 29) % 95}%`
                       }}
                     />
                   ))}
                 </div>
               )}
 
-              {/* Loki Time Portal & Multiverse Branches: Mounted on stage 3 so the bundle branch network is alive behind the card during Tap 3 cracks, and unbundles smoothly into the universe upon card explosion (Stage 5) */}
-              {isDec16Card && lokiCrackStage >= 3 && (
+              {/* Loki Time Portal & Multiverse Branches: Hidden for now (preserved, not deleted) */}
+              {false && isDec16Card && lokiCrackStage >= 3 && (
                 <LokiTimelinePortal crackStage={lokiCrackStage} />
               )}
             </>
@@ -1821,7 +1822,19 @@ function App() {
                       isDec16UnderlyingHidden={page.isDec16UnderlyingHidden}
                       onLokiCardTap={() => {
                         if (navigator.vibrate) navigator.vibrate(30);
-                        setLokiCrackStage(prev => (prev < 3 ? prev + 1 : 5));
+                        setLokiCrackStage(prev => {
+                          const next = prev < 3 ? prev + 1 : 5;
+                          if (next === 3) {
+                            setIsDarkMode(true);
+                            localStorage.setItem('isDarkMode', 'true');
+                            // Tap 3: Branch bundle forms behind the card, 11 light beams shoot out!
+                            // Card automatically shatters and explodes into cosmic light after 4.5s
+                            setTimeout(() => {
+                              setLokiCrackStage(5);
+                            }, 4500);
+                          }
+                          return next;
+                        });
                       }}
                     />
                   ))
