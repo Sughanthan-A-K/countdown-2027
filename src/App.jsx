@@ -464,8 +464,11 @@ function App() {
   }, []);
 
   // Ensure Loki crack stage is strictly 0 whenever we are NOT on Dec 16 (or if dev mode is off)
-  // Loki Multiverse easter egg is only active when in devMode OR on actual Dec 16 date
-  const isDec16Card = isDevMode && calendarDate.getFullYear() === 2026 && calendarDate.getMonth() === 11 && calendarDate.getDate() === 16;
+  // Loki Multiverse easter egg is only active when Dec 17+ has arrived (or in devMode for testing)
+  const todayReal = normalizeDate(new Date());
+  const dec17Release = new Date(2026, 11, 17);
+  const isDec17OrLater = todayReal.getTime() >= dec17Release.getTime();
+  const isDec16Card = (isDevMode || isDec17OrLater) && calendarDate.getFullYear() === 2026 && calendarDate.getMonth() === 11 && calendarDate.getDate() === 16;
   // After Dec 16 shatters (stage 5), advance to Dec 17 so the user can continue swiping
   useEffect(() => {
     if (isDec16Card && lokiCrackStage === 5) {
