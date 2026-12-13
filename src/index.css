@@ -41,8 +41,17 @@ body {
 }
 
 @keyframes loki-head-crawl {
-  0% { stroke-dashoffset: var(--dash-start, 70); }
-  100% { stroke-dashoffset: var(--dash-end, -1020); }
+  0% {
+    stroke-dashoffset: var(--dash-start, 70);
+    opacity: var(--head-opacity, 1);
+  }
+  88% {
+    opacity: var(--head-opacity, 1);
+  }
+  100% {
+    stroke-dashoffset: var(--dash-end, -1260);
+    opacity: 0;
+  }
 }
 
 .loki-wind-sway {

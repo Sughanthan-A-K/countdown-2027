@@ -7,6 +7,7 @@ import { cosmicFilaments } from './cosmicFilamentsData';
  *
  * Symmetrical bi-directional organic venom life pulse spreading outward from user tap point:
  * - Uses normalized pathLength="1000" + pure CSS compositor keyframes (zero Framer Motion JS overhead)
+ * - Smooth fade-out at 88%-100% with non-wrapping dash gap prevents blinking/cutting or stuck edge dots
  * - Uses layered halo strokes instead of expensive per-path CSS blur/drop-shadow filters
  */
 const LokiLifePowerSpread = React.memo(function LokiLifePowerSpread({
@@ -48,7 +49,7 @@ const LokiLifePowerSpread = React.memo(function LokiLifePowerSpread({
   const renderVenomPulseFull = (pathD, distance, key) => {
     if (!pathD || distance <= 5) return null;
 
-    // Normalized dash lengths on pathLength="1000" so pulses never wrap/blink or cut early
+    // Normalized dash lengths on pathLength="1000" with 1600 gap and -1260 end so pulses never wrap/blink or stick
     const normHead = Math.min(240, Math.max(55, (headLen / Math.max(100, distance)) * 1000));
     const normHeadMid = Math.max(45, normHead * 0.88);
     const normSpark = Math.max(32, normHead * 0.65);
@@ -106,9 +107,9 @@ const LokiLifePowerSpread = React.memo(function LokiLifePowerSpread({
           stroke="#008f4c"
           strokeWidth={14 * strokeScale}
           strokeLinecap="round"
-          strokeDasharray={`${normHead.toFixed(1)} 1200`}
+          strokeDasharray={`${normHead.toFixed(1)} 1600`}
           className="loki-head-anim"
-          style={{ '--dash-start': `${normHead.toFixed(1)}`, '--dash-end': '-1040', opacity: 0.45 }}
+          style={{ '--dash-start': `${normHead.toFixed(1)}`, '--dash-end': '-1260', '--head-opacity': 0.45 }}
         />
         <path
           d={pathD}
@@ -117,9 +118,9 @@ const LokiLifePowerSpread = React.memo(function LokiLifePowerSpread({
           stroke="#00c853"
           strokeWidth={8 * strokeScale}
           strokeLinecap="round"
-          strokeDasharray={`${normHeadMid.toFixed(1)} 1200`}
+          strokeDasharray={`${normHeadMid.toFixed(1)} 1600`}
           className="loki-head-anim"
-          style={{ '--dash-start': `${normHeadMid.toFixed(1)}`, '--dash-end': '-1040', opacity: 0.92 }}
+          style={{ '--dash-start': `${normHeadMid.toFixed(1)}`, '--dash-end': '-1260', '--head-opacity': 0.92 }}
         />
 
         {/* 3. Electric neon spark & white filament at creeping tip (halo + core) */}
@@ -130,9 +131,9 @@ const LokiLifePowerSpread = React.memo(function LokiLifePowerSpread({
           stroke="#39ff14"
           strokeWidth={Math.max(2.2, 6.2 * strokeScale)}
           strokeLinecap="round"
-          strokeDasharray={`${normSpark.toFixed(1)} 1200`}
+          strokeDasharray={`${normSpark.toFixed(1)} 1600`}
           className="loki-head-anim"
-          style={{ '--dash-start': `${normSpark.toFixed(1)}`, '--dash-end': '-1040', opacity: 0.35 }}
+          style={{ '--dash-start': `${normSpark.toFixed(1)}`, '--dash-end': '-1260', '--head-opacity': 0.35 }}
         />
         <path
           d={pathD}
@@ -141,9 +142,9 @@ const LokiLifePowerSpread = React.memo(function LokiLifePowerSpread({
           stroke="#39ff14"
           strokeWidth={Math.max(1.2, 3.8 * strokeScale)}
           strokeLinecap="round"
-          strokeDasharray={`${normSpark.toFixed(1)} 1200`}
+          strokeDasharray={`${normSpark.toFixed(1)} 1600`}
           className="loki-head-anim"
-          style={{ '--dash-start': `${normSpark.toFixed(1)}`, '--dash-end': '-1040', opacity: 1 }}
+          style={{ '--dash-start': `${normSpark.toFixed(1)}`, '--dash-end': '-1260', '--head-opacity': 1 }}
         />
         <path
           d={pathD}
@@ -152,9 +153,9 @@ const LokiLifePowerSpread = React.memo(function LokiLifePowerSpread({
           stroke="#ffffff"
           strokeWidth={Math.max(0.8, 1.8 * strokeScale)}
           strokeLinecap="round"
-          strokeDasharray={`${normCore.toFixed(1)} 1200`}
+          strokeDasharray={`${normCore.toFixed(1)} 1600`}
           className="loki-head-anim"
-          style={{ '--dash-start': `${normCore.toFixed(1)}`, '--dash-end': '-1040', opacity: 1 }}
+          style={{ '--dash-start': `${normCore.toFixed(1)}`, '--dash-end': '-1260', '--head-opacity': 1 }}
         />
       </g>
     );
@@ -415,7 +416,7 @@ const FilamentItem = React.memo(function FilamentItem({
             opacity={0.85}
           />
 
-          {/* Crawling living venom head (normalized pathLength="1000": never wraps or blinks) */}
+          {/* Crawling living venom head (normalized pathLength="1000" with smooth fadeout: zero blink/wrap) */}
           <path
             d={initialD}
             pathLength="1000"
@@ -423,9 +424,9 @@ const FilamentItem = React.memo(function FilamentItem({
             stroke="#008f4c"
             strokeWidth={f.width * 1.8}
             strokeLinecap="round"
-            strokeDasharray="70 1200"
+            strokeDasharray="70 1600"
             className="loki-head-anim"
-            style={{ '--dash-start': '70', '--dash-end': '-1040', opacity: 0.45 }}
+            style={{ '--dash-start': '70', '--dash-end': '-1260', '--head-opacity': 0.45 }}
           />
           <path
             d={initialD}
@@ -434,9 +435,9 @@ const FilamentItem = React.memo(function FilamentItem({
             stroke="#00c853"
             strokeWidth={f.width * 1.2}
             strokeLinecap="round"
-            strokeDasharray="62 1200"
+            strokeDasharray="62 1600"
             className="loki-head-anim"
-            style={{ '--dash-start': '62', '--dash-end': '-1040', opacity: 0.92 }}
+            style={{ '--dash-start': '62', '--dash-end': '-1260', '--head-opacity': 0.92 }}
           />
 
           {/* Electric spark tip (halo + core + white filament, zero filter overhead) */}
@@ -447,9 +448,9 @@ const FilamentItem = React.memo(function FilamentItem({
             stroke="#39FF14"
             strokeWidth={Math.max(1.2, f.width * 1.4)}
             strokeLinecap="round"
-            strokeDasharray="45 1200"
+            strokeDasharray="45 1600"
             className="loki-head-anim"
-            style={{ '--dash-start': '45', '--dash-end': '-1040', opacity: 0.35 }}
+            style={{ '--dash-start': '45', '--dash-end': '-1260', '--head-opacity': 0.35 }}
           />
           <path
             d={initialD}
@@ -458,9 +459,9 @@ const FilamentItem = React.memo(function FilamentItem({
             stroke="#39FF14"
             strokeWidth={Math.max(0.6, f.width * 0.8)}
             strokeLinecap="round"
-            strokeDasharray="45 1200"
+            strokeDasharray="45 1600"
             className="loki-head-anim"
-            style={{ '--dash-start': '45', '--dash-end': '-1040', opacity: 1 }}
+            style={{ '--dash-start': '45', '--dash-end': '-1260', '--head-opacity': 1 }}
           />
           <path
             d={initialD}
@@ -469,9 +470,9 @@ const FilamentItem = React.memo(function FilamentItem({
             stroke="#ffffff"
             strokeWidth={Math.max(0.35, f.width * 0.4)}
             strokeLinecap="round"
-            strokeDasharray="24 1200"
+            strokeDasharray="24 1600"
             className="loki-head-anim"
-            style={{ '--dash-start': '24', '--dash-end': '-1040', opacity: 1 }}
+            style={{ '--dash-start': '24', '--dash-end': '-1260', '--head-opacity': 1 }}
           />
         </g>
       )}
@@ -479,17 +480,6 @@ const FilamentItem = React.memo(function FilamentItem({
   );
 });
 
-/**
- * LokiTimelinePortal
- * 
- * Exact 1:1 match with user's reference image:
- * - Screen completely flooded with ethereal, atmospheric emerald aurora glow and reflections.
- * - Central vertical opening is an organic, irregular portal rift with rugged, frayed, torn cloud-like borders
- *   (exactly like the rift in the Loki Season 2 finale screenshot where the loom fabric tears open).
- * - A distant celestial cosmic void visible inside the rift with a soft focal light origin.
- * - Organic dark timeline branches/vines rendered with pure, ultra-smooth SVG curves, perfectly continuous
- *   and naturally swaying via soft rotational/translational transforms without any broken or kinked kinks.
- */
 const MAIN_BRANCH_BASE_PATHS = {
   'branch-1': 'M -380 260 Q 180 490, 540 430 T 1420 540',
   'branch-2': 'M 160 -250 Q 380 210, 560 490 T 1350 1150',
@@ -546,6 +536,15 @@ function evalMorphPair(parsed, t) {
   return parts.join(' ');
 }
 
+/**
+ * LokiTimelinePortal
+ *
+ * - Screen flooded with ethereal emerald aurora glow and reflections during explosion.
+ * - Organic dark timeline branches & 27 multiverse filaments unbundle from behind the card over 7.0s
+ *   using zero-rerender DOM morphing at 60fps.
+ * - Tapping any 3 main branches triggers organic staggered life cascades across all branches & filaments,
+ *   opening the central Loki spacetime rift portal.
+ */
 export default function LokiTimelinePortal({ crackStage = 5 }) {
   const [energizedBranches, setEnergizedBranches] = useState({});
   const [replayKey, setReplayKey] = useState(0);
@@ -574,7 +573,6 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
     }
   }, []);
 
-  // Precompute all morph descriptors once so 7s rAF unbundle does ZERO allocations / React renders
   const morphDescriptors = useMemo(() => {
     const cx = 500;
     const cy = 462;
@@ -648,6 +646,7 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
       };
 
       animFrameId = requestAnimationFrame(step);
+
       return () => {
         if (animFrameId) cancelAnimationFrame(animFrameId);
       };
@@ -660,16 +659,12 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
 
   useEffect(() => () => clearAllTimers(), [clearAllTimers]);
 
-  // Portal opening stage: 0 = hidden, 1 = thin hairline vertical crack, 2 = slowly opening organic portal
   const [portalStage, setPortalStage] = useState(0);
-
-  // Convergence Grip Point: Where all branches get held together by Loki's hand on 2nd tap after portal opened
   const [gripPoint, setGripPoint] = useState(null);
   const [isGatheringHand, setIsGatheringHand] = useState(false);
-
   const [portalVoyageStage, setPortalVoyageStage] = useState(0);
 
-  // Dev Shortcut: Press "Shift + R" to replay/reset portal scene instantly without tapping 3 times!
+  // Dev Shortcut: Press "Shift + R" to replay/reset portal scene instantly without tapping 3 times
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.shiftKey && (e.key === 'R' || e.key === 'r')) {
@@ -759,22 +754,15 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
     });
   }, [loomExplodePhase, scheduleTimeout]);
 
-  // 2nd Interaction: When portal has opened (portalStage >= 2), user simply taps / holds anywhere!
-  // User hold panni irukkumbothu:
-  // 1. Initial 2 to 3 seconds: Portal angaye distant space-la irukkum.
-  //    All branches nambha kaiya நோக்கி power-ah tension-oda izhukkappadum (gathering branches in hand).
-  // 2. Apdiye branches-ah nambha izhuthukitte irukkum pothu, nambha portal-kulla enter aaguroam!
-  //    Portal zoom-aagaama, nambha camera space-la portal kitta travel aagi pora perspective depth.
-  // 3. Deep Heimdall / Bifrost wormhole voyage (~3.5s): Multiverse cosmic dust, swirling space nebula,
-  //    timeline rays. User hold panna branch bunch continue aagi ulla travel aagudhu!
-  // 4. Climax: Sudden blinding destination flash cuts to Pitch Black!
   const getSvgCoordinates = (e) => {
     const svg = e.currentTarget.closest('svg') || document.querySelector('svg#loki-timeline-svg');
     if (!svg) return { x: 500, y: 500 };
     const pt = svg.createSVGPoint();
     pt.x = e.clientX;
     pt.y = e.clientY;
-    const svgP = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return { x: 500, y: 500 };
+    const svgP = pt.matrixTransform(ctm.inverse());
     return { x: svgP.x, y: svgP.y };
   };
 
@@ -784,26 +772,21 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
     setGripPoint(coords);
     setIsGatheringHand(true);
 
-    // Phase 1 (0s -> 2.0s): Hold branches, gather into hand, portal in place
     setPortalVoyageStage(1);
 
-    // Phase 2 (2.0s -> 4.5s): REAL PORTAL PASS-THROUGH! We approach and fly through the jagged portal opening!
-    setTimeout(() => {
+    scheduleTimeout(() => {
       setPortalVoyageStage(2);
     }, 2000);
 
-    // Phase 3 (4.5s -> 8.0s): Inside the deep Heimdall multiverse warp wormhole!
-    setTimeout(() => {
+    scheduleTimeout(() => {
       setPortalVoyageStage(3);
     }, 4500);
 
-    // Phase 4 (8.0s -> 8.4s): Destination arrival blinding white flash!
-    setTimeout(() => {
+    scheduleTimeout(() => {
       setPortalVoyageStage(4);
     }, 8000);
 
-    // Phase 5 (8.4s): Sudden dramatic CUT TO PITCH BLACK SCREEN!
-    setTimeout(() => {
+    scheduleTimeout(() => {
       setPortalVoyageStage(5);
     }, 8400);
   };
@@ -818,7 +801,6 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
     setIsGatheringHand(false);
   };
 
-  // Resolve initial/settled path for branches & filaments (rAF directly mutates DOM during loomExplodePhase === 1)
   const resolveBranchPath = (baseD, branchId) => {
     if (crackStage < 5 && loomExplodePhase === 0) {
       return morphDescriptors[branchId]?.bundleD || baseD;
@@ -831,8 +813,8 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
 
   return (
     <div key={replayKey} className={`fixed inset-0 flex items-center justify-center pointer-events-none overflow-hidden ${crackStage >= 5 ? 'z-[80]' : 'z-[10]'}`}>
-      {/* 0. Full Page Darkness Background (Transparent during Tap 3 so card remains visible, fades to black on stage 5 explosion) */}
-      <motion.div 
+      {/* 0. Full Page Darkness Background */}
+      <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: crackStage >= 5 ? 1 : 0 }}
         transition={{ duration: 1.5 }}
@@ -841,8 +823,6 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
 
       {/* ========================================================================= */}
       {/* STEP 1: THE TEMPORAL LOOM EXPLOSION: 7.0-SECOND COHESIVE COSMIC LIGHT     */}
-      {/* Naturally generated from the card's emerald-mint explosion core,           */}
-      {/* physics-based expansion, smooth particle diffusion across 7.0 seconds!     */}
       {/* ========================================================================= */}
       {loomExplodePhase === 1 && (
         <motion.div
@@ -850,7 +830,7 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
           className="absolute inset-0 pointer-events-none overflow-hidden z-0"
           initial={{ opacity: 1 }}
           animate={{ opacity: [1, 1, 0.9, 0] }}
-          transition={{ duration: 7.0, times: [0, 0.1, 0.88, 1], ease: "linear" }}
+          transition={{ duration: 7.0, times: [0, 0.1, 0.88, 1], ease: 'linear' }}
           style={{ willChange: 'opacity' }}
         >
           {/* 1. Cohesive Celestial Atmosphere: Baked luminance into radial gradient (zero filter cost) */}
@@ -861,10 +841,10 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
               willChange: 'opacity'
             }}
             animate={{ opacity: [1, 1, 0.85, 0] }}
-            transition={{ duration: 7.0, times: [0, 0.1, 0.88, 1], ease: "easeOut" }}
+            transition={{ duration: 7.0, times: [0, 0.1, 0.88, 1], ease: 'easeOut' }}
           />
 
-          {/* 2. Natural Loom Flare (Leftward expansion corona - soft radial gradient, zero scaled blur-50px) */}
+          {/* 2. Natural Loom Flare (Leftward expansion corona) */}
           <motion.div
             className="absolute top-[10%] -left-[10%] w-[700px] h-[700px] rounded-full"
             style={{
@@ -874,7 +854,7 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
               willChange: 'transform, opacity'
             }}
             animate={{ scale: [0.9, 1.3, 1.6], opacity: [1, 1, 0.7, 0] }}
-            transition={{ duration: 7.0, times: [0, 0.15, 0.85, 1], ease: "easeOut" }}
+            transition={{ duration: 7.0, times: [0, 0.15, 0.85, 1], ease: 'easeOut' }}
           />
 
           {/* 3. Cyan-Mint Multiverse Discharge (Rightward expansion corona) */}
@@ -887,13 +867,13 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
               willChange: 'transform, opacity'
             }}
             animate={{ scale: [0.9, 1.3, 1.6], opacity: [1, 1, 0.7, 0] }}
-            transition={{ duration: 7.0, times: [0, 0.15, 0.85, 1], ease: "easeOut" }}
+            transition={{ duration: 7.0, times: [0, 0.15, 0.85, 1], ease: 'easeOut' }}
           />
 
-          {/* 4. Center Radiant Loom Core Flash (Anchored at Card Epicenter 50% 46%) */}
+          {/* 4. Center Radiant Loom Core Flash */}
           <motion.div
             className="absolute inset-0 flex items-center justify-center pointer-events-none"
-            style={{ transform: "translateY(-4%)" }}
+            style={{ transform: 'translateY(-4%)' }}
           >
             <motion.div
               className="w-[850px] h-[850px] rounded-full"
@@ -904,7 +884,7 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
                 willChange: 'transform, opacity'
               }}
               animate={{ scale: [0.4, 1.4, 2.2], opacity: [0.9, 0.7, 0.35, 0] }}
-              transition={{ duration: 7.0, times: [0, 0.12, 0.75, 1], ease: "easeOut" }}
+              transition={{ duration: 7.0, times: [0, 0.12, 0.75, 1], ease: 'easeOut' }}
             />
           </motion.div>
         </motion.div>
@@ -921,15 +901,8 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
       </svg>
 
       {/* ========================================================================= */}
-      {/* 2. DISTANT DEEP SPACE BACKGROUND: THE SACRED PORTAL (THE LOOM)
-          - Exactly Centered Portal (LEAN, SLENDER, SLEEK shape - NO bulky/fat look)
-          - Intro opens ultra-slowly across 20.0 seconds!
-          - Mystical slender vertical spacetime tear aperture.
-          - On 2nd Tap (portalVoyageStage === 1): Portal gently brightens in place.
-          - Phase 2 (portalVoyageStage === 2): DRAMATIC 2.5-SECOND PORTAL PASS-THROUGH!
-            The camera flies directly towards the glowing portal mouth, expanding past camera
-            so user clearly sees and feels entering through the jagged rift aperture!
-      */}
+      {/* 2. DISTANT DEEP SPACE BACKGROUND: THE SACRED PORTAL (THE LOOM)            */}
+      {/* ========================================================================= */}
       <motion.div
         className="absolute inset-0 flex items-center justify-center pointer-events-none"
         initial={{ opacity: 0 }}
@@ -946,14 +919,14 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
         }
         transition={
           portalVoyageStage === 1
-            ? { duration: 2.0, ease: "easeOut" }
+            ? { duration: 2.0, ease: 'easeOut' }
             : portalVoyageStage === 2
             ? { duration: 2.5, ease: [0.25, 0.1, 0.25, 1] }
-            : { duration: 2.0, ease: "easeOut" }
+            : { duration: 2.0, ease: 'easeOut' }
         }
-        style={{ transformOrigin: "50% 50%", willChange: 'transform, opacity' }}
+        style={{ transformOrigin: '50% 50%', willChange: 'transform, opacity' }}
       >
-        {/* Layer 1: Slender Cosmic Aurora Halo (Lean vertical ellipse) */}
+        {/* Layer 1: Slender Cosmic Aurora Halo (baked radial falloff, zero blur filter) */}
         <motion.div
           animate={portalStage === 2 ? {
             opacity: 0.85,
@@ -991,7 +964,7 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
           }}
         />
 
-        {/* Outer illuminated lean portal slit border - 20s ultra-slow opening */}
+        {/* Outer illuminated lean portal slit border */}
         <motion.div
           animate={portalStage === 2 ? {
             scaleX: 1.0,
@@ -1003,13 +976,13 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
           transition={{ duration: 20.0, ease: [0.16, 1, 0.3, 1] }}
           className="absolute h-[330px] sm:h-[395px] w-[85px] sm:w-[110px] pointer-events-none rounded-[50%]"
           style={{
-            transformOrigin: "50% 50%",
+            transformOrigin: '50% 50%',
             background: 'radial-gradient(ellipse at 50% 50%, rgba(185,255,208,0.7) 0%, rgba(124,255,178,0.4) 36%, rgba(0,200,83,0.16) 65%, transparent 86%)',
             willChange: 'transform, opacity'
           }}
         />
 
-        {/* Inner Slender Spacetime Void Tear - Clean, lean vertical aperture (NOT bulky) */}
+        {/* Inner Slender Spacetime Void Tear */}
         <motion.div
           animate={portalStage === 2 ? {
             scaleX: 1.0,
@@ -1024,7 +997,7 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
             portalStage >= 2 && portalVoyageStage === 0 ? 'pointer-events-auto cursor-pointer z-30' : 'pointer-events-none'
           }`}
           style={{
-            transformOrigin: "50% 50%",
+            transformOrigin: '50% 50%',
             background: 'radial-gradient(ellipse at 50% 50%, #002213 0%, #004225 50%, #0B1F16 85%, transparent 100%)',
             borderLeft: '2.5px solid #B9FFD0',
             borderRight: '2.5px solid #7CFFB2',
@@ -1036,7 +1009,7 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
           }}
         />
 
-        {/* Center Point of Origin Light Star - Gentle, smooth breathing glow */}
+        {/* Center Point of Origin Light Star */}
         <motion.div
           animate={portalStage > 0 ? {
             scale: [0.95, 1.1, 0.95],
@@ -1048,16 +1021,16 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
           transition={portalStage > 0 ? {
             duration: 5.0,
             repeat: Infinity,
-            ease: "easeInOut"
+            ease: 'easeInOut'
           } : {
             duration: 2.5,
-            ease: "easeOut"
+            ease: 'easeOut'
           }}
           className="absolute w-5 h-5 rounded-full bg-[#ffffff] blur-[3px] shadow-[0_0_20px_#ffffff,0_0_35px_#B9FFD0,0_0_55px_#00FF66] pointer-events-none"
           style={{ willChange: 'transform, opacity' }}
         />
 
-        {/* Slender White-Mint Core Aperture Spine - Uses GPU scaleX (zero layout/SVG filter recompute) */}
+        {/* Slender White-Mint Core Aperture Spine (GPU scaleX) */}
         <motion.div
           animate={
             portalVoyageStage >= 2 ? {
@@ -1086,180 +1059,138 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
       {/* ========================================================================= */}
       {/* 3. MULTIVERSE TIMELINE BRANCHES: UNIFIED PERSPECTIVE DEPTH STACK          */}
       {/* ========================================================================= */}
-      {/* 
-        CORRECT REAL-WORLD Z-STACKING ORDER (from back/deep to front/camera):
-        1. Deepest Background: Branch 4 (~1px near portal)
-        2. Far-Mid Depth:      Branch 3 (~2-3px)
-        3. Mid Depth:          Branch 5 (~3-4px)
-        4. Near Depth:         Branch 2 (~5px)
-        5. FOREGROUND (TOP):   Branch 1 (~8px, User Grab/Tap Vine)
-        
-        Because of this, thin distant branches will NEVER paint over or overlap on 
-        top of the thick foreground branches!
-        
-        SYNCHRONIZED PULL (All elements locked to one shared continuous timeline):
-        Total synchronized camera travel = 24.0s (ease: [0.25, 0.1, 0.25, 1.0]).
-        - Layer 1 (Nearest, 8px): Passes camera first (0s -> 9s)
-        - Layer 2 (5px): Enters near focus, passes camera (5s -> 14s)
-        - Layer 3 (4px): Follows in line, passes camera (9s -> 18s)
-        - Layer 4 (2.5px): Follows in line, passes camera (13s -> 22s)
-        - Layer 5 (1px near portal): Sweeps past camera (17s -> 24s)
-        - Portal: Approaches from depth simultaneously and locks into full bloom (0s -> 24s)!
-      */}
-      <svg 
+      <svg
         id="loki-timeline-svg"
-        viewBox="0 0 1000 1000" 
+        viewBox="0 0 1000 1000"
         preserveAspectRatio="none"
         onPointerDown={portalVoyageStage > 0 ? handlePointerDownGather : undefined}
         onPointerMove={portalVoyageStage > 0 ? handlePointerMoveGather : undefined}
         onPointerUp={portalVoyageStage > 0 ? handlePointerUpGather : undefined}
         onPointerLeave={portalVoyageStage > 0 ? handlePointerUpGather : undefined}
-        className="absolute inset-0 w-full h-full overflow-visible z-10 select-none pointer-events-none" 
+        className="absolute inset-0 w-full h-full overflow-visible z-10 select-none pointer-events-none"
         xmlns="http://www.w3.org/2000/svg"
       >
-        {/* SVG Container wrapping all branches: */}
         <motion.g
           initial={{ opacity: 0.9 }}
           animate={
             loomExplodePhase === 0
-              ? {
-                  opacity: 0.95,
-                  transition: { duration: 1.2, ease: "easeOut" }
-                }
-              : {
-                  opacity: 1.0,
-                  transition: { duration: 0.5, ease: "easeOut" }
-                }
+              ? { opacity: 0.95, transition: { duration: 1.2, ease: 'easeOut' } }
+              : { opacity: 1.0, transition: { duration: 0.5, ease: 'easeOut' } }
           }
-          style={{ transformOrigin: portalVoyageStage > 0 ? `${gripPoint?.x || 500}px ${gripPoint?.y || 500}px` : "500px 462px" }}
+          style={{ transformOrigin: portalVoyageStage > 0 ? `${gripPoint?.x || 500}px ${gripPoint?.y || 500}px` : '500px 462px' }}
         >
-        {/* ------------------------------------------------------------- */}
-        {/* MULTIVERSE TAPESTRY FILAMENTS (LOKI YGGDRASIL WORLD TREE)     */}
-        {/* ------------------------------------------------------------- */}
-        <g style={{ opacity: 1, pointerEvents: 'none' }}>
-          {cosmicFilaments.map((f, i) => {
-            const filamentId = `filament-${i}`;
-            return (
-              <FilamentItem
-                key={filamentId}
-                f={f}
-                index={i}
-                initialD={resolveBranchPath(f.d, filamentId)}
-                isEnergized={Boolean(energizedBranches[filamentId]?.active)}
-                registerRef={registerBranchDomPaths}
-              />
-            );
-          })}
-        </g>
+          {/* MULTIVERSE TAPESTRY FILAMENTS (27 filaments, GPU wind + CSS venom waves) */}
+          <g style={{ opacity: 1, pointerEvents: 'none' }}>
+            {cosmicFilaments.map((f, i) => {
+              const filamentId = `filament-${i}`;
+              return (
+                <FilamentItem
+                  key={filamentId}
+                  f={f}
+                  index={i}
+                  initialD={resolveBranchPath(f.d, filamentId)}
+                  isEnergized={Boolean(energizedBranches[filamentId]?.active)}
+                  registerRef={registerBranchDomPaths}
+                />
+              );
+            })}
+          </g>
 
-        {/* ------------------------------------------------------------- */}
-        {/* DEPTH LAYERS 5 -> 2: Branch 4, 3, 5, 2                        */}
-        {/* ------------------------------------------------------------- */}
-        <g style={{ opacity: 1, pointerEvents: loomExplodePhase >= 2 ? 'auto' : 'none' }}>
-          <DraggableBranch
-            id="branch-4"
-            pathData={resolveBranchPath(MAIN_BRANCH_BASE_PATHS['branch-4'], 'branch-4')}
-            origin="500px 520px"
-            strokeScale={0.42}
-            onEnergize={handleBranchEnergize}
-            energizedData={energizedBranches['branch-4']}
-            isClickable={loomExplodePhase >= 2 && !energizedBranches['branch-4']?.active}
-            windConfig={BRANCH_WIND_CONFIGS['branch-4']}
-            layers={BRANCH_LAYER_SPECS['branch-4']}
-            registerRef={registerBranchDomPaths}
-          />
-          <DraggableBranch
-            id="branch-3"
-            pathData={resolveBranchPath(MAIN_BRANCH_BASE_PATHS['branch-3'], 'branch-3')}
-            origin="500px 720px"
-            strokeScale={0.58}
-            onEnergize={handleBranchEnergize}
-            energizedData={energizedBranches['branch-3']}
-            isClickable={loomExplodePhase >= 2 && !energizedBranches['branch-3']?.active}
-            windConfig={BRANCH_WIND_CONFIGS['branch-3']}
-            layers={BRANCH_LAYER_SPECS['branch-3']}
-            registerRef={registerBranchDomPaths}
-          />
-          <DraggableBranch
-            id="branch-5"
-            pathData={resolveBranchPath(MAIN_BRANCH_BASE_PATHS['branch-5'], 'branch-5')}
-            origin="500px 540px"
-            strokeScale={0.75}
-            onEnergize={handleBranchEnergize}
-            energizedData={energizedBranches['branch-5']}
-            isClickable={loomExplodePhase >= 2 && !energizedBranches['branch-5']?.active}
-            windConfig={BRANCH_WIND_CONFIGS['branch-5']}
-            layers={BRANCH_LAYER_SPECS['branch-5']}
-            registerRef={registerBranchDomPaths}
-          />
-          <DraggableBranch
-            id="branch-2"
-            pathData={resolveBranchPath(MAIN_BRANCH_BASE_PATHS['branch-2'], 'branch-2')}
-            origin="500px 160px"
-            strokeScale={0.88}
-            onEnergize={handleBranchEnergize}
-            energizedData={energizedBranches['branch-2']}
-            isClickable={loomExplodePhase >= 2 && !energizedBranches['branch-2']?.active}
-            windConfig={BRANCH_WIND_CONFIGS['branch-2']}
-            layers={BRANCH_LAYER_SPECS['branch-2']}
-            registerRef={registerBranchDomPaths}
-          />
-        </g>
+          {/* DEPTH LAYERS 5 -> 2: Branch 4, 3, 5, 2 */}
+          <g style={{ opacity: 1, pointerEvents: loomExplodePhase >= 2 ? 'auto' : 'none' }}>
+            <DraggableBranch
+              id="branch-4"
+              pathData={resolveBranchPath(MAIN_BRANCH_BASE_PATHS['branch-4'], 'branch-4')}
+              origin="500px 520px"
+              strokeScale={0.42}
+              onEnergize={handleBranchEnergize}
+              energizedData={energizedBranches['branch-4']}
+              isClickable={loomExplodePhase >= 2 && !energizedBranches['branch-4']?.active}
+              windConfig={BRANCH_WIND_CONFIGS['branch-4']}
+              layers={BRANCH_LAYER_SPECS['branch-4']}
+              registerRef={registerBranchDomPaths}
+            />
+            <DraggableBranch
+              id="branch-3"
+              pathData={resolveBranchPath(MAIN_BRANCH_BASE_PATHS['branch-3'], 'branch-3')}
+              origin="500px 720px"
+              strokeScale={0.58}
+              onEnergize={handleBranchEnergize}
+              energizedData={energizedBranches['branch-3']}
+              isClickable={loomExplodePhase >= 2 && !energizedBranches['branch-3']?.active}
+              windConfig={BRANCH_WIND_CONFIGS['branch-3']}
+              layers={BRANCH_LAYER_SPECS['branch-3']}
+              registerRef={registerBranchDomPaths}
+            />
+            <DraggableBranch
+              id="branch-5"
+              pathData={resolveBranchPath(MAIN_BRANCH_BASE_PATHS['branch-5'], 'branch-5')}
+              origin="500px 540px"
+              strokeScale={0.75}
+              onEnergize={handleBranchEnergize}
+              energizedData={energizedBranches['branch-5']}
+              isClickable={loomExplodePhase >= 2 && !energizedBranches['branch-5']?.active}
+              windConfig={BRANCH_WIND_CONFIGS['branch-5']}
+              layers={BRANCH_LAYER_SPECS['branch-5']}
+              registerRef={registerBranchDomPaths}
+            />
+            <DraggableBranch
+              id="branch-2"
+              pathData={resolveBranchPath(MAIN_BRANCH_BASE_PATHS['branch-2'], 'branch-2')}
+              origin="500px 160px"
+              strokeScale={0.88}
+              onEnergize={handleBranchEnergize}
+              energizedData={energizedBranches['branch-2']}
+              isClickable={loomExplodePhase >= 2 && !energizedBranches['branch-2']?.active}
+              windConfig={BRANCH_WIND_CONFIGS['branch-2']}
+              layers={BRANCH_LAYER_SPECS['branch-2']}
+              registerRef={registerBranchDomPaths}
+            />
+          </g>
 
-        {/* ------------------------------------------------------------- */}
-        {/* DEPTH LAYER 1: FOREFRONT MAIN TIMELINE (Branch 1 - Forefront) */}
-        {/* ------------------------------------------------------------- */}
-        <DraggableBranch
-          id="branch-1"
-          pathData={resolveBranchPath(MAIN_BRANCH_BASE_PATHS['branch-1'], 'branch-1')}
-          origin="500px 440px"
-          onEnergize={handleBranchEnergize}
-          energizedData={energizedBranches['branch-1']}
-          isClickable={loomExplodePhase >= 2 && !energizedBranches['branch-1']?.active}
-          windConfig={BRANCH_WIND_CONFIGS['branch-1']}
-          layers={BRANCH_LAYER_SPECS['branch-1']}
-          registerRef={registerBranchDomPaths}
-        />
+          {/* DEPTH LAYER 1: FOREFRONT MAIN TIMELINE (Branch 1) */}
+          <DraggableBranch
+            id="branch-1"
+            pathData={resolveBranchPath(MAIN_BRANCH_BASE_PATHS['branch-1'], 'branch-1')}
+            origin="500px 440px"
+            onEnergize={handleBranchEnergize}
+            energizedData={energizedBranches['branch-1']}
+            isClickable={loomExplodePhase >= 2 && !energizedBranches['branch-1']?.active}
+            windConfig={BRANCH_WIND_CONFIGS['branch-1']}
+            layers={BRANCH_LAYER_SPECS['branch-1']}
+            registerRef={registerBranchDomPaths}
+          />
         </motion.g>
-
-        {/* ========================================================================= */}
-        {/* LOKI GOD OF STORIES: THE SACRED HAND GRIP KNOT                           */}
-        {/* Visual tension knot/fist where all cosmic timelines converge in user's touch */}
-        {/* ========================================================================= */}
-        {/* User requested: antha hold panda edathula irukura effect vena -> clean convergence only */}
       </svg>
 
       {/* ========================================================================= */}
-      {/* 4. TRAVELING INSIDE THE PORTAL: AUTHENTIC HEIMDALL / BIFROST MULTIVERSE WARP */}
-      {/* Real cosmic depth travel: Deep space starfield rush, swirling celestial nebulae, */}
-      {/* passing multiple spiral galaxies & hyperspace timeline streams */}
-      {/* Active on Phase 3: after portal pass-through has fully completed! */}
+      {/* 4. TRAVELING INSIDE THE PORTAL: HEIMDALL / BIFROST MULTIVERSE WARP        */}
       {/* ========================================================================= */}
       {portalVoyageStage >= 3 && portalVoyageStage < 5 && (
         <motion.div
           className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden z-20"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
+          transition={{ duration: 0.8, ease: 'easeOut' }}
         >
-          {/* 1. Deep Space Black Void Background */}
           <div className="absolute inset-0 bg-[#000403]" />
 
-          {/* 2. Swirling Multiverse Cosmic Nebula Vortex (The Loom / World Tree Core) */}
+          {/* Swirling Multiverse Cosmic Nebula Vortex (baked radial glow, zero blur filter) */}
           <motion.div
             className="absolute w-[1100px] h-[1100px] rounded-full"
             style={{
-              background: 'radial-gradient(circle at 50% 50%, rgba(0,255,102,0.18) 0%, rgba(0,77,43,0.3) 35%, rgba(0,26,14,0.65) 65%, transparent 85%)',
-              filter: 'blur(45px)',
+              background: 'radial-gradient(circle at 50% 50%, rgba(0,255,102,0.16) 0%, rgba(0,77,43,0.26) 35%, rgba(0,26,14,0.52) 60%, transparent 82%)',
+              transform: 'translateZ(0)',
+              willChange: 'transform'
             }}
             animate={{ rotate: [0, 180, 360], scale: [0.8, 1.4, 2.2] }}
             transition={{
-              rotate: { duration: 6.0, repeat: Infinity, ease: "linear" },
-              scale: { duration: 3.8, ease: "easeInOut" }
+              rotate: { duration: 6.0, repeat: Infinity, ease: 'linear' },
+              scale: { duration: 3.8, ease: 'easeInOut' }
             }}
           />
 
-          {/* 3. Deep Multiverse Starfield Warp: Passing Stars moving forward toward camera */}
+          {/* Deep Multiverse Starfield Warp */}
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
             {[...Array(40)].map((_, i) => {
               const angle = (i / 40) * Math.PI * 2;
@@ -1282,6 +1213,7 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
                     boxShadow: isGreen ? '0 0 6px #00FF66' : '0 0 4px #ffffff',
                     left: '50%',
                     top: '50%',
+                    willChange: 'transform, opacity'
                   }}
                   animate={{
                     x: [startX, endX],
@@ -1293,19 +1225,19 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
                     duration: 1.2 + (i % 4) * 0.25,
                     repeat: Infinity,
                     delay: (i % 8) * 0.12,
-                    ease: "easeIn"
+                    ease: 'easeIn'
                   }}
                 />
               );
             })}
           </div>
 
-          {/* 4. Drifting Parallel Universes & Spiral Galaxies Passing By */}
+          {/* Drifting Parallel Universes & Spiral Galaxies */}
           {[
-            { angle: 30, dist: 280, color: 'rgba(0, 255, 102, 0.4)', size: 240, dur: 2.8 },
-            { angle: 140, dist: 340, color: 'rgba(57, 255, 20, 0.35)', size: 300, dur: 3.2 },
-            { angle: 230, dist: 290, color: 'rgba(185, 255, 208, 0.3)', size: 220, dur: 3.5 },
-            { angle: 310, dist: 350, color: 'rgba(0, 200, 83, 0.4)', size: 260, dur: 3.0 }
+            { angle: 30, dist: 280, color: 'rgba(0, 255, 102, 0.35)', size: 280, dur: 2.8 },
+            { angle: 140, dist: 340, color: 'rgba(57, 255, 20, 0.3)', size: 340, dur: 3.2 },
+            { angle: 230, dist: 290, color: 'rgba(185, 255, 208, 0.26)', size: 260, dur: 3.5 },
+            { angle: 310, dist: 350, color: 'rgba(0, 200, 83, 0.35)', size: 300, dur: 3.0 }
           ].map((gal, idx) => {
             const rad = (gal.angle * Math.PI) / 180;
             const x1 = Math.cos(rad) * (gal.dist * 0.2);
@@ -1320,9 +1252,9 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
                 style={{
                   width: gal.size,
                   height: gal.size * 0.55,
-                  transform: `rotate(${gal.angle}deg)`,
-                  background: `radial-gradient(ellipse at 50% 50%, ${gal.color} 0%, rgba(0,77,43,0.2) 45%, transparent 75%)`,
-                  filter: 'blur(25px)',
+                  transform: `rotate(${gal.angle}deg) translateZ(0)`,
+                  background: `radial-gradient(ellipse at 50% 50%, ${gal.color} 0%, rgba(0,77,43,0.16) 45%, transparent 74%)`,
+                  willChange: 'transform, opacity'
                 }}
                 animate={{
                   x: [x1, x2],
@@ -1332,7 +1264,7 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
                 }}
                 transition={{
                   duration: gal.dur,
-                  ease: "easeIn",
+                  ease: 'easeIn',
                   repeat: Infinity,
                   delay: idx * 0.4
                 }}
@@ -1340,7 +1272,7 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
             );
           })}
 
-          {/* 5. Infinite Spacetime Cylindrical Warp Tunnel Filaments */}
+          {/* Infinite Spacetime Cylindrical Warp Tunnel Filaments */}
           <div className="absolute inset-0 flex items-center justify-center">
             {[...Array(20)].map((_, i) => (
               <motion.div
@@ -1350,7 +1282,7 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
                   height: '130vh',
                   transform: `rotate(${i * 18}deg)`,
                   transformOrigin: '50% 50%',
-                  filter: 'blur(0.6px)'
+                  willChange: 'transform, opacity'
                 }}
                 animate={{
                   scaleY: [0.1, 1.8, 2.8],
@@ -1360,22 +1292,25 @@ export default function LokiTimelinePortal({ crackStage = 5 }) {
                   duration: 0.9,
                   repeat: Infinity,
                   delay: (i % 5) * 0.12,
-                  ease: "easeInOut"
+                  ease: 'easeInOut'
                 }}
               />
             ))}
           </div>
 
-          {/* 6. Deep Cosmic Light Singularity ahead (Destination portal horizon) */}
+          {/* Deep Cosmic Light Singularity ahead */}
           <motion.div
-            className="absolute w-16 h-16 rounded-full bg-[#ffffff] blur-[12px] shadow-[0_0_60px_#B9FFD0,0_0_120px_#00FF66,0_0_200px_#008F4C]"
+            className="absolute w-20 h-20 rounded-full pointer-events-none"
+            style={{
+              background: 'radial-gradient(circle, rgba(255,255,255,0.98) 0%, rgba(185,255,208,0.8) 35%, rgba(0,255,102,0.45) 65%, transparent 85%)',
+              transform: 'translateZ(0)',
+              willChange: 'transform'
+            }}
             animate={{ scale: [0.6, 2.2, 7.5] }}
-            transition={{ duration: 3.7, ease: "easeIn" }}
+            transition={{ duration: 3.7, ease: 'easeIn' }}
           />
         </motion.div>
       )}
-
-      {/* Stage 5 Blackout removed: branches and portal remain permanently alive & visible */}
     </div>
   );
 }

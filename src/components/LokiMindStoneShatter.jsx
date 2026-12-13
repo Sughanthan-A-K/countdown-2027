@@ -63,7 +63,7 @@ function LokiMindStoneShatter({ onAnimationComplete }) {
           style={{ mixBlendMode: 'screen', transform: 'translateZ(0)', willChange: 'opacity' }}
         />
 
-        {/* 0B. Card Center Blinding Supernova Epicenter Burst (soft gradient instead of scaled blur-3xl) */}
+        {/* 0B. Card Center Blinding Supernova Epicenter Burst (radial gradient, zero CSS blur repaint) */}
         <motion.div
           initial={{ opacity: 1, scale: 0.05 }}
           animate={{ 
@@ -73,7 +73,7 @@ function LokiMindStoneShatter({ onAnimationComplete }) {
           transition={{ duration: 0.6, ease: [0.02, 0.98, 0.15, 1] }}
           className="absolute w-96 h-96 rounded-full pointer-events-none z-[120]"
           style={{
-            background: 'radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(255,255,255,0.85) 30%, rgba(167,243,208,0.4) 58%, transparent 78%)',
+            background: 'radial-gradient(circle, rgba(255,255,255,0.98) 0%, rgba(255,255,255,0.75) 35%, rgba(167,243,208,0.28) 62%, transparent 80%)',
             transform: 'translateZ(0)',
             willChange: 'transform, opacity'
           }}
@@ -87,13 +87,13 @@ function LokiMindStoneShatter({ onAnimationComplete }) {
           transition={{ duration: 0.8, ease: "easeOut" }}
           className="absolute w-[440px] h-[440px] rounded-full pointer-events-none z-[110]"
           style={{
-            background: 'radial-gradient(circle, rgba(52,211,153,0.95) 0%, rgba(16,185,129,0.65) 38%, rgba(5,150,105,0.2) 65%, transparent 82%)',
+            background: 'radial-gradient(circle, rgba(52,211,153,0.85) 0%, rgba(16,185,129,0.5) 40%, rgba(5,150,105,0.16) 68%, transparent 84%)',
             transform: 'translateZ(0)',
             willChange: 'transform, opacity'
           }}
         />
 
-        {/* 1. Fast Full-Screen High-Velocity Shockwave Ring Expanding outward past screen */}
+        {/* 1. Fast Full-Screen High-Velocity Shockwave Ring (pre-feathered radial ring, zero border/shadow paint) */}
         <motion.div
           initial={{ scale: 0.05, opacity: 1 }}
           animate={{ 

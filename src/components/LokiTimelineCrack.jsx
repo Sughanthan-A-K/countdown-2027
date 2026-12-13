@@ -403,8 +403,8 @@ function LokiTimelineCrack({
                 <stop offset="100%" stopColor="#059669" stopOpacity="0" />
               </linearGradient>
 
-              {/* Crisp piercing beam glow (bounded to viewport for mobile/TV GPU stability) */}
-              <filter id="outwardBeamGlow" filterUnits="userSpaceOnUse" x="-1200" y="-1200" width="2600" height="3200">
+              {/* Crisp piercing beam glow (single bounded group filter for mobile/TV GPU stability) */}
+              <filter id="outwardBeamGlow" filterUnits="userSpaceOnUse" x="-1400" y="-1400" width="3000" height="3600">
                 <feGaussianBlur stdDeviation="3" result="blur1" />
                 <feGaussianBlur stdDeviation="7" result="blur2" />
                 <feMerge>
@@ -417,7 +417,7 @@ function LokiTimelineCrack({
 
             {/* ============================================================ */}
             {/* TAP 3 CLIMAX SEQUENCE: ACCELERATING TAK... TAK, TAK, TAK! */}
-            {/* Single group filter avoids 14 separate 9000px offscreen blur buffers */}
+            {/* Single group filter avoids 14 separate huge offscreen blur buffers */}
             {/* ============================================================ */}
             {showOuterBeams && (
               <g key="tap-3-climax-light-shafts" filter="url(#outwardBeamGlow)">
@@ -583,14 +583,14 @@ function LokiTimelineCrack({
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
-          <filter id="pureGreenGlow" filterUnits="userSpaceOnUse" x="-40" y="-40" width="280" height="480">
-            <feGaussianBlur stdDeviation={crackStage >= 3 ? "2.0" : "1.2"} />
+          <filter id="pureGreenGlow" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation={crackStage >= 3 ? "2.2" : "1.2"} />
           </filter>
         </defs>
 
         {/* ============================================================ */}
         {/* TAP 3 / CLIMAX: ESCALATING ANIME NEON GREEN & WHITE SWELLING OVER THE CARD */}
-        {/* Smoothly cross-faded gradients (zero CPU Gaussian blur or discrete fill snap) */}
+        {/* Blends smoothly from epicenter (100, 195) with pre-blast screen-pulsing buildup */}
         {/* ============================================================ */}
         {(crackStage >= 3 || previewAllBeams) && (
           <g key="crack-stage-3-center-bright-core">
@@ -611,6 +611,7 @@ function LokiTimelineCrack({
               </radialGradient>
             </defs>
 
+            {/* 1. Concentric Radial Wave: GPU scale/opacity cross-fade (zero SVG blur repaint) */}
             <g style={{ mixBlendMode: "screen" }}>
               <motion.circle
                 cx="100"
