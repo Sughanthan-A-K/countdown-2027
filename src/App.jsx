@@ -486,16 +486,19 @@ function App() {
           const startPlayback = () => {
             if (doomsdayPhaseRef.current !== 'video') return;
             try {
-              vid.currentTime = 0;
+              if (vid.currentTime > 0.5) vid.currentTime = 0;
             } catch (_) {}
             vid.muted = false;
-            vid.play().then(() => {
-              setDoomsdayNeedsUnmute(false);
-            }).catch(() => {
-              vid.muted = true;
-              setDoomsdayNeedsUnmute(true);
-              vid.play().catch(() => {});
-            });
+            const playPromise = vid.play();
+            if (playPromise && typeof playPromise.then === 'function') {
+              playPromise.then(() => {
+                setDoomsdayNeedsUnmute(false);
+              }).catch(() => {
+                vid.muted = true;
+                setDoomsdayNeedsUnmute(true);
+                vid.play().catch(() => {});
+              });
+            }
           };
           startPlayback();
           if (vid.readyState < 2) {
@@ -2045,53 +2048,43 @@ function App() {
       {/* Dec 16 -> Dec 17 Doomsday Video & Audio-Only Transition */}
       {(isDec16Card || doomsdayMediaPhase !== 'idle') && (
         <div
+          onClick={() => {
+            if (doomsdayMediaPhase === 'video' && doomsdayNeedsUnmute && doomsdayVideoRef.current) {
+              doomsdayVideoRef.current.muted = false;
+              setDoomsdayNeedsUnmute(false);
+            }
+          }}
           className={
             doomsdayMediaPhase === 'video'
               ? 'fixed inset-0 z-[200] bg-black flex items-center justify-center overflow-hidden'
-              : 'fixed w-0 h-0 opacity-0 pointer-events-none overflow-hidden'
+              : 'fixed inset-0 z-[-1] opacity-0 pointer-events-none overflow-hidden'
           }
         >
-          {/* Glowing Loki Emerald Background Aura (like Dec 16 card's glowing light) */}
+          {/* Mild Loki Green Background Aura behind video (only visible in side gaps, no outer border) */}
           {doomsdayMediaPhase === 'video' && (
-            <>
-              <motion.div
-                initial={{ opacity: 0, scale: 0.85 }}
-                animate={{
-                  opacity: [0.6, 0.95, 0.7],
-                  scale: [0.96, 1.04, 0.98]
-                }}
-                transition={{
-                  opacity: { duration: 4.5, repeat: Infinity, ease: 'easeInOut' },
-                  scale: { duration: 5.5, repeat: Infinity, ease: 'easeInOut' }
-                }}
-                className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_center,_rgba(16,185,129,0.42)_0%,_rgba(5,150,105,0.22)_38%,_rgba(2,44,34,0.14)_65%,_rgba(0,0,0,0.98)_88%)]"
-              />
-              <motion.div
-                initial={{ opacity: 0, scale: 0.7 }}
-                animate={{
-                  opacity: [0.45, 0.8, 0.45],
-                  scale: [0.92, 1.08, 0.92]
-                }}
-                transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-                className="absolute w-[82vw] max-w-[920px] h-[58vh] rounded-full bg-emerald-400/25 blur-[110px] pointer-events-none"
-              />
-            </>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: [0.55, 0.85, 0.55] }}
+              transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+              className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_center,_rgba(16,185,129,0.28)_0%,_rgba(5,150,105,0.14)_42%,_rgba(0,0,0,0.98)_85%)]"
+            />
           )}
 
           <motion.div
             initial={false}
             animate={
               doomsdayMediaPhase === 'video'
-                ? { opacity: 1, scale: 1, filter: 'brightness(1) blur(0px)' }
-                : { opacity: 0, scale: 0.92, filter: 'brightness(0.4) blur(10px)' }
+                ? { opacity: 1, scale: 1 }
+                : { opacity: 0, scale: 0.96 }
             }
-            transition={{ duration: 1.5, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full h-full flex items-center justify-center p-0 sm:p-6"
+            transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
+            className="relative z-10 w-full h-full flex items-center justify-center"
           >
             <video
               ref={doomsdayVideoRef}
               src={encodeURI('/Doomsday/Avengers Doomsday - Dec 17.mp4')}
               playsInline
+              webkit-playsinline="true"
               preload="auto"
               onTimeUpdate={(e) => {
                 if (doomsdayMediaPhase === 'video' && e.currentTarget.currentTime >= 65) {
@@ -2106,19 +2099,20 @@ function App() {
                 setDoomsdayMediaPhase('idle');
                 setDoomsdayNeedsUnmute(false);
               }}
-              className="max-w-full max-h-full w-full h-full object-contain rounded-xl shadow-[0_0_90px_rgba(16,185,129,0.45),_0_0_180px_rgba(52,211,153,0.22)]"
+              className="w-full h-full object-contain"
             />
           </motion.div>
 
           {doomsdayMediaPhase === 'video' && doomsdayNeedsUnmute && (
             <button
-              onClick={() => {
+              onClick={(e) => {
+                e.stopPropagation();
                 if (doomsdayVideoRef.current) {
                   doomsdayVideoRef.current.muted = false;
                   setDoomsdayNeedsUnmute(false);
                 }
               }}
-              className="absolute bottom-8 right-8 z-[210] px-4 py-2 rounded-full bg-emerald-500/20 text-emerald-100 text-xs font-semibold backdrop-blur-md border border-emerald-400/40 shadow-[0_0_20px_rgba(16,185,129,0.4)]"
+              className="absolute bottom-8 right-8 z-[210] px-4 py-2 rounded-full bg-emerald-500/20 text-emerald-100 text-xs font-semibold backdrop-blur-md border border-emerald-400/40"
             >
               Tap for sound
             </button>

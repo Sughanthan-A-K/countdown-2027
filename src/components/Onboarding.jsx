@@ -1,10 +1,70 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getDaysRemaining, normalizeDate } from '../utils/date';
 
 export default function Onboarding({ onComplete, globalLang, setGlobalLang, tier = 'full' }) {
   const [index, setIndex] = useState(0);
   const daysLeft = getDaysRemaining(normalizeDate(new Date()));
+  const holdTimeoutRef = useRef(null);
+  const holdIntervalRef = useRef(null);
+  const pointerStartRef = useRef(null);
+
+  const clearHoldTimers = () => {
+    if (holdTimeoutRef.current) {
+      clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
+    }
+    if (holdIntervalRef.current) {
+      clearInterval(holdIntervalRef.current);
+      holdIntervalRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => clearHoldTimers();
+  }, []);
+
+  const stepPage = (direction) => {
+    setIndex(prev => {
+      if (prev === 0) return prev;
+      if (direction === 'next') {
+        if (prev < pages.length - 1) return prev + 1;
+        clearHoldTimers();
+        onComplete();
+        return prev;
+      }
+      return prev > 1 ? prev - 1 : prev;
+    });
+  };
+
+  const handlePointerDown = (e) => {
+    if (pages[index].isLangSelect) return;
+    clearHoldTimers();
+    pointerStartRef.current = { x: e.clientX, y: e.clientY };
+    const direction = e.clientX >= window.innerWidth / 2 ? 'next' : 'prev';
+
+    holdTimeoutRef.current = setTimeout(() => {
+      stepPage(direction);
+      holdIntervalRef.current = setInterval(() => {
+        stepPage(direction);
+      }, 750);
+    }, 350);
+  };
+
+  const handlePointerMove = (e) => {
+    if (!pointerStartRef.current) return;
+    const dx = Math.abs(e.clientX - pointerStartRef.current.x);
+    const dy = Math.abs(e.clientY - pointerStartRef.current.y);
+    if (dx > 14 || dy > 14) {
+      clearHoldTimers();
+      pointerStartRef.current = null;
+    }
+  };
+
+  const handlePointerUpOrCancel = () => {
+    clearHoldTimers();
+    pointerStartRef.current = null;
+  };
 
   const isSkipTier = tier === 'skip';
 
@@ -61,7 +121,12 @@ export default function Onboarding({ onComplete, globalLang, setGlobalLang, tier
         opacity: 0, 
         transition: { duration: 0.7, ease: [0.4, 0, 1, 1] } // Fast swipe-tear to the left
       }}
-      className="fixed inset-0 bg-black flex flex-col items-center justify-center p-8 z-[2000] touch-none"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUpOrCancel}
+      onPointerCancel={handlePointerUpOrCancel}
+      onPointerLeave={handlePointerUpOrCancel}
+      className="fixed inset-0 bg-black flex flex-col items-center justify-center p-8 z-[2000] touch-none select-none"
     >
       <AnimatePresence mode="wait">
         <motion.div
