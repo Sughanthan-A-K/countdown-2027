@@ -155,9 +155,6 @@ function App() {
   });
 
   const isSharedCardView = !!sharedCardData;
-  const effectiveDarkMode = isSharedCardView 
-    ? (sharedCardData?.type === 'diwali' ? isDarkMode : false) 
-    : isDarkMode;
 
   const [shareToastText, setShareToastText] = useState("");
   const [showShareToast, setShowShareToast] = useState(false);
@@ -309,6 +306,7 @@ function App() {
   const [diwaliPhase, setDiwaliPhase] = useState(0);
   const [lokiCrackStage, setLokiCrackStage] = useState(0); // 0 = normal, 1 = first crack, 2 = deep branching, 3 = full cosmos breach
   const [doomsdayMediaPhase, setDoomsdayMediaPhase] = useState('idle'); // 'idle' | 'video' | 'audioOnly'
+  const [dec17EntranceActive, setDec17EntranceActive] = useState(false);
   const [doomsdayNeedsUnmute, setDoomsdayNeedsUnmute] = useState(false);
   const doomsdayVideoRef = useRef(null);
   const doomsdayPrimedRef = useRef(false);
@@ -475,6 +473,32 @@ function App() {
   const dec17Release = new Date(2026, 11, 17);
   const isDec17OrLater = todayReal.getTime() >= dec17Release.getTime();
   const isDec16Card = (isDevMode || isDec17OrLater) && calendarDate.getFullYear() === 2026 && calendarDate.getMonth() === 11 && calendarDate.getDate() === 16;
+  const forceDec16Dark = isDec16Card || doomsdayMediaPhase === 'video';
+  const effectiveDarkMode = isSharedCardView 
+    ? (sharedCardData?.type === 'diwali' ? isDarkMode : false) 
+    : (forceDec16Dark ? true : isDarkMode);
+
+  // Automatically switch everyone's device to Dark Mode once Dec 17 arrives (or during Dec 16 / Doomsday video)
+  // Once the Dec 17 card arrives and video ends, users can freely toggle Dark/Light mode again.
+  useEffect(() => {
+    const needsAutoDarkOnArrival = isDec17OrLater && localStorage.getItem('dec17AutoDarkDone_2026') !== 'true';
+    if (needsAutoDarkOnArrival || isDec16Card || doomsdayMediaPhase === 'video') {
+      if (isDec17OrLater) {
+        localStorage.setItem('dec17AutoDarkDone_2026', 'true');
+      }
+      if (!isDarkMode) {
+        setIsDarkMode(true);
+        localStorage.setItem('isDarkMode', 'true');
+      }
+    }
+  }, [isDec17OrLater, isDec16Card, doomsdayMediaPhase, isDarkMode]);
+
+  // Clear Dec 17 slow-motion entrance flag after the card settles in center
+  useEffect(() => {
+    if (!dec17EntranceActive) return;
+    const t = setTimeout(() => setDec17EntranceActive(false), 2400);
+    return () => clearTimeout(t);
+  }, [dec17EntranceActive]);
   // After Dec 16 shatters (stage 5), wait 2s on black, then smoothly start the glowing Doomsday video
   useEffect(() => {
     if (isDec16Card && lokiCrackStage === 5 && doomsdayMediaPhase === 'idle') {
@@ -1231,7 +1255,7 @@ function App() {
     const isSharedDiwaliInTutorial = (tutorialState === 3 || tutorialState === 4) && pendingSharedDate && pendingSharedDate.getMonth() === 10 && pendingSharedDate.getDate() === 8;
     const pages = [0, 1, 2].map((i) => {
     const pageDate = addDays(calendarDate, i);
-    const isHiddenBehindDec16 = isDec16Active && i > 0;
+    const isHiddenBehindDec16 = (isDec16Active || dec17EntranceActive) && i > 0;
     const isDiwaliDate = pageDate.getMonth() === 10 && pageDate.getDate() === 8;
     return {
       id: `${pageDate.getTime()}-${resetCount}`, 
@@ -1260,6 +1284,7 @@ function App() {
   const resetDoomsdayMedia = () => {
     doomsdayPhaseRef.current = 'idle';
     setDoomsdayMediaPhase('idle');
+    setDec17EntranceActive(false);
     setDoomsdayNeedsUnmute(false);
     doomsdayPrimedRef.current = false;
     if (doomsdayVideoRef.current) {
@@ -1695,7 +1720,7 @@ function App() {
                     <SpeechBubble 
                       text={bubbleText} 
                       show={showBubble && bubblePosition === 'top'} 
-                      isDarkMode={isDarkMode} 
+                      isDarkMode={effectiveDarkMode} 
                       onNext={bubbleAction}
                       btnText={bubbleBtnText}
                       position={isShortScreen ? "relative-bottom" : "relative-top"}
@@ -1834,7 +1859,7 @@ function App() {
                       isTop={page.index === 0}
                       onTear={handleTear}
                       onEyeClick={handleEyeClick}
-                      isDarkMode={isDarkMode}
+                      isDarkMode={effectiveDarkMode}
                       isGandhiJayanti={page.isGandhiJayanti}
                       isBirthday={page.isBirthday}
                       isAyudhaPooja={page.isAyudhaPooja}
@@ -1870,6 +1895,7 @@ function App() {
                       circleRadius={circleRadius}
                       previewAllBeams={page.index === 0 && showLightToolbox && isPreviewAllMode}
                       isDec16UnderlyingHidden={page.isDec16UnderlyingHidden}
+                      isDec17Entrance={page.index === 0 && dec17EntranceActive}
                       onLokiCardTap={() => {
                         if (navigator.vibrate) navigator.vibrate(30);
                         // Prime video once synchronously inside user gesture without cancelling active playback
@@ -1934,7 +1960,7 @@ function App() {
                       isTop={true}
                       onTear={() => {}}
                       onEyeClick={() => {}}
-                      isDarkMode={isDarkMode}
+                      isDarkMode={effectiveDarkMode}
                       isGandhiJayanti={page.isGandhiJayanti}
                       isBirthday={page.isBirthday}
                       isDiwali={page.isDiwali} 
@@ -2087,9 +2113,10 @@ function App() {
               webkit-playsinline="true"
               preload="auto"
               onTimeUpdate={(e) => {
-                if (doomsdayMediaPhase === 'video' && e.currentTarget.currentTime >= 65) {
+                if (doomsdayMediaPhase === 'video' && e.currentTarget.currentTime >= 66) {
                   doomsdayPhaseRef.current = 'audioOnly';
                   setDoomsdayMediaPhase('audioOnly');
+                  setDec17EntranceActive(true);
                   setCalendarDate(prev => addDays(prev, 1));
                   setLokiCrackStage(0);
                 }

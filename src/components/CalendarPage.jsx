@@ -14,7 +14,7 @@ import LokiTimelinePortal from './LokiTimelinePortal';
 import LokiMindStoneShatter from './LokiMindStoneShatter';
 import { incrementGlobalWish, isWishAllowed } from '../utils/wishesService';
 
-export default function CalendarPage({ dateText, daysRemaining, index, onTear, onEyeClick, isTop, isDarkMode, isTearLocked, isGandhiJayanti, isBirthday, onBirthdaySecret, isDiwali, forceDiwaliMode, diwaliPhase, diwaliRevealed, onCalendarReveal, diwaliPhoto, hasGandhiKey, hasCornerStar, onStarClick, shouldAnimateStarFlight, onDevTap, onDevHoldStart, onDevHoldEnd, onShareSpecialCard, globalLang, isSharedCardView, forceShowShareHint, isAyudhaPooja, isVijayadashami, onCtaReady, isDec16Blocked, lokiCrackStage = 0, onLokiCardTap, isDec16UnderlyingHidden, activeBeams = null, beamTransforms = null, circleRadius = 98, previewAllBeams = false }) {
+export default function CalendarPage({ dateText, daysRemaining, index, onTear, onEyeClick, isTop, isDarkMode, isTearLocked, isGandhiJayanti, isBirthday, onBirthdaySecret, isDiwali, forceDiwaliMode, diwaliPhase, diwaliRevealed, onCalendarReveal, diwaliPhoto, hasGandhiKey, hasCornerStar, onStarClick, shouldAnimateStarFlight, onDevTap, onDevHoldStart, onDevHoldEnd, onShareSpecialCard, globalLang, isSharedCardView, forceShowShareHint, isAyudhaPooja, isVijayadashami, onCtaReady, isDec16Blocked, lokiCrackStage = 0, onLokiCardTap, isDec16UnderlyingHidden, isDec17Entrance = false, activeBeams = null, beamTransforms = null, circleRadius = 98, previewAllBeams = false }) {
   const [exitX, setExitX] = useState(0);
   const [exitY, setExitY] = useState(0);
   const [exitRotate, setExitRotate] = useState(0);
@@ -287,7 +287,12 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
       transition={{ type: 'spring', stiffness: 300, damping: 25, mass: 0.5 }}
       className="absolute flex items-center justify-center inset-0 select-none touch-none"
     >
-      <div className="relative pt-4 w-full flex justify-center">
+      <motion.div
+        initial={isTop && isDec17Entrance ? { scale: 2.5, opacity: 0 } : false}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={isTop && isDec17Entrance ? { duration: 2.2, ease: [0.16, 1, 0.3, 1] } : { duration: 0.3 }}
+        className="relative pt-4 w-full flex justify-center"
+      >
         {/* Top binder rings / anchor tabs */}
         {!(isTop && isDec16Blocked && lokiCrackStage >= 5) && (
           <>
@@ -890,7 +895,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
               </>
             )}
         </motion.div>
-      </div>
+      </motion.div>
     </motion.div>
   );
 }
