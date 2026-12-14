@@ -479,11 +479,12 @@ function App() {
   useEffect(() => {
     if (isDec16Card && lokiCrackStage === 5 && doomsdayMediaPhase === 'idle') {
       const timer = setTimeout(() => {
+        doomsdayPhaseRef.current = 'video';
         setDoomsdayMediaPhase('video');
         const vid = doomsdayVideoRef.current;
         if (vid) {
           const startPlayback = () => {
-            if (doomsdayPhaseRef.current === 'idle') return;
+            if (doomsdayPhaseRef.current !== 'video') return;
             try {
               vid.currentTime = 0;
             } catch (_) {}
@@ -1254,6 +1255,7 @@ function App() {
     return null;
   };
   const resetDoomsdayMedia = () => {
+    doomsdayPhaseRef.current = 'idle';
     setDoomsdayMediaPhase('idle');
     setDoomsdayNeedsUnmute(false);
     doomsdayPrimedRef.current = false;
@@ -2093,12 +2095,14 @@ function App() {
               preload="auto"
               onTimeUpdate={(e) => {
                 if (doomsdayMediaPhase === 'video' && e.currentTarget.currentTime >= 65) {
+                  doomsdayPhaseRef.current = 'audioOnly';
                   setDoomsdayMediaPhase('audioOnly');
                   setCalendarDate(prev => addDays(prev, 1));
                   setLokiCrackStage(0);
                 }
               }}
               onEnded={() => {
+                doomsdayPhaseRef.current = 'idle';
                 setDoomsdayMediaPhase('idle');
                 setDoomsdayNeedsUnmute(false);
               }}
