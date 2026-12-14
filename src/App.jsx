@@ -308,6 +308,9 @@ function App() {
   const [showDiwaliEvent, setShowDiwaliEvent] = useState(false);
   const [diwaliPhase, setDiwaliPhase] = useState(0);
   const [lokiCrackStage, setLokiCrackStage] = useState(0); // 0 = normal, 1 = first crack, 2 = deep branching, 3 = full cosmos breach
+  const [doomsdayMediaPhase, setDoomsdayMediaPhase] = useState('idle'); // 'idle' | 'video' | 'audioOnly'
+  const [doomsdayNeedsUnmute, setDoomsdayNeedsUnmute] = useState(false);
+  const doomsdayVideoRef = useRef(null);
 
   // Single Master Light Toolbox State (Shortcut: Shift + T)
   const [showLightToolbox, setShowLightToolbox] = useState(false);
@@ -469,16 +472,27 @@ function App() {
   const dec17Release = new Date(2026, 11, 17);
   const isDec17OrLater = todayReal.getTime() >= dec17Release.getTime();
   const isDec16Card = (isDevMode || isDec17OrLater) && calendarDate.getFullYear() === 2026 && calendarDate.getMonth() === 11 && calendarDate.getDate() === 16;
-  // After Dec 16 shatters (stage 5), advance to Dec 17 so the user can continue swiping
+  // After Dec 16 shatters (stage 5), go pure black and start the fullscreen Doomsday video
   useEffect(() => {
-    if (isDec16Card && lokiCrackStage === 5) {
+    if (isDec16Card && lokiCrackStage === 5 && doomsdayMediaPhase === 'idle') {
       const timer = setTimeout(() => {
-        setCalendarDate(prev => addDays(prev, 1));
-        setLokiCrackStage(0);
-      }, 1500);
+        setDoomsdayMediaPhase('video');
+        const vid = doomsdayVideoRef.current;
+        if (vid) {
+          vid.currentTime = 0;
+          vid.muted = false;
+          vid.play().then(() => {
+            setDoomsdayNeedsUnmute(false);
+          }).catch(() => {
+            vid.muted = true;
+            setDoomsdayNeedsUnmute(true);
+            vid.play().catch(() => {});
+          });
+        }
+      }, 900);
       return () => clearTimeout(timer);
     }
-  }, [isDec16Card, lokiCrackStage]);
+  }, [isDec16Card, lokiCrackStage, doomsdayMediaPhase]);
   
   // Diwali Frame states
   const [diwaliRevealed, setDiwaliRevealed] = useState(() => localStorage.getItem('diwaliEventDone_2026') === 'true');
@@ -1197,7 +1211,7 @@ function App() {
     const isSharedDiwaliInTutorial = (tutorialState === 3 || tutorialState === 4) && pendingSharedDate && pendingSharedDate.getMonth() === 10 && pendingSharedDate.getDate() === 8;
     const pages = [0, 1, 2].map((i) => {
     const pageDate = addDays(calendarDate, i);
-    const isHiddenBehindDec16 = false;
+    const isHiddenBehindDec16 = isDec16Active && i > 0;
     const isDiwaliDate = pageDate.getMonth() === 10 && pageDate.getDate() === 8;
     return {
       id: `${pageDate.getTime()}-${resetCount}`, 
@@ -1223,8 +1237,18 @@ function App() {
     }
     return null;
   };
+  const resetDoomsdayMedia = () => {
+    setDoomsdayMediaPhase('idle');
+    setDoomsdayNeedsUnmute(false);
+    if (doomsdayVideoRef.current) {
+      doomsdayVideoRef.current.pause();
+      doomsdayVideoRef.current.currentTime = 0;
+    }
+  };
   const handleDevDateChange = (e) => {
     if (!e.target.value) return;
+    resetDoomsdayMedia();
+    setLokiCrackStage(0);
     const selected = new Date(e.target.value);
     selected.setHours(0, 0, 0, 0); // Ensure midnight
     setCalendarDate(selected);
@@ -1424,8 +1448,9 @@ function App() {
                       localStorage.removeItem('diwaliEventDone_2026');
                     } catch (e) {}
 
-                    // Reset Loki Multiverse crack stages
+                    // Reset Loki Multiverse crack stages & Doomsday media
                     setLokiCrackStage(0);
+                    resetDoomsdayMedia();
 
                     const stored = localStorage.getItem('devOverrideDate');
                     if (stored) {
@@ -1440,7 +1465,7 @@ function App() {
 
                     if (navigator.vibrate) navigator.vibrate([50]);
                   }}
-                  className={`absolute top-8 right-24 z-[150] p-3 rounded-full border-2 shadow-md ${
+                  className={`absolute top-8 right-24 z-[250] p-3 rounded-full border-2 shadow-md ${
                     isDarkMode 
                       ? 'bg-neutral-900 border-neutral-400 text-neutral-200 hover:bg-neutral-800' 
                       : 'bg-white border-neutral-800 text-neutral-800 hover:bg-neutral-100'
@@ -1549,7 +1574,7 @@ function App() {
                       }
                     }
                   }}
-                  className={`absolute top-8 left-24 z-[150] p-3 rounded-full border-2 shadow-md flex items-center justify-center ${
+                  className={`absolute top-8 left-24 z-[250] p-3 rounded-full border-2 shadow-md flex items-center justify-center ${
                     isDarkMode 
                       ? 'bg-neutral-900 border-neutral-400 text-neutral-200 hover:bg-neutral-800' 
                       : 'bg-white border-neutral-800 text-neutral-800 hover:bg-neutral-100'
@@ -1830,8 +1855,16 @@ function App() {
                           if (next === 3) {
                             setIsDarkMode(true);
                             localStorage.setItem('isDarkMode', 'true');
-                            // Tap 3: Branch bundle forms behind the card, 11 light beams shoot out!
-                            // Card automatically shatters and explodes into cosmic light after 4.5s
+                            // Prime video element inside user gesture so unmuted autoplay succeeds after shatter
+                            const vid = doomsdayVideoRef.current;
+                            if (vid) {
+                              vid.muted = true;
+                              vid.play().then(() => {
+                                vid.pause();
+                                vid.currentTime = 0;
+                              }).catch(() => {});
+                            }
+                            // Tap 3: Card cracks/beams, then shatters into black & Doomsday video after 4.5s
                             setTimeout(() => {
                               setLokiCrackStage(5);
                             }, 4500);
@@ -1984,6 +2017,48 @@ function App() {
           onLockConfiguration={handleLockConfiguration}
           onClose={() => setShowLightToolbox(false)}
         />
+      )}
+      {/* Dec 16 -> Dec 17 Doomsday Video & Audio-Only Transition */}
+      {(isDec16Card || doomsdayMediaPhase !== 'idle') && (
+        <div
+          className={
+            doomsdayMediaPhase === 'video'
+              ? 'fixed inset-0 z-[200] bg-black flex items-center justify-center'
+              : 'fixed w-0 h-0 opacity-0 pointer-events-none overflow-hidden'
+          }
+        >
+          <video
+            ref={doomsdayVideoRef}
+            src="/Doomsday/THE DEC 17.mp4"
+            playsInline
+            preload="auto"
+            onTimeUpdate={(e) => {
+              if (doomsdayMediaPhase === 'video' && e.currentTarget.currentTime >= 65) {
+                setDoomsdayMediaPhase('audioOnly');
+                setCalendarDate(prev => addDays(prev, 1));
+                setLokiCrackStage(0);
+              }
+            }}
+            onEnded={() => {
+              setDoomsdayMediaPhase('idle');
+              setDoomsdayNeedsUnmute(false);
+            }}
+            className="w-full h-full object-contain"
+          />
+          {doomsdayMediaPhase === 'video' && doomsdayNeedsUnmute && (
+            <button
+              onClick={() => {
+                if (doomsdayVideoRef.current) {
+                  doomsdayVideoRef.current.muted = false;
+                  setDoomsdayNeedsUnmute(false);
+                }
+              }}
+              className="absolute bottom-8 right-8 z-[210] px-4 py-2 rounded-full bg-white/15 text-white text-xs font-semibold backdrop-blur-md border border-white/25"
+            >
+              Tap for sound
+            </button>
+          )}
+        </div>
       )}
     </>
   );
