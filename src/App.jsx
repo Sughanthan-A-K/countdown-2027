@@ -311,6 +311,9 @@ function App() {
   const [doomsdayMediaPhase, setDoomsdayMediaPhase] = useState('idle'); // 'idle' | 'video' | 'audioOnly'
   const [doomsdayNeedsUnmute, setDoomsdayNeedsUnmute] = useState(false);
   const doomsdayVideoRef = useRef(null);
+  const doomsdayPrimedRef = useRef(false);
+  const doomsdayPhaseRef = useRef('idle');
+  doomsdayPhaseRef.current = doomsdayMediaPhase;
 
   // Single Master Light Toolbox State (Shortcut: Shift + T)
   const [showLightToolbox, setShowLightToolbox] = useState(false);
@@ -480,7 +483,10 @@ function App() {
         const vid = doomsdayVideoRef.current;
         if (vid) {
           const startPlayback = () => {
-            vid.currentTime = 0;
+            if (doomsdayPhaseRef.current === 'idle') return;
+            try {
+              vid.currentTime = 0;
+            } catch (_) {}
             vid.muted = false;
             vid.play().then(() => {
               setDoomsdayNeedsUnmute(false);
@@ -490,11 +496,13 @@ function App() {
               vid.play().catch(() => {});
             });
           };
-          if (vid.readyState >= 2) {
-            startPlayback();
-          } else {
-            vid.load();
-            vid.addEventListener('canplay', startPlayback, { once: true });
+          startPlayback();
+          if (vid.readyState < 2) {
+            vid.addEventListener('canplay', () => {
+              if (vid.paused && doomsdayPhaseRef.current === 'video') {
+                startPlayback();
+              }
+            }, { once: true });
           }
         }
       }, 2000);
@@ -1248,6 +1256,7 @@ function App() {
   const resetDoomsdayMedia = () => {
     setDoomsdayMediaPhase('idle');
     setDoomsdayNeedsUnmute(false);
+    doomsdayPrimedRef.current = false;
     if (doomsdayVideoRef.current) {
       doomsdayVideoRef.current.pause();
       doomsdayVideoRef.current.currentTime = 0;
@@ -1858,14 +1867,19 @@ function App() {
                       isDec16UnderlyingHidden={page.isDec16UnderlyingHidden}
                       onLokiCardTap={() => {
                         if (navigator.vibrate) navigator.vibrate(30);
-                        // Prime video synchronously inside user gesture so live autoplay works reliably
+                        // Prime video once synchronously inside user gesture without cancelling active playback
                         const vid = doomsdayVideoRef.current;
-                        if (vid && lokiCrackStage >= 1) {
+                        if (vid && !doomsdayPrimedRef.current) {
+                          doomsdayPrimedRef.current = true;
                           vid.muted = true;
                           vid.play().then(() => {
-                            vid.pause();
-                            vid.currentTime = 0;
-                          }).catch(() => {});
+                            if (doomsdayPhaseRef.current === 'idle') {
+                              vid.pause();
+                              vid.currentTime = 0;
+                            }
+                          }).catch(() => {
+                            doomsdayPrimedRef.current = false;
+                          });
                         }
                         setLokiCrackStage(prev => {
                           const next = prev < 3 ? prev + 1 : 5;
