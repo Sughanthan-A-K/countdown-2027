@@ -479,15 +479,23 @@ function App() {
         setDoomsdayMediaPhase('video');
         const vid = doomsdayVideoRef.current;
         if (vid) {
-          vid.currentTime = 0;
-          vid.muted = false;
-          vid.play().then(() => {
-            setDoomsdayNeedsUnmute(false);
-          }).catch(() => {
-            vid.muted = true;
-            setDoomsdayNeedsUnmute(true);
-            vid.play().catch(() => {});
-          });
+          const startPlayback = () => {
+            vid.currentTime = 0;
+            vid.muted = false;
+            vid.play().then(() => {
+              setDoomsdayNeedsUnmute(false);
+            }).catch(() => {
+              vid.muted = true;
+              setDoomsdayNeedsUnmute(true);
+              vid.play().catch(() => {});
+            });
+          };
+          if (vid.readyState >= 2) {
+            startPlayback();
+          } else {
+            vid.load();
+            vid.addEventListener('canplay', startPlayback, { once: true });
+          }
         }
       }, 2000);
       return () => clearTimeout(timer);
@@ -1850,20 +1858,20 @@ function App() {
                       isDec16UnderlyingHidden={page.isDec16UnderlyingHidden}
                       onLokiCardTap={() => {
                         if (navigator.vibrate) navigator.vibrate(30);
+                        // Prime video synchronously inside user gesture so live autoplay works reliably
+                        const vid = doomsdayVideoRef.current;
+                        if (vid && lokiCrackStage >= 1) {
+                          vid.muted = true;
+                          vid.play().then(() => {
+                            vid.pause();
+                            vid.currentTime = 0;
+                          }).catch(() => {});
+                        }
                         setLokiCrackStage(prev => {
                           const next = prev < 3 ? prev + 1 : 5;
                           if (next === 3) {
                             setIsDarkMode(true);
                             localStorage.setItem('isDarkMode', 'true');
-                            // Prime video element inside user gesture so unmuted autoplay succeeds after shatter
-                            const vid = doomsdayVideoRef.current;
-                            if (vid) {
-                              vid.muted = true;
-                              vid.play().then(() => {
-                                vid.pause();
-                                vid.currentTime = 0;
-                              }).catch(() => {});
-                            }
                             // Tap 3: Card cracks/beams, then shatters into black & Doomsday video after 4.5s
                             setTimeout(() => {
                               setLokiCrackStage(5);
@@ -2066,7 +2074,7 @@ function App() {
           >
             <video
               ref={doomsdayVideoRef}
-              src="/Doomsday/Avengers Doomsday - Dec 17.mp4"
+              src={encodeURI('/Doomsday/Avengers Doomsday - Dec 17.mp4')}
               playsInline
               preload="auto"
               onTimeUpdate={(e) => {
