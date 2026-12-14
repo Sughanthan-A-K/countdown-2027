@@ -10,7 +10,6 @@ import LokiTimelinePortal from './components/LokiTimelinePortal';
 import LokiLightMasterToolbox from './components/LokiLightMasterToolbox';
 import confetti from 'canvas-confetti';
 import { getDaysRemaining, formatDate, addDays, normalizeDate, getDiffDays, getOnboardingTier, isSpecialCardDate, isKeyEligible } from './utils/date';
-import { getOrCacheDoomsdayVideoUrl } from './utils/doomsdayCache';
 import { Moon, Sun, Info, X, Copy, Check, Calendar, RotateCcw } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { flushSync } from 'react-dom';
@@ -309,7 +308,6 @@ function App() {
   const [doomsdayMediaPhase, setDoomsdayMediaPhase] = useState('idle'); // 'idle' | 'video' | 'audioOnly'
   const [dec17EntranceActive, setDec17EntranceActive] = useState(false);
   const [doomsdayNeedsUnmute, setDoomsdayNeedsUnmute] = useState(false);
-  const [doomsdayVideoSrc, setDoomsdayVideoSrc] = useState(() => encodeURI('/Doomsday/Avengers Doomsday - Dec 17.mp4'));
   const doomsdayVideoRef = useRef(null);
   const doomsdayPrimedRef = useRef(false);
   const doomsdayPhaseRef = useRef('idle');
@@ -501,32 +499,6 @@ function App() {
     const t = setTimeout(() => setDec17EntranceActive(false), 2400);
     return () => clearTimeout(t);
   }, [dec17EntranceActive]);
-
-  // Preload & cache Doomsday video locally via Cache API + Blob URL so mobile/TV playback never stutters
-  useEffect(() => {
-    let active = true;
-    let createdBlobUrl = null;
-    const rawUrl = encodeURI('/Doomsday/Avengers Doomsday - Dec 17.mp4');
-    const timer = setTimeout(() => {
-      getOrCacheDoomsdayVideoUrl(rawUrl).then((resolvedUrl) => {
-        if (!active) {
-          if (resolvedUrl && resolvedUrl.startsWith('blob:')) {
-            URL.revokeObjectURL(resolvedUrl);
-          }
-          return;
-        }
-        if (resolvedUrl && resolvedUrl.startsWith('blob:') && doomsdayPhaseRef.current === 'idle') {
-          createdBlobUrl = resolvedUrl;
-          setDoomsdayVideoSrc(resolvedUrl);
-        }
-      });
-    }, 1500);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-      if (createdBlobUrl) URL.revokeObjectURL(createdBlobUrl);
-    };
-  }, []);
 
   // After 66s video cut, keep audio playing for 1.6s, then smoothly fade out and stop
   useEffect(() => {
@@ -2146,7 +2118,7 @@ function App() {
           onClose={() => setShowLightToolbox(false)}
         />
       )}
-      {/* Dec 16 -> Dec 17 Doomsday Video & Audio-Only Transition */}
+      {/* Dec 16 -> Dec 17 Doomsday Video & Audio-Only Transition (Zero extra graphics so TV/mobile plays smoothly) */}
       {(isDec16Card || doomsdayMediaPhase !== 'idle') && (
         <div
           onClick={() => {
@@ -2157,58 +2129,37 @@ function App() {
           }}
           className={
             doomsdayMediaPhase === 'video'
-              ? 'fixed inset-0 z-[200] bg-black flex items-center justify-center overflow-hidden'
-              : 'fixed inset-0 z-[-1] opacity-0 pointer-events-none overflow-hidden'
+              ? 'fixed inset-0 z-[200] bg-black flex items-center justify-center'
+              : 'fixed inset-0 z-[-1] opacity-0 pointer-events-none'
           }
         >
-          {/* Mild Loki Green Background Aura behind video (only visible in side gaps, no outer border) */}
-          {doomsdayMediaPhase === 'video' && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: [0.55, 0.85, 0.55] }}
-              transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-              className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_center,_rgba(16,185,129,0.28)_0%,_rgba(5,150,105,0.14)_42%,_rgba(0,0,0,0.98)_85%)]"
-            />
-          )}
-
-          <motion.div
-            initial={false}
-            animate={
-              doomsdayMediaPhase === 'video'
-                ? { opacity: 1, scale: 1 }
-                : { opacity: 0, scale: 0.96 }
-            }
-            transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 w-full h-full flex items-center justify-center"
-          >
-            <video
-              ref={doomsdayVideoRef}
-              src={doomsdayVideoSrc}
-              playsInline
-              webkit-playsinline="true"
-              preload="auto"
-              controls={false}
-              disablePictureInPicture
-              disableRemotePlayback
-              controlsList="nodownload nofullscreen noremoteplayback"
-              tabIndex={-1}
-              onTimeUpdate={(e) => {
-                if (doomsdayMediaPhase === 'video' && e.currentTarget.currentTime >= 66) {
-                  doomsdayPhaseRef.current = 'audioOnly';
-                  setDoomsdayMediaPhase('audioOnly');
-                  setDec17EntranceActive(true);
-                  setCalendarDate(prev => addDays(prev, 1));
-                  setLokiCrackStage(0);
-                }
-              }}
-              onEnded={() => {
-                doomsdayPhaseRef.current = 'idle';
-                setDoomsdayMediaPhase('idle');
-                setDoomsdayNeedsUnmute(false);
-              }}
-              className="doomsday-raw-video w-full h-full object-contain pointer-events-none select-none"
-            />
-          </motion.div>
+          <video
+            ref={doomsdayVideoRef}
+            src={encodeURI('/Doomsday/Avengers Doomsday - Dec 17.mp4')}
+            playsInline
+            webkit-playsinline="true"
+            preload="auto"
+            controls={false}
+            disablePictureInPicture
+            disableRemotePlayback
+            controlsList="nodownload nofullscreen noremoteplayback"
+            tabIndex={-1}
+            onTimeUpdate={(e) => {
+              if (doomsdayMediaPhase === 'video' && e.currentTarget.currentTime >= 66) {
+                doomsdayPhaseRef.current = 'audioOnly';
+                setDoomsdayMediaPhase('audioOnly');
+                setDec17EntranceActive(true);
+                setCalendarDate(prev => addDays(prev, 1));
+                setLokiCrackStage(0);
+              }
+            }}
+            onEnded={() => {
+              doomsdayPhaseRef.current = 'idle';
+              setDoomsdayMediaPhase('idle');
+              setDoomsdayNeedsUnmute(false);
+            }}
+            className="doomsday-raw-video w-full h-full object-contain pointer-events-none select-none"
+          />
 
           {doomsdayMediaPhase === 'video' && doomsdayNeedsUnmute && (
             <button
@@ -2219,7 +2170,7 @@ function App() {
                   setDoomsdayNeedsUnmute(false);
                 }
               }}
-              className="absolute bottom-8 right-8 z-[210] px-4 py-2 rounded-full bg-emerald-500/20 text-emerald-100 text-xs font-semibold backdrop-blur-md border border-emerald-400/40"
+              className="absolute bottom-8 right-8 z-[210] px-4 py-2 rounded-full bg-white/15 text-white text-xs font-semibold border border-white/30"
             >
               Tap for sound
             </button>
