@@ -472,7 +472,7 @@ function App() {
   const dec17Release = new Date(2026, 11, 17);
   const isDec17OrLater = todayReal.getTime() >= dec17Release.getTime();
   const isDec16Card = (isDevMode || isDec17OrLater) && calendarDate.getFullYear() === 2026 && calendarDate.getMonth() === 11 && calendarDate.getDate() === 16;
-  // After Dec 16 shatters (stage 5), go pure black and start the fullscreen Doomsday video
+  // After Dec 16 shatters (stage 5), wait 2s on black, then smoothly start the glowing Doomsday video
   useEffect(() => {
     if (isDec16Card && lokiCrackStage === 5 && doomsdayMediaPhase === 'idle') {
       const timer = setTimeout(() => {
@@ -489,7 +489,7 @@ function App() {
             vid.play().catch(() => {});
           });
         }
-      }, 900);
+      }, 2000);
       return () => clearTimeout(timer);
     }
   }, [isDec16Card, lokiCrackStage, doomsdayMediaPhase]);
@@ -2023,28 +2023,67 @@ function App() {
         <div
           className={
             doomsdayMediaPhase === 'video'
-              ? 'fixed inset-0 z-[200] bg-black flex items-center justify-center'
+              ? 'fixed inset-0 z-[200] bg-black flex items-center justify-center overflow-hidden'
               : 'fixed w-0 h-0 opacity-0 pointer-events-none overflow-hidden'
           }
         >
-          <video
-            ref={doomsdayVideoRef}
-            src="/Doomsday/THE DEC 17.mp4"
-            playsInline
-            preload="auto"
-            onTimeUpdate={(e) => {
-              if (doomsdayMediaPhase === 'video' && e.currentTarget.currentTime >= 65) {
-                setDoomsdayMediaPhase('audioOnly');
-                setCalendarDate(prev => addDays(prev, 1));
-                setLokiCrackStage(0);
-              }
-            }}
-            onEnded={() => {
-              setDoomsdayMediaPhase('idle');
-              setDoomsdayNeedsUnmute(false);
-            }}
-            className="w-full h-full object-contain"
-          />
+          {/* Glowing Loki Emerald Background Aura (like Dec 16 card's glowing light) */}
+          {doomsdayMediaPhase === 'video' && (
+            <>
+              <motion.div
+                initial={{ opacity: 0, scale: 0.85 }}
+                animate={{
+                  opacity: [0.6, 0.95, 0.7],
+                  scale: [0.96, 1.04, 0.98]
+                }}
+                transition={{
+                  opacity: { duration: 4.5, repeat: Infinity, ease: 'easeInOut' },
+                  scale: { duration: 5.5, repeat: Infinity, ease: 'easeInOut' }
+                }}
+                className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_center,_rgba(16,185,129,0.42)_0%,_rgba(5,150,105,0.22)_38%,_rgba(2,44,34,0.14)_65%,_rgba(0,0,0,0.98)_88%)]"
+              />
+              <motion.div
+                initial={{ opacity: 0, scale: 0.7 }}
+                animate={{
+                  opacity: [0.45, 0.8, 0.45],
+                  scale: [0.92, 1.08, 0.92]
+                }}
+                transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+                className="absolute w-[82vw] max-w-[920px] h-[58vh] rounded-full bg-emerald-400/25 blur-[110px] pointer-events-none"
+              />
+            </>
+          )}
+
+          <motion.div
+            initial={false}
+            animate={
+              doomsdayMediaPhase === 'video'
+                ? { opacity: 1, scale: 1, filter: 'brightness(1) blur(0px)' }
+                : { opacity: 0, scale: 0.92, filter: 'brightness(0.4) blur(10px)' }
+            }
+            transition={{ duration: 1.5, ease: [0.16, 1, 0.3, 1] }}
+            className="relative z-10 w-full h-full flex items-center justify-center p-0 sm:p-6"
+          >
+            <video
+              ref={doomsdayVideoRef}
+              src="/Doomsday/THE DEC 17.mp4"
+              playsInline
+              preload="auto"
+              onTimeUpdate={(e) => {
+                if (doomsdayMediaPhase === 'video' && e.currentTarget.currentTime >= 65) {
+                  setDoomsdayMediaPhase('audioOnly');
+                  setCalendarDate(prev => addDays(prev, 1));
+                  setLokiCrackStage(0);
+                }
+              }}
+              onEnded={() => {
+                setDoomsdayMediaPhase('idle');
+                setDoomsdayNeedsUnmute(false);
+              }}
+              className="max-w-full max-h-full w-full h-full object-contain rounded-xl shadow-[0_0_90px_rgba(16,185,129,0.45),_0_0_180px_rgba(52,211,153,0.22)]"
+            />
+          </motion.div>
+
           {doomsdayMediaPhase === 'video' && doomsdayNeedsUnmute && (
             <button
               onClick={() => {
@@ -2053,7 +2092,7 @@ function App() {
                   setDoomsdayNeedsUnmute(false);
                 }
               }}
-              className="absolute bottom-8 right-8 z-[210] px-4 py-2 rounded-full bg-white/15 text-white text-xs font-semibold backdrop-blur-md border border-white/25"
+              className="absolute bottom-8 right-8 z-[210] px-4 py-2 rounded-full bg-emerald-500/20 text-emerald-100 text-xs font-semibold backdrop-blur-md border border-emerald-400/40 shadow-[0_0_20px_rgba(16,185,129,0.4)]"
             >
               Tap for sound
             </button>
