@@ -307,7 +307,7 @@ function App() {
   const [lokiCrackStage, setLokiCrackStage] = useState(0); // 0 = normal, 1 = first crack, 2 = deep branching, 3 = full cosmos breach
   const [doomsdayMediaPhase, setDoomsdayMediaPhase] = useState('idle'); // 'idle' | 'video' | 'audioOnly'
   const [dec17EntranceActive, setDec17EntranceActive] = useState(false);
-  const [postShatterUiGlitch, setPostShatterUiGlitch] = useState(false);
+  const [postShatterGlitchStage, setPostShatterGlitchStage] = useState(0); // 0 = off, 1..4 = distinct intermittent UI glitches over ~3.8s
   const [doomsdayNeedsUnmute, setDoomsdayNeedsUnmute] = useState(false);
   const doomsdayVideoRef = useRef(null);
   const doomsdayPrimedRef = useRef(false);
@@ -494,10 +494,10 @@ function App() {
     }
   }, [isDec17OrLater, isDec16Card, doomsdayMediaPhase, isDarkMode]);
 
-  // Clear Dec 17 slow-motion entrance flag after the card settles in center
+  // Clear Dec 17 slow-motion zoom-in entrance flag after the card settles in center
   useEffect(() => {
     if (!dec17EntranceActive) return;
-    const t = setTimeout(() => setDec17EntranceActive(false), 2400);
+    const t = setTimeout(() => setDec17EntranceActive(false), 3000);
     return () => clearTimeout(t);
   }, [dec17EntranceActive]);
 
@@ -536,22 +536,25 @@ function App() {
       if (fadeInterval) clearInterval(fadeInterval);
     };
   }, [doomsdayMediaPhase]);
-  // After Dec 16 shatters (stage 5), trigger a brief UI glitch, then fade-in Dec 17 card glowing
+  // After Dec 16 shatters (stage 5), run intermittent multi-style UI glitches for ~3.8s, then slowly fade+zoom-in Dec 17 card
   useEffect(() => {
     if (isDec16Card && lokiCrackStage === 5) {
-      const glitchStart = setTimeout(() => {
-        setPostShatterUiGlitch(true);
-      }, 750);
-      const timer = setTimeout(() => {
-        setPostShatterUiGlitch(false);
-        setDec17EntranceActive(true);
-        setCalendarDate(prev => addDays(prev, 1));
-        setLokiCrackStage(0);
-      }, 1250);
-      return () => {
-        clearTimeout(glitchStart);
-        clearTimeout(timer);
-      };
+      const timers = [
+        setTimeout(() => setPostShatterGlitchStage(1), 700),
+        setTimeout(() => setPostShatterGlitchStage(0), 1050),
+        setTimeout(() => setPostShatterGlitchStage(2), 1650),
+        setTimeout(() => setPostShatterGlitchStage(0), 2000),
+        setTimeout(() => setPostShatterGlitchStage(3), 2600),
+        setTimeout(() => setPostShatterGlitchStage(0), 3000),
+        setTimeout(() => setPostShatterGlitchStage(4), 3450),
+        setTimeout(() => {
+          setPostShatterGlitchStage(0);
+          setDec17EntranceActive(true);
+          setCalendarDate(prev => addDays(prev, 1));
+          setLokiCrackStage(0);
+        }, 3900),
+      ];
+      return () => timers.forEach(clearTimeout);
     }
   }, [isDec16Card, lokiCrackStage]);
   
@@ -2102,17 +2105,49 @@ function App() {
           onClose={() => setShowLightToolbox(false)}
         />
       )}
-      {/* Brief full-UI glitch right after Dec 16 shatters, before Dec 17 fades in */}
-      {postShatterUiGlitch && (
+      {/* 4 intermittent distinct UI glitches over ~3.8s after Dec 16 shatters, before Dec 17 appears */}
+      {postShatterGlitchStage > 0 && (
         <div className="fixed inset-0 z-[250] pointer-events-none overflow-hidden">
-          <div
-            className="absolute inset-0 bg-emerald-400/15 mix-blend-screen animate-pulse"
-            style={{
-              backgroundImage: 'repeating-linear-gradient(0deg, rgba(16,185,129,0.35) 0px, rgba(16,185,129,0.35) 2px, transparent 2px, transparent 7px, rgba(34,211,238,0.28) 7px, rgba(34,211,238,0.28) 9px, transparent 9px, transparent 16px)',
-            }}
-          />
-          <div className="absolute top-[22%] left-0 right-0 h-5 bg-cyan-300/35 -translate-x-3 skew-x-6" />
-          <div className="absolute top-[64%] left-0 right-0 h-8 bg-emerald-400/30 translate-x-4 -skew-x-6" />
+          {postShatterGlitchStage === 1 && (
+            <>
+              <div
+                className="absolute inset-0 bg-emerald-400/15 mix-blend-screen"
+                style={{
+                  backgroundImage: 'repeating-linear-gradient(0deg, rgba(16,185,129,0.4) 0px, rgba(16,185,129,0.4) 2px, transparent 2px, transparent 8px)',
+                }}
+              />
+              <div className="absolute top-[25%] left-0 right-0 h-5 bg-cyan-300/40 -translate-x-4 skew-x-12" />
+            </>
+          )}
+          {postShatterGlitchStage === 2 && (
+            <>
+              <div className="absolute inset-0 bg-cyan-400/15 mix-blend-difference" />
+              <div className="absolute top-[52%] left-0 right-0 h-10 bg-emerald-400/35 translate-x-6 -skew-x-6" />
+              <div className="absolute top-[18%] left-0 right-0 h-3 bg-white/45 -translate-x-5" />
+            </>
+          )}
+          {postShatterGlitchStage === 3 && (
+            <>
+              <div
+                className="absolute inset-0 bg-emerald-500/20 mix-blend-screen"
+                style={{
+                  backgroundImage: 'repeating-linear-gradient(90deg, rgba(16,185,129,0.25) 0px, transparent 4px, rgba(34,211,238,0.25) 8px, transparent 14px)',
+                }}
+              />
+              <div className="absolute top-[70%] left-0 right-0 h-7 bg-emerald-300/45 -translate-x-3" />
+            </>
+          )}
+          {postShatterGlitchStage === 4 && (
+            <>
+              <div
+                className="absolute inset-0 bg-white/15 mix-blend-screen"
+                style={{
+                  backgroundImage: 'repeating-linear-gradient(0deg, rgba(34,211,238,0.45) 0px, rgba(34,211,238,0.45) 3px, transparent 3px, transparent 6px, rgba(16,185,129,0.4) 6px, rgba(16,185,129,0.4) 9px, transparent 9px, transparent 14px)',
+                }}
+              />
+              <div className="absolute top-[38%] left-0 right-0 h-12 bg-emerald-400/40 translate-x-4 skew-x-6" />
+            </>
+          )}
         </div>
       )}
 

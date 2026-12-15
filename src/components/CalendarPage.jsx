@@ -71,8 +71,8 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
       nextTimer = setTimeout(triggerRandomGlitch, delay);
     };
 
-    // Wait for smooth glowing fade-in first, then start random 1..14 glitch cycle
-    nextTimer = setTimeout(triggerRandomGlitch, 1700);
+    // Wait for slow zoom-in fade-in entrance (~3.0s) before starting random 1..14 glitch cycle
+    nextTimer = setTimeout(triggerRandomGlitch, 3000);
 
     return () => {
       active = false;
@@ -383,9 +383,9 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
       className="absolute flex items-center justify-center inset-0 select-none touch-none"
     >
       <motion.div
-        initial={isTop && isDec17Entrance ? { scale: 0.94, opacity: 0 } : false}
+        initial={isTop && isDec17Entrance ? { scale: 0.42, opacity: 0 } : false}
         animate={{ scale: 1, opacity: 1 }}
-        transition={isTop && isDec17Entrance ? { duration: 1.4, ease: [0.16, 1, 0.3, 1] } : { duration: 0.2 }}
+        transition={isTop && isDec17Entrance ? { duration: 2.8, ease: [0.16, 1, 0.3, 1] } : { duration: 0.2 }}
         className="relative pt-4 w-full flex justify-center"
       >
         {/* Top binder rings / anchor tabs */}
