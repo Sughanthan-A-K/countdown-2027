@@ -1601,8 +1601,12 @@ function App() {
           }}
           onSeek={(t) => {
             const v = dec17VideoControlRef.current;
-            if (v) v.currentTime = t;
+            if (v) {
+              v.pause();
+              v.currentTime = t;
+            }
             setDec17VideoTime(t);
+            setDec17VideoPlaying(false);
           }}
           onClose={() => setShowDec17Toolbox(false)}
         />
@@ -1856,8 +1860,12 @@ function App() {
           }}
           onSeek={(t) => {
             const v = dec17VideoControlRef.current;
-            if (v) v.currentTime = t;
+            if (v) {
+              v.pause();
+              v.currentTime = t;
+            }
             setDec17VideoTime(t);
+            setDec17VideoPlaying(false);
           }}
           onClose={() => setShowDec17Toolbox(false)}
         />
@@ -2406,8 +2414,12 @@ function App() {
           }}
           onSeek={(t) => {
             const v = dec17VideoControlRef.current;
-            if (v) v.currentTime = t;
+            if (v) {
+              v.pause();
+              v.currentTime = t;
+            }
             setDec17VideoTime(t);
+            setDec17VideoPlaying(false);
           }}
           onClose={() => setShowDec17Toolbox(false)}
         />
