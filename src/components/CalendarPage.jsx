@@ -70,6 +70,18 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
         vid.play().catch(() => {});
       });
     }
+
+    let rafId = null;
+    const tick = () => {
+      if (vid && !vid.paused && !vid.ended) {
+        setDec17CurrentTime(vid.currentTime);
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, [isTop, isDec17Card, dec17VideoDone]);
 
   // Special card share hint & sparkle indicator
