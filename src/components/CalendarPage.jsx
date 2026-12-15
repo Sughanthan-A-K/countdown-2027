@@ -20,57 +20,101 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   const [exitRotate, setExitRotate] = useState(0);
   const [isTorn, setIsTorn] = useState(false);
   const [startFinaleLoop, setStartFinaleLoop] = useState(false);
-  const [dec17GlitchStep, setDec17GlitchStep] = useState(0); // 0 = normal, 1..5 = heavy TV-static glitch frames
+  // 14 distinct random glitch modes (0 = normal, 1..14 = distinct glitch effects)
+  const [glitchVariant, setGlitchVariant] = useState(0);
+  const [glitchPulse, setGlitchPulse] = useState(0);
 
   useEffect(() => {
     if (!isTop || !isDec17Card) {
-      setDec17GlitchStep(0);
+      setGlitchVariant(0);
+      setGlitchPulse(0);
       return;
     }
     let active = true;
-    let stepTimer = null;
+    let endTimer = null;
     let nextTimer = null;
+    let subTimer = null;
 
-    const runGlitchBurst = (steps = 8, onDone) => {
-      let count = 0;
-      const tick = () => {
-        if (!active) return;
-        count += 1;
-        if (count > steps) {
-          setDec17GlitchStep(0);
-          if (onDone) onDone();
-          return;
-        }
-        setDec17GlitchStep((count % 5) + 1);
-        stepTimer = setTimeout(tick, 45 + Math.random() * 45);
-      };
-      tick();
+    const triggerRandomGlitch = () => {
+      if (!active) return;
+      const variant = Math.floor(Math.random() * 14) + 1;
+      setGlitchVariant(variant);
+      setGlitchPulse(p => p + 1);
+
+      if (variant === 14) {
+        // Multi-step meltdown combo
+        let step = 0;
+        const stepRun = () => {
+          if (!active) return;
+          step += 1;
+          if (step > 5) {
+            setGlitchVariant(0);
+            scheduleNext();
+            return;
+          }
+          setGlitchVariant(((step * 3) % 13) + 1);
+          subTimer = setTimeout(stepRun, 55);
+        };
+        subTimer = setTimeout(stepRun, 55);
+      } else {
+        const dur = variant === 4 ? 95 : 140 + Math.random() * 180;
+        endTimer = setTimeout(() => {
+          if (!active) return;
+          setGlitchVariant(0);
+          scheduleNext();
+        }, dur);
+      }
     };
 
     const scheduleNext = () => {
-      const delay = 2200 + Math.random() * 2800;
-      nextTimer = setTimeout(() => {
-        if (!active) return;
-        runGlitchBurst(6, scheduleNext);
-      }, delay);
+      const delay = 1600 + Math.random() * 2600;
+      nextTimer = setTimeout(triggerRandomGlitch, delay);
     };
 
-    // Heavy intro glitch right when Dec 17 enters, then random periodic bursts
-    runGlitchBurst(12, scheduleNext);
+    // Wait for smooth glowing fade-in first, then start random 1..14 glitch cycle
+    nextTimer = setTimeout(triggerRandomGlitch, 1700);
 
     return () => {
       active = false;
-      clearTimeout(stepTimer);
+      clearTimeout(endTimer);
       clearTimeout(nextTimer);
+      clearTimeout(subTimer);
     };
   }, [isTop, isDec17Card]);
 
-  const glitchCardClass =
-    dec17GlitchStep === 1 ? '-translate-x-3 skew-x-3 opacity-90' :
-    dec17GlitchStep === 2 ? 'translate-x-4 -skew-x-2 opacity-10' :
-    dec17GlitchStep === 3 ? '-translate-x-2 translate-y-1 opacity-100 scale-[1.02]' :
-    dec17GlitchStep === 4 ? 'translate-x-3 -translate-y-1 opacity-25 skew-x-1' :
-    dec17GlitchStep === 5 ? '-translate-x-4 opacity-85 -skew-x-3' : '';
+  const glitchCardMap = {
+    1: '-translate-x-3 skew-x-3',
+    2: 'translate-x-1',
+    3: '-translate-x-1',
+    4: 'opacity-10 scale-[0.99]',
+    5: 'translate-y-2 skew-y-2',
+    6: 'translate-x-2 -skew-x-2',
+    7: 'brightness-150 contrast-150 scale-[1.01]',
+    8: 'invert hue-rotate-90',
+    9: 'translate-x-1 -translate-y-1',
+    10: 'scale-[1.06]',
+    11: '-translate-y-1',
+    12: 'translate-x-3 opacity-80',
+    13: 'skew-y-3 -skew-x-3 contrast-150',
+  };
+  const glitchCardClass = glitchVariant ? (glitchCardMap[glitchVariant] || '') : 'transition-all duration-150';
+
+  const glitchImgMap = {
+    1: 'translate-x-3 contrast-150',
+    2: '-translate-x-3 hue-rotate-60 saturate-200',
+    3: 'contrast-200 brightness-125',
+    4: 'opacity-20',
+    5: '-translate-y-3 scale-105',
+    6: 'translate-x-4 skew-x-6',
+    7: 'brightness-200 contrast-200',
+    8: 'invert hue-rotate-180',
+    9: '-translate-x-2 translate-y-2',
+    10: 'scale-110 saturate-150',
+    11: 'translate-y-2 contrast-150',
+    12: '-translate-x-4 opacity-75',
+    13: 'skew-y-6 scale-105 hue-rotate-30',
+  };
+  const glitchImgClass = glitchVariant ? (glitchImgMap[glitchVariant] || '') : '';
 
   // Special card share hint & sparkle indicator
   // For Diwali: User should see the intro tooltip/rocket guidance at least once for this new feature!
@@ -339,9 +383,9 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
       className="absolute flex items-center justify-center inset-0 select-none touch-none"
     >
       <motion.div
-        initial={isTop && isDec17Entrance ? { scale: 2.5, opacity: 0 } : false}
+        initial={isTop && isDec17Entrance ? { scale: 0.94, opacity: 0 } : false}
         animate={{ scale: 1, opacity: 1 }}
-        transition={isTop && isDec17Entrance ? { duration: 2.2, ease: [0.16, 1, 0.3, 1] } : { duration: 0.3 }}
+        transition={isTop && isDec17Entrance ? { duration: 1.4, ease: [0.16, 1, 0.3, 1] } : { duration: 0.2 }}
         className="relative pt-4 w-full flex justify-center"
       >
         {/* Top binder rings / anchor tabs */}
@@ -418,9 +462,11 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
           </AnimatePresence>
         )}
 
-        {/* Dec 17 Avengers: Doomsday ambient emerald glow behind card */}
+        {/* Dec 17 Avengers: Doomsday ambient emerald glow behind card (extra bright during fade-in) */}
         {isTop && isDec17Card && (
-          <div className="absolute -inset-6 rounded-full bg-emerald-500/20 blur-3xl pointer-events-none z-10" />
+          <div className={`absolute -inset-6 rounded-full blur-3xl pointer-events-none z-10 transition-all duration-1000 ${
+            isDec17Entrance ? 'bg-emerald-400/45 scale-110' : 'bg-emerald-500/20'
+          }`} />
         )}
 
         {/* Loki / Wanda Mind Stone Explosive Glass Shatter Effect (Stage 5) */}
@@ -463,27 +509,46 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
               <img
                 src="/Doomsday/AD1.jpg"
                 alt="Avengers: Doomsday"
-                className={`w-full h-full object-cover opacity-95 ${
-                  dec17GlitchStep === 1 ? 'translate-x-2 contrast-150 brightness-125' :
-                  dec17GlitchStep === 2 ? '-translate-x-3 scale-105 hue-rotate-30' :
-                  dec17GlitchStep === 3 ? 'translate-x-1 -translate-y-2 contrast-200' :
-                  dec17GlitchStep === 4 ? '-translate-x-2 translate-y-1 brightness-150' :
-                  dec17GlitchStep === 5 ? 'translate-x-3 scale-105 saturate-200' : ''
-                }`}
+                className={`w-full h-full object-cover opacity-95 ${glitchImgClass}`}
               />
               <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/50" />
-              {dec17GlitchStep > 0 && (
+              {glitchVariant > 0 && (
                 <>
-                  <div
-                    className="absolute inset-0 opacity-65 mix-blend-screen"
-                    style={{
-                      backgroundImage: 'repeating-linear-gradient(0deg, rgba(16,185,129,0.35) 0px, rgba(16,185,129,0.35) 2px, transparent 2px, transparent 6px, rgba(34,211,238,0.28) 6px, rgba(34,211,238,0.28) 8px, transparent 8px, transparent 14px)',
-                    }}
-                  />
-                  <div
-                    className="absolute left-0 right-0 h-6 bg-emerald-300/35 blur-[1px]"
-                    style={{ top: `${(dec17GlitchStep * 17) % 85}%` }}
-                  />
+                  {/* Variant 2/12: Chromatic RGB/Cyan-Emerald ghost offset */}
+                  {(glitchVariant === 2 || glitchVariant === 12) && (
+                    <img
+                      src="/Doomsday/AD1.jpg"
+                      alt=""
+                      className="absolute inset-0 w-full h-full object-cover opacity-55 mix-blend-screen translate-x-3 -translate-y-1 hue-rotate-90"
+                    />
+                  )}
+                  {/* Variant 3/9/13: TV Static scanlines */}
+                  {(glitchVariant === 3 || glitchVariant === 9 || glitchVariant === 13) && (
+                    <div
+                      className="absolute inset-0 opacity-75 mix-blend-screen"
+                      style={{
+                        backgroundImage: 'repeating-linear-gradient(0deg, rgba(16,185,129,0.4) 0px, rgba(16,185,129,0.4) 2px, transparent 2px, transparent 5px, rgba(34,211,238,0.35) 5px, rgba(34,211,238,0.35) 7px, transparent 7px, transparent 12px)',
+                      }}
+                    />
+                  )}
+                  {/* Variant 6: Horizontal slice bar */}
+                  {glitchVariant === 6 && (
+                    <>
+                      <div className="absolute top-[28%] left-0 right-0 h-8 bg-cyan-400/30 -translate-x-4 mix-blend-screen" />
+                      <div className="absolute top-[62%] left-0 right-0 h-6 bg-emerald-400/35 translate-x-4 mix-blend-screen" />
+                    </>
+                  )}
+                  {/* Variant 7/10: High-voltage flash */}
+                  {(glitchVariant === 7 || glitchVariant === 10) && (
+                    <div className="absolute inset-0 bg-emerald-200/30 mix-blend-overlay" />
+                  )}
+                  {/* Variant 11: CRT tracking band */}
+                  {glitchVariant === 11 && (
+                    <div
+                      className="absolute left-0 right-0 h-10 bg-white/30 blur-[1px] mix-blend-screen"
+                      style={{ top: `${(glitchPulse * 29) % 80}%` }}
+                    />
+                  )}
                 </>
               )}
               <motion.div

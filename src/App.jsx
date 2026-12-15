@@ -307,6 +307,7 @@ function App() {
   const [lokiCrackStage, setLokiCrackStage] = useState(0); // 0 = normal, 1 = first crack, 2 = deep branching, 3 = full cosmos breach
   const [doomsdayMediaPhase, setDoomsdayMediaPhase] = useState('idle'); // 'idle' | 'video' | 'audioOnly'
   const [dec17EntranceActive, setDec17EntranceActive] = useState(false);
+  const [postShatterUiGlitch, setPostShatterUiGlitch] = useState(false);
   const [doomsdayNeedsUnmute, setDoomsdayNeedsUnmute] = useState(false);
   const doomsdayVideoRef = useRef(null);
   const doomsdayPrimedRef = useRef(false);
@@ -535,15 +536,22 @@ function App() {
       if (fadeInterval) clearInterval(fadeInterval);
     };
   }, [doomsdayMediaPhase]);
-  // After Dec 16 shatters (stage 5), go straight to Dec 17 card's epic slow-motion zoom-out intro
+  // After Dec 16 shatters (stage 5), trigger a brief UI glitch, then fade-in Dec 17 card glowing
   useEffect(() => {
     if (isDec16Card && lokiCrackStage === 5) {
+      const glitchStart = setTimeout(() => {
+        setPostShatterUiGlitch(true);
+      }, 750);
       const timer = setTimeout(() => {
+        setPostShatterUiGlitch(false);
         setDec17EntranceActive(true);
         setCalendarDate(prev => addDays(prev, 1));
         setLokiCrackStage(0);
-      }, 1200);
-      return () => clearTimeout(timer);
+      }, 1250);
+      return () => {
+        clearTimeout(glitchStart);
+        clearTimeout(timer);
+      };
     }
   }, [isDec16Card, lokiCrackStage]);
   
@@ -2094,7 +2102,21 @@ function App() {
           onClose={() => setShowLightToolbox(false)}
         />
       )}
-      {/* Fullscreen Doomsday overlay disabled: video now plays directly inside Dec 17 card */}
+      {/* Brief full-UI glitch right after Dec 16 shatters, before Dec 17 fades in */}
+      {postShatterUiGlitch && (
+        <div className="fixed inset-0 z-[250] pointer-events-none overflow-hidden">
+          <div
+            className="absolute inset-0 bg-emerald-400/15 mix-blend-screen animate-pulse"
+            style={{
+              backgroundImage: 'repeating-linear-gradient(0deg, rgba(16,185,129,0.35) 0px, rgba(16,185,129,0.35) 2px, transparent 2px, transparent 7px, rgba(34,211,238,0.28) 7px, rgba(34,211,238,0.28) 9px, transparent 9px, transparent 16px)',
+            }}
+          />
+          <div className="absolute top-[22%] left-0 right-0 h-5 bg-cyan-300/35 -translate-x-3 skew-x-6" />
+          <div className="absolute top-[64%] left-0 right-0 h-8 bg-emerald-400/30 translate-x-4 -skew-x-6" />
+        </div>
+      )}
+
+      {/* Fullscreen Doomsday overlay disabled */}
       {false && (isDec16Card || doomsdayMediaPhase !== 'idle') && (
         <div
           onClick={() => {
