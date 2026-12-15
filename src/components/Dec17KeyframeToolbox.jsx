@@ -74,6 +74,12 @@ export default function Dec17KeyframeToolbox({
               >
                 0°
               </button>
+              <button
+                onClick={() => onUpdateCardRotate(-90)}
+                className="text-[10px] text-neutral-400 hover:text-white flex items-center gap-1 ml-1"
+              >
+                <RotateCcw size={11} /> Reset
+              </button>
             </div>
           </div>
           <input
