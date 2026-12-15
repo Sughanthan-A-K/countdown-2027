@@ -14,7 +14,7 @@ import LokiTimelinePortal from './LokiTimelinePortal';
 import LokiMindStoneShatter from './LokiMindStoneShatter';
 import { incrementGlobalWish, isWishAllowed } from '../utils/wishesService';
 
-export default function CalendarPage({ dateText, daysRemaining, index, onTear, onEyeClick, isTop, isDarkMode, isTearLocked, isGandhiJayanti, isBirthday, onBirthdaySecret, isDiwali, forceDiwaliMode, diwaliPhase, diwaliRevealed, onCalendarReveal, diwaliPhoto, hasGandhiKey, hasCornerStar, onStarClick, shouldAnimateStarFlight, onDevTap, onDevHoldStart, onDevHoldEnd, onShareSpecialCard, globalLang, isSharedCardView, forceShowShareHint, isAyudhaPooja, isVijayadashami, onCtaReady, isDec16Blocked, lokiCrackStage = 0, onLokiCardTap, isDec16UnderlyingHidden, isDec15Card = false, isDec17Card = false, isDec17Entrance = false, dec17Keyframes = null, dec17ImageTransform = null, onDec17VideoRef = null, onDec17VideoProgress = null, activeBeams = null, beamTransforms = null, circleRadius = 98, previewAllBeams = false }) {
+export default function CalendarPage({ dateText, daysRemaining, index, onTear, onEyeClick, isTop, isDarkMode, isTearLocked, isGandhiJayanti, isBirthday, onBirthdaySecret, isDiwali, forceDiwaliMode, diwaliPhase, diwaliRevealed, onCalendarReveal, diwaliPhoto, hasGandhiKey, hasCornerStar, onStarClick, shouldAnimateStarFlight, onDevTap, onDevHoldStart, onDevHoldEnd, onShareSpecialCard, globalLang, isSharedCardView, forceShowShareHint, isAyudhaPooja, isVijayadashami, onCtaReady, isDec16Blocked, lokiCrackStage = 0, onLokiCardTap, isDec16UnderlyingHidden, isDec15Card = false, isDec17Card = false, isDec17Entrance = false, dec17CardRotate = -90, dec17Keyframes = null, dec17ImageTransform = null, onDec17VideoRef = null, onDec17VideoProgress = null, activeBeams = null, beamTransforms = null, circleRadius = 98, previewAllBeams = false }) {
   const [exitX, setExitX] = useState(0);
   const [exitY, setExitY] = useState(0);
   const [exitRotate, setExitRotate] = useState(0);
@@ -332,8 +332,8 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
       className="absolute flex items-center justify-center inset-0 select-none touch-none"
     >
       <motion.div
-        initial={isTop && isDec17Entrance ? { scale: 2.5, opacity: 0 } : false}
-        animate={{ scale: 1, opacity: 1 }}
+        initial={isTop && isDec17Entrance ? { scale: 2.5, opacity: 0, rotate: dec17CardRotate } : false}
+        animate={{ scale: 1, opacity: 1, rotate: isDec17Card ? dec17CardRotate : 0 }}
         transition={isTop && isDec17Entrance ? { duration: 2.2, ease: [0.16, 1, 0.3, 1] } : { duration: 0.3 }}
         className="relative pt-4 w-full flex justify-center"
       >

@@ -338,6 +338,14 @@ function App() {
       return { scale: 1, x: 0, y: 0 };
     }
   });
+  const [dec17CardRotate, setDec17CardRotate] = useState(() => {
+    try {
+      const saved = localStorage.getItem('dec17_card_rotate');
+      return saved !== null ? parseFloat(saved) : -90;
+    } catch (_) {
+      return -90;
+    }
+  });
   const [dec17VideoTime, setDec17VideoTime] = useState(0);
   const [dec17VideoDuration, setDec17VideoDuration] = useState(0);
   const [dec17VideoPlaying, setDec17VideoPlaying] = useState(false);
@@ -1558,6 +1566,11 @@ function App() {
             localStorage.setItem('dec17_video_keyframes', JSON.stringify(defaultDec17Keyframes));
           }}
           imageTransform={dec17ImageTransform}
+          cardRotate={dec17CardRotate}
+          onUpdateCardRotate={(val) => {
+            setDec17CardRotate(val);
+            localStorage.setItem('dec17_card_rotate', String(val));
+          }}
           onUpdateImageTransform={(field, val) => {
             setDec17ImageTransform(prev => {
               const next = { ...prev, [field]: val };
@@ -1800,6 +1813,11 @@ function App() {
             localStorage.setItem('dec17_video_keyframes', JSON.stringify(defaultDec17Keyframes));
           }}
           imageTransform={dec17ImageTransform}
+          cardRotate={dec17CardRotate}
+          onUpdateCardRotate={(val) => {
+            setDec17CardRotate(val);
+            localStorage.setItem('dec17_card_rotate', String(val));
+          }}
           onUpdateImageTransform={(field, val) => {
             setDec17ImageTransform(prev => {
               const next = { ...prev, [field]: val };
@@ -2065,6 +2083,7 @@ function App() {
                       isDec16UnderlyingHidden={page.isDec16UnderlyingHidden}
                       isDec15Card={page.isDec15Card}
                       isDec17Card={page.isDec17Card}
+                      dec17CardRotate={dec17CardRotate}
                       dec17Keyframes={dec17Keyframes}
                       dec17ImageTransform={dec17ImageTransform}
                       onDec17VideoRef={(el) => { dec17VideoControlRef.current = el; }}
@@ -2337,6 +2356,11 @@ function App() {
             localStorage.setItem('dec17_video_keyframes', JSON.stringify(defaultDec17Keyframes));
           }}
           imageTransform={dec17ImageTransform}
+          cardRotate={dec17CardRotate}
+          onUpdateCardRotate={(val) => {
+            setDec17CardRotate(val);
+            localStorage.setItem('dec17_card_rotate', String(val));
+          }}
           onUpdateImageTransform={(field, val) => {
             setDec17ImageTransform(prev => {
               const next = { ...prev, [field]: val };

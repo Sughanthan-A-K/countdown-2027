@@ -1,5 +1,5 @@
-import React from 'react';
-import { X, Plus, Trash2, Play, Pause, RotateCcw, Copy } from 'lucide-react';
+import React, { useState } from 'react';
+import { X, Plus, Trash2, Play, Pause, RotateCcw, Copy, Check } from 'lucide-react';
 
 export default function Dec17KeyframeToolbox({
   keyframes,
@@ -10,6 +10,8 @@ export default function Dec17KeyframeToolbox({
   imageTransform,
   onUpdateImageTransform,
   onResetImageTransform,
+  cardRotate = -90,
+  onUpdateCardRotate,
   currentTime,
   duration,
   isPlaying,
@@ -17,9 +19,14 @@ export default function Dec17KeyframeToolbox({
   onSeek,
   onClose,
 }) {
+  const [copied, setCopied] = useState(false);
+
   const copyConfig = () => {
-    const payload = JSON.stringify({ keyframes, imageTransform }, null, 2);
-    navigator.clipboard?.writeText(payload).catch(() => {});
+    const payload = JSON.stringify({ cardRotate, keyframes, imageTransform }, null, 2);
+    navigator.clipboard?.writeText(payload).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    }).catch(() => {});
   };
 
   return (
@@ -35,9 +42,10 @@ export default function Dec17KeyframeToolbox({
           <button
             onClick={copyConfig}
             title="Copy JSON Config"
-            className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200"
+            className="px-2 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 flex items-center gap-1 text-[10px] font-bold"
           >
-            <Copy size={14} />
+            {copied ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
+            {copied ? 'Copied' : 'Copy'}
           </button>
           <button
             onClick={onClose}
@@ -49,6 +57,36 @@ export default function Dec17KeyframeToolbox({
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-5 text-xs">
+        {/* 17th Card Rotation */}
+        <div className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="font-bold text-emerald-300">17th Card Rotate: {cardRotate}°</span>
+            <div className="flex gap-1">
+              <button
+                onClick={() => onUpdateCardRotate(-90)}
+                className="px-2 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-[10px] text-emerald-300"
+              >
+                -90° Left
+              </button>
+              <button
+                onClick={() => onUpdateCardRotate(0)}
+                className="px-2 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-[10px] text-neutral-300"
+              >
+                0°
+              </button>
+            </div>
+          </div>
+          <input
+            type="range"
+            min={-180}
+            max={180}
+            step={1}
+            value={cardRotate}
+            onChange={(e) => onUpdateCardRotate(parseFloat(e.target.value))}
+            className="w-full accent-emerald-400"
+          />
+        </div>
+
         {/* Video Scrubber & Playback */}
         <div className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 space-y-2">
           <div className="flex items-center justify-between">
