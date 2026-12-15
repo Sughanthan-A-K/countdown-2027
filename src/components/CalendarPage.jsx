@@ -341,7 +341,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
       <motion.div
         initial={isTop && isDec17Entrance ? { scale: 2.5, opacity: 0, rotate: effectiveCardRotate } : false}
         animate={{ scale: 1, opacity: 1, rotate: effectiveCardRotate }}
-        transition={isTop && isDec17Entrance ? { duration: 2.2, ease: [0.16, 1, 0.3, 1] } : { duration: 0.6, ease: 'easeInOut' }}
+        transition={isTop && isDec17Entrance ? { duration: 2.2, ease: [0.16, 1, 0.3, 1] } : { duration: 0.05, ease: 'linear' }}
         className="relative pt-4 w-full flex justify-center"
       >
         {/* Top binder rings / anchor tabs */}
