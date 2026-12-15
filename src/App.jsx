@@ -1542,7 +1542,9 @@ function App() {
           keyframes={dec17Keyframes}
           onAddKeyframe={(time) => {
             setDec17Keyframes(prev => {
-              const next = [...prev, { id: Date.now(), time, scale: 1, rotate: 0, x: 0, y: 0, cardRotate: dec17CardRotate }].sort((a, b) => a.time - b.time);
+              const sorted = [...prev].sort((a, b) => a.time - b.time);
+              const base = sorted.filter(k => k.time <= time).pop() || sorted[sorted.length - 1] || { scale: 1, rotate: 0, x: 0, y: 0, cardRotate: 0 };
+              const next = [...prev, { id: Date.now(), time, scale: base.scale, rotate: base.rotate, x: base.x, y: base.y, cardRotate: base.cardRotate ?? 0 }].sort((a, b) => a.time - b.time);
               localStorage.setItem('dec17_video_keyframes', JSON.stringify(next));
               return next;
             });
@@ -1801,7 +1803,9 @@ function App() {
           keyframes={dec17Keyframes}
           onAddKeyframe={(time) => {
             setDec17Keyframes(prev => {
-              const next = [...prev, { id: Date.now(), time, scale: 1, rotate: 0, x: 0, y: 0, cardRotate: dec17CardRotate }].sort((a, b) => a.time - b.time);
+              const sorted = [...prev].sort((a, b) => a.time - b.time);
+              const base = sorted.filter(k => k.time <= time).pop() || sorted[sorted.length - 1] || { scale: 1, rotate: 0, x: 0, y: 0, cardRotate: 0 };
+              const next = [...prev, { id: Date.now(), time, scale: base.scale, rotate: base.rotate, x: base.x, y: base.y, cardRotate: base.cardRotate ?? 0 }].sort((a, b) => a.time - b.time);
               localStorage.setItem('dec17_video_keyframes', JSON.stringify(next));
               return next;
             });
@@ -2355,7 +2359,9 @@ function App() {
           keyframes={dec17Keyframes}
           onAddKeyframe={(time) => {
             setDec17Keyframes(prev => {
-              const next = [...prev, { id: Date.now(), time, scale: 1, rotate: 0, x: 0, y: 0, cardRotate: dec17CardRotate }].sort((a, b) => a.time - b.time);
+              const sorted = [...prev].sort((a, b) => a.time - b.time);
+              const base = sorted.filter(k => k.time <= time).pop() || sorted[sorted.length - 1] || { scale: 1, rotate: 0, x: 0, y: 0, cardRotate: 0 };
+              const next = [...prev, { id: Date.now(), time, scale: base.scale, rotate: base.rotate, x: base.x, y: base.y, cardRotate: base.cardRotate ?? 0 }].sort((a, b) => a.time - b.time);
               localStorage.setItem('dec17_video_keyframes', JSON.stringify(next));
               return next;
             });
