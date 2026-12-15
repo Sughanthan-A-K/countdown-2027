@@ -536,27 +536,78 @@ function App() {
       if (fadeInterval) clearInterval(fadeInterval);
     };
   }, [doomsdayMediaPhase]);
-  // After Dec 16 shatters (stage 5), run intermittent multi-style UI glitches for ~3.8s, then slowly fade+zoom-in Dec 17 card
+  const dec17EntranceTimerRef = useRef(null);
+  const doomVoiceAudioRef = useRef(null);
+
+  const playDoomVoice = () => {
+    try {
+      if (!doomVoiceAudioRef.current) {
+        doomVoiceAudioRef.current = new Audio(encodeURI('/Doomsday/Dr Doom Voice.mp3'));
+        doomVoiceAudioRef.current.preload = 'auto';
+        doomVoiceAudioRef.current.loop = false;
+      }
+      const audio = doomVoiceAudioRef.current;
+      audio.volume = 1;
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
+    } catch (_) {}
+  };
+
+  const fadeOutDoomVoice = () => {
+    const audio = doomVoiceAudioRef.current;
+    if (!audio || audio.paused) return;
+    let step = 0;
+    const steps = 16;
+    const fade = setInterval(() => {
+      step += 1;
+      try {
+        audio.volume = Math.max(0, 1 - step / steps);
+      } catch (_) {}
+      if (step >= steps) {
+        clearInterval(fade);
+        audio.pause();
+        audio.currentTime = 0;
+        try { audio.volume = 1; } catch (_) {}
+      }
+    }, 50);
+  };
+
+  // After Dec 16 shatters (stage 5), play Dr. Doom voice during ~5s intermittent UI glitches, then reveal Dec 17 card smoothly
   useEffect(() => {
     if (isDec16Card && lokiCrackStage === 5) {
       const timers = [
-        setTimeout(() => setPostShatterGlitchStage(1), 700),
-        setTimeout(() => setPostShatterGlitchStage(0), 1050),
+        setTimeout(() => {
+          playDoomVoice();
+          setPostShatterGlitchStage(1);
+        }, 700),
+        setTimeout(() => setPostShatterGlitchStage(0), 1100),
         setTimeout(() => setPostShatterGlitchStage(2), 1650),
-        setTimeout(() => setPostShatterGlitchStage(0), 2000),
-        setTimeout(() => setPostShatterGlitchStage(3), 2600),
-        setTimeout(() => setPostShatterGlitchStage(0), 3000),
-        setTimeout(() => setPostShatterGlitchStage(4), 3450),
+        setTimeout(() => setPostShatterGlitchStage(0), 2050),
+        setTimeout(() => setPostShatterGlitchStage(3), 2650),
+        setTimeout(() => setPostShatterGlitchStage(0), 3050),
+        setTimeout(() => setPostShatterGlitchStage(4), 3650),
+        setTimeout(() => setPostShatterGlitchStage(0), 4050),
+        setTimeout(() => setPostShatterGlitchStage(3), 4650),
+        setTimeout(() => setPostShatterGlitchStage(0), 5050),
+        setTimeout(() => setPostShatterGlitchStage(2), 5350),
         setTimeout(() => {
           setPostShatterGlitchStage(0);
           setDec17EntranceActive(true);
           setCalendarDate(prev => addDays(prev, 1));
           setLokiCrackStage(0);
-        }, 3900),
+        }, 5700),
       ];
       return () => timers.forEach(clearTimeout);
     }
   }, [isDec16Card, lokiCrackStage]);
+
+  // Fade out Dr. Doom voice cleanly if user swipes past Dec 17
+  useEffect(() => {
+    const isOnDec17 = calendarDate.getFullYear() === 2026 && calendarDate.getMonth() === 11 && calendarDate.getDate() === 17;
+    if (!isDec16Card && !isOnDec17) {
+      fadeOutDoomVoice();
+    }
+  }, [calendarDate, isDec16Card]);
   
   // Diwali Frame states
   const [diwaliRevealed, setDiwaliRevealed] = useState(() => localStorage.getItem('diwaliEventDone_2026') === 'true');
@@ -1307,8 +1358,14 @@ function App() {
     doomsdayPhaseRef.current = 'idle';
     setDoomsdayMediaPhase('idle');
     setDec17EntranceActive(false);
+    setPostShatterGlitchStage(0);
     setDoomsdayNeedsUnmute(false);
     doomsdayPrimedRef.current = false;
+    if (doomVoiceAudioRef.current) {
+      doomVoiceAudioRef.current.pause();
+      doomVoiceAudioRef.current.currentTime = 0;
+      try { doomVoiceAudioRef.current.volume = 1; } catch (_) {}
+    }
     if (doomsdayVideoRef.current) {
       doomsdayVideoRef.current.pause();
       doomsdayVideoRef.current.currentTime = 0;
@@ -1932,17 +1989,22 @@ function App() {
                       isDec17Entrance={page.index === 0 && dec17EntranceActive}
                       onLokiCardTap={() => {
                         if (navigator.vibrate) navigator.vibrate(30);
-                        // Prime video once synchronously inside user gesture without cancelling active playback
-                        const vid = doomsdayVideoRef.current;
-                        if (vid && !doomsdayPrimedRef.current) {
+                        // Prime Dr. Doom voice audio inside user gesture so it plays automatically without browser UI
+                        if (!doomVoiceAudioRef.current) {
+                          doomVoiceAudioRef.current = new Audio(encodeURI('/Doomsday/Dr Doom Voice.mp3'));
+                          doomVoiceAudioRef.current.preload = 'auto';
+                          doomVoiceAudioRef.current.loop = false;
+                        }
+                        if (!doomsdayPrimedRef.current) {
                           doomsdayPrimedRef.current = true;
-                          vid.muted = true;
-                          vid.play().then(() => {
-                            if (doomsdayPhaseRef.current === 'idle') {
-                              vid.pause();
-                              vid.currentTime = 0;
-                            }
+                          const a = doomVoiceAudioRef.current;
+                          a.muted = true;
+                          a.play().then(() => {
+                            a.pause();
+                            a.currentTime = 0;
+                            a.muted = false;
                           }).catch(() => {
+                            a.muted = false;
                             doomsdayPrimedRef.current = false;
                           });
                         }

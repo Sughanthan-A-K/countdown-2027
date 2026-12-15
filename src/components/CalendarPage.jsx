@@ -23,6 +23,26 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   // 14 distinct random glitch modes (0 = normal, 1..14 = distinct glitch effects)
   const [glitchVariant, setGlitchVariant] = useState(0);
   const [glitchPulse, setGlitchPulse] = useState(0);
+  const [dec17ZoomStarted, setDec17ZoomStarted] = useState(false);
+
+  // Trigger slow zoom-in + fade-in reliably even when CalendarPage was already mounted underneath Dec 16
+  useEffect(() => {
+    if (isTop && isDec17Entrance) {
+      setDec17ZoomStarted(false);
+      let raf2 = null;
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          setDec17ZoomStarted(true);
+        });
+      });
+      return () => {
+        cancelAnimationFrame(raf1);
+        if (raf2) cancelAnimationFrame(raf2);
+      };
+    } else {
+      setDec17ZoomStarted(true);
+    }
+  }, [isTop, isDec17Entrance]);
 
   useEffect(() => {
     if (!isTop || !isDec17Card) {
@@ -383,9 +403,17 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
       className="absolute flex items-center justify-center inset-0 select-none touch-none"
     >
       <motion.div
-        initial={isTop && isDec17Entrance ? { scale: 0.42, opacity: 0 } : false}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={isTop && isDec17Entrance ? { duration: 2.8, ease: [0.16, 1, 0.3, 1] } : { duration: 0.2 }}
+        initial={false}
+        animate={
+          isTop && isDec17Entrance
+            ? (dec17ZoomStarted ? { scale: 1, opacity: 1 } : { scale: 0.35, opacity: 0 })
+            : { scale: 1, opacity: 1 }
+        }
+        transition={
+          isTop && isDec17Entrance && dec17ZoomStarted
+            ? { duration: 2.8, ease: [0.16, 1, 0.3, 1] }
+            : { duration: 0.01 }
+        }
         className="relative pt-4 w-full flex justify-center"
       >
         {/* Top binder rings / anchor tabs */}
