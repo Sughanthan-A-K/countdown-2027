@@ -320,7 +320,6 @@ function App() {
 
   const defaultDec17Keyframes = [
     { id: 1, time: 0, scale: 1, rotate: 0, x: 0, y: 0, cardRotate: 0 },
-    { id: 2, time: 66, scale: 1, rotate: 0, x: 0, y: 0, cardRotate: 0 },
   ];
   const [dec17Keyframes, setDec17Keyframes] = useState(() => {
     try {
@@ -1571,6 +1570,13 @@ function App() {
           onUpdateCardRotate={(val) => {
             setDec17CardRotate(val);
             localStorage.setItem('dec17_card_rotate', String(val));
+            if (val === 0) {
+              setDec17Keyframes(prev => {
+                const next = prev.map(k => ({ ...k, cardRotate: 0 }));
+                localStorage.setItem('dec17_video_keyframes', JSON.stringify(next));
+                return next;
+              });
+            }
           }}
           onUpdateImageTransform={(field, val) => {
             setDec17ImageTransform(prev => {
@@ -1818,6 +1824,13 @@ function App() {
           onUpdateCardRotate={(val) => {
             setDec17CardRotate(val);
             localStorage.setItem('dec17_card_rotate', String(val));
+            if (val === 0) {
+              setDec17Keyframes(prev => {
+                const next = prev.map(k => ({ ...k, cardRotate: 0 }));
+                localStorage.setItem('dec17_video_keyframes', JSON.stringify(next));
+                return next;
+              });
+            }
           }}
           onUpdateImageTransform={(field, val) => {
             setDec17ImageTransform(prev => {
@@ -2361,6 +2374,13 @@ function App() {
           onUpdateCardRotate={(val) => {
             setDec17CardRotate(val);
             localStorage.setItem('dec17_card_rotate', String(val));
+            if (val === 0) {
+              setDec17Keyframes(prev => {
+                const next = prev.map(k => ({ ...k, cardRotate: 0 }));
+                localStorage.setItem('dec17_video_keyframes', JSON.stringify(next));
+                return next;
+              });
+            }
           }}
           onUpdateImageTransform={(field, val) => {
             setDec17ImageTransform(prev => {
