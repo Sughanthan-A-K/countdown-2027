@@ -535,45 +535,17 @@ function App() {
       if (fadeInterval) clearInterval(fadeInterval);
     };
   }, [doomsdayMediaPhase]);
-  // After Dec 16 shatters (stage 5), wait 2s on black, then smoothly start the glowing Doomsday video
+  // After Dec 16 shatters (stage 5), go straight to Dec 17 card's epic slow-motion zoom-out intro
   useEffect(() => {
-    if (isDec16Card && lokiCrackStage === 5 && doomsdayMediaPhase === 'idle') {
+    if (isDec16Card && lokiCrackStage === 5) {
       const timer = setTimeout(() => {
-        doomsdayPhaseRef.current = 'video';
-        setDoomsdayMediaPhase('video');
-        const vid = doomsdayVideoRef.current;
-        if (vid) {
-          const startPlayback = () => {
-            if (doomsdayPhaseRef.current !== 'video') return;
-            try {
-              if (vid.currentTime > 0.5) vid.currentTime = 0;
-              vid.volume = 1;
-            } catch (_) {}
-            vid.muted = false;
-            const playPromise = vid.play();
-            if (playPromise && typeof playPromise.then === 'function') {
-              playPromise.then(() => {
-                setDoomsdayNeedsUnmute(false);
-              }).catch(() => {
-                vid.muted = true;
-                setDoomsdayNeedsUnmute(true);
-                vid.play().catch(() => {});
-              });
-            }
-          };
-          startPlayback();
-          if (vid.readyState < 2) {
-            vid.addEventListener('canplay', () => {
-              if (vid.paused && doomsdayPhaseRef.current === 'video') {
-                startPlayback();
-              }
-            }, { once: true });
-          }
-        }
-      }, 2000);
+        setDec17EntranceActive(true);
+        setCalendarDate(prev => addDays(prev, 1));
+        setLokiCrackStage(0);
+      }, 1200);
       return () => clearTimeout(timer);
     }
-  }, [isDec16Card, lokiCrackStage, doomsdayMediaPhase]);
+  }, [isDec16Card, lokiCrackStage]);
   
   // Diwali Frame states
   const [diwaliRevealed, setDiwaliRevealed] = useState(() => localStorage.getItem('diwaliEventDone_2026') === 'true');
@@ -2120,8 +2092,8 @@ function App() {
           onClose={() => setShowLightToolbox(false)}
         />
       )}
-      {/* Dec 16 -> Dec 17 Doomsday Video & Audio-Only Transition (Zero extra graphics so TV/mobile plays smoothly) */}
-      {(isDec16Card || doomsdayMediaPhase !== 'idle') && (
+      {/* Fullscreen Doomsday overlay disabled: video now plays directly inside Dec 17 card */}
+      {false && (isDec16Card || doomsdayMediaPhase !== 'idle') && (
         <div
           onClick={() => {
             if (doomsdayMediaPhase === 'video' && doomsdayNeedsUnmute && doomsdayVideoRef.current) {

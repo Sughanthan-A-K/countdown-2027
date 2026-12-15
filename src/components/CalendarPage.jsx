@@ -20,6 +20,22 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   const [exitRotate, setExitRotate] = useState(0);
   const [isTorn, setIsTorn] = useState(false);
   const [startFinaleLoop, setStartFinaleLoop] = useState(false);
+  const [dec17VideoDone, setDec17VideoDone] = useState(false);
+  const dec17CardVideoRef = useRef(null);
+
+  useEffect(() => {
+    if (!isTop || !isDec17Card || dec17VideoDone) return;
+    const vid = dec17CardVideoRef.current;
+    if (!vid) return;
+    vid.muted = false;
+    const p = vid.play();
+    if (p && typeof p.then === 'function') {
+      p.catch(() => {
+        vid.muted = true;
+        vid.play().catch(() => {});
+      });
+    }
+  }, [isTop, isDec17Card, dec17VideoDone]);
 
   // Special card share hint & sparkle indicator
   // For Diwali: User should see the intro tooltip/rocket guidance at least once for this new feature!
@@ -406,8 +422,36 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             display: isTop && isDec16Blocked && lokiCrackStage >= 5 ? 'none' : 'flex'
           }}
         >
-          {/* Dec 17 Avengers: Doomsday background image + sweeping sunlight/emerald beam */}
-          {isDec17Card && (
+          {/* Dec 17 Avengers: Doomsday Video (plays first inside card, nothing else shown until it ends) */}
+          {isTop && isDec17Card && !dec17VideoDone && (
+            <div
+              onClick={(e) => {
+                e.stopPropagation();
+                if (dec17CardVideoRef.current && dec17CardVideoRef.current.muted) {
+                  dec17CardVideoRef.current.muted = false;
+                }
+              }}
+              className="absolute inset-0 rounded-3xl overflow-hidden z-40 bg-black"
+            >
+              <video
+                ref={dec17CardVideoRef}
+                src={encodeURI('/Doomsday/Avengers Doomsday - Dec 17.mp4')}
+                autoPlay
+                playsInline
+                webkit-playsinline="true"
+                preload="auto"
+                controls={false}
+                disablePictureInPicture
+                disableRemotePlayback
+                controlsList="nodownload nofullscreen noremoteplayback"
+                onEnded={() => setDec17VideoDone(true)}
+                className="doomsday-raw-video w-full h-full object-cover"
+              />
+            </div>
+          )}
+
+          {/* Dec 17 Avengers: Doomsday background image + sweeping sunlight/emerald beam (after video ends) */}
+          {isDec17Card && (!isTop || dec17VideoDone) && (
             <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none z-0">
               <img
                 src="/Doomsday/AD1.jpg"
