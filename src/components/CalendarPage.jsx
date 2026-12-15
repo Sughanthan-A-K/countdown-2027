@@ -20,6 +20,44 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   const [exitRotate, setExitRotate] = useState(0);
   const [isTorn, setIsTorn] = useState(false);
   const [startFinaleLoop, setStartFinaleLoop] = useState(false);
+  const [dec17Glitch, setDec17Glitch] = useState(false);
+
+  useEffect(() => {
+    if (!isTop || !isDec17Card) {
+      setDec17Glitch(false);
+      return;
+    }
+    let active = true;
+    let burstTimer = null;
+    let nextTimer = null;
+
+    // Initial intro glitch
+    setDec17Glitch(true);
+    burstTimer = setTimeout(() => {
+      if (active) setDec17Glitch(false);
+    }, 320);
+
+    // Random periodic glitch bursts
+    const scheduleGlitch = () => {
+      const delay = 2200 + Math.random() * 3200;
+      nextTimer = setTimeout(() => {
+        if (!active) return;
+        setDec17Glitch(true);
+        burstTimer = setTimeout(() => {
+          if (!active) return;
+          setDec17Glitch(false);
+          scheduleGlitch();
+        }, 160 + Math.random() * 140);
+      }, delay);
+    };
+    scheduleGlitch();
+
+    return () => {
+      active = false;
+      clearTimeout(burstTimer);
+      clearTimeout(nextTimer);
+    };
+  }, [isTop, isDec17Card]);
 
   // Special card share hint & sparkle indicator
   // For Diwali: User should see the intro tooltip/rocket guidance at least once for this new feature!
@@ -394,7 +432,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             }
           }
           className={`w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px] rounded-3xl flex flex-col relative overflow-visible border-2 z-20 ${
-            isDec17Card ? 'bg-neutral-950 border-emerald-400/80 text-white shadow-[0_0_45px_rgba(16,185,129,0.45)]' :
+            isDec17Card ? `bg-neutral-950 border-emerald-400/80 text-white shadow-[0_0_45px_rgba(16,185,129,0.45)] ${dec17Glitch ? 'translate-x-[3px] -translate-y-[1px] skew-x-2 scale-[1.015] brightness-125' : 'transition-transform duration-75'}` :
             isDec16Blocked && lokiCrackStage >= 3 ? 'bg-black/90 border-emerald-400 shadow-[0_0_50px_rgba(16,185,129,0.5)] transition-all duration-700' :
             (isDec16Blocked && lokiCrackStage === 2 ? 'bg-neutral-900/90 border-emerald-500/70 shadow-[0_0_25px_rgba(16,185,129,0.3)] transition-all duration-500' :
             (isDec16Blocked && lokiCrackStage === 1 ? `${cardBg} border-emerald-600/50 transition-all duration-500` :
@@ -415,6 +453,9 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                 className="w-full h-full object-cover opacity-95"
               />
               <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/50" />
+              {dec17Glitch && (
+                <div className="absolute inset-0 bg-gradient-to-r from-emerald-400/25 via-transparent to-cyan-400/25 mix-blend-screen" />
+              )}
               <motion.div
                 animate={{ x: ['-130%', '130%'] }}
                 transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
