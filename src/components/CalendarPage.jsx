@@ -412,9 +412,9 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
               <img
                 src="/Doomsday/AD1.jpg"
                 alt="Avengers: Doomsday"
-                className="w-full h-full object-cover opacity-55"
+                className="w-full h-full object-cover opacity-95"
               />
-              <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/45 to-black/80" />
+              <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/50" />
               <motion.div
                 animate={{ x: ['-130%', '130%'] }}
                 transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
