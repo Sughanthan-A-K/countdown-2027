@@ -105,7 +105,11 @@ export default function Dec17KeyframeToolbox({
           </div>
 
           {keyframes.map((kf, idx) => (
-            <div key={kf.id} className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 space-y-2">
+            <div
+              key={kf.id}
+              onClick={() => onSeek(kf.time)}
+              className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-emerald-500/40 space-y-2 cursor-pointer"
+            >
               <div className="flex items-center justify-between">
                 <button
                   onClick={() => onSeek(kf.time)}
