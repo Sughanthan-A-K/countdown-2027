@@ -14,54 +14,19 @@ import LokiTimelinePortal from './LokiTimelinePortal';
 import LokiMindStoneShatter from './LokiMindStoneShatter';
 import { incrementGlobalWish, isWishAllowed } from '../utils/wishesService';
 
-export default function CalendarPage({ dateText, daysRemaining, index, onTear, onEyeClick, isTop, isDarkMode, isTearLocked, isGandhiJayanti, isBirthday, onBirthdaySecret, isDiwali, forceDiwaliMode, diwaliPhase, diwaliRevealed, onCalendarReveal, diwaliPhoto, hasGandhiKey, hasCornerStar, onStarClick, shouldAnimateStarFlight, onDevTap, onDevHoldStart, onDevHoldEnd, onShareSpecialCard, globalLang, isSharedCardView, forceShowShareHint, isAyudhaPooja, isVijayadashami, onCtaReady, isDec16Blocked, lokiCrackStage = 0, onLokiCardTap, isDec16UnderlyingHidden, isDec15Card = false, isDec17Card = false, isDec17Entrance = false, dec17CardRotate = 0, dec17Keyframes = null, dec17ImageTransform = null, onDec17VideoRef = null, onDec17VideoProgress = null, activeBeams = null, beamTransforms = null, circleRadius = 98, previewAllBeams = false }) {
+export default function CalendarPage({ dateText, daysRemaining, index, onTear, onEyeClick, isTop, isDarkMode, isTearLocked, isGandhiJayanti, isBirthday, onBirthdaySecret, isDiwali, forceDiwaliMode, diwaliPhase, diwaliRevealed, onCalendarReveal, diwaliPhoto, hasGandhiKey, hasCornerStar, onStarClick, shouldAnimateStarFlight, onDevTap, onDevHoldStart, onDevHoldEnd, onShareSpecialCard, globalLang, isSharedCardView, forceShowShareHint, isAyudhaPooja, isVijayadashami, onCtaReady, isDec16Blocked, lokiCrackStage = 0, onLokiCardTap, isDec16UnderlyingHidden, isDec17Card = false, isDec17Entrance = false, activeBeams = null, beamTransforms = null, circleRadius = 98, previewAllBeams = false }) {
   const [exitX, setExitX] = useState(0);
   const [exitY, setExitY] = useState(0);
   const [exitRotate, setExitRotate] = useState(0);
   const [isTorn, setIsTorn] = useState(false);
   const [startFinaleLoop, setStartFinaleLoop] = useState(false);
   const [dec17VideoDone, setDec17VideoDone] = useState(false);
-  const [dec17CurrentTime, setDec17CurrentTime] = useState(0);
   const dec17CardVideoRef = useRef(null);
-
-  const getInterpolatedVideoTransform = () => {
-    if (!dec17Keyframes || dec17Keyframes.length === 0) {
-      return { scale: 1, rotate: 0, x: 0, y: 0, cardRotate: dec17CardRotate };
-    }
-    const sorted = [...dec17Keyframes].sort((a, b) => a.time - b.time);
-    if (dec17CurrentTime <= sorted[0].time) return { ...sorted[0], cardRotate: sorted[0].cardRotate ?? dec17CardRotate };
-    if (dec17CurrentTime >= sorted[sorted.length - 1].time) {
-      const last = sorted[sorted.length - 1];
-      return { ...last, cardRotate: last.cardRotate ?? dec17CardRotate };
-    }
-    for (let i = 0; i < sorted.length - 1; i++) {
-      const k1 = sorted[i];
-      const k2 = sorted[i + 1];
-      if (dec17CurrentTime >= k1.time && dec17CurrentTime <= k2.time) {
-        const span = k2.time - k1.time || 1;
-        const t = (dec17CurrentTime - k1.time) / span;
-        const c1 = k1.cardRotate ?? dec17CardRotate;
-        const c2 = k2.cardRotate ?? dec17CardRotate;
-        return {
-          scale: k1.scale + (k2.scale - k1.scale) * t,
-          rotate: k1.rotate + (k2.rotate - k1.rotate) * t,
-          x: k1.x + (k2.x - k1.x) * t,
-          y: k1.y + (k2.y - k1.y) * t,
-          cardRotate: c1 + (c2 - c1) * t,
-        };
-      }
-    }
-    return { ...sorted[0], cardRotate: sorted[0].cardRotate ?? dec17CardRotate };
-  };
-  const activeVideoTf = getInterpolatedVideoTransform();
-  const effectiveCardRotate = isDec17Card && !dec17VideoDone ? (activeVideoTf.cardRotate ?? 0) : 0;
-  const activeImgTf = dec17ImageTransform || { scale: 1, x: 0, y: 0 };
 
   useEffect(() => {
     if (!isTop || !isDec17Card || dec17VideoDone) return;
     const vid = dec17CardVideoRef.current;
     if (!vid) return;
-    if (onDec17VideoRef) onDec17VideoRef(vid);
     vid.muted = false;
     const p = vid.play();
     if (p && typeof p.then === 'function') {
@@ -70,18 +35,6 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
         vid.play().catch(() => {});
       });
     }
-
-    let rafId = null;
-    const tick = () => {
-      if (vid && !vid.paused && !vid.ended) {
-        setDec17CurrentTime(vid.currentTime);
-      }
-      rafId = requestAnimationFrame(tick);
-    };
-    rafId = requestAnimationFrame(tick);
-    return () => {
-      if (rafId) cancelAnimationFrame(rafId);
-    };
   }, [isTop, isDec17Card, dec17VideoDone]);
 
   // Special card share hint & sparkle indicator
@@ -351,9 +304,9 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
       className="absolute flex items-center justify-center inset-0 select-none touch-none"
     >
       <motion.div
-        initial={isTop && isDec17Entrance ? { scale: 2.5, opacity: 0, rotate: effectiveCardRotate } : false}
-        animate={{ scale: 1, opacity: 1, rotate: effectiveCardRotate }}
-        transition={isTop && isDec17Entrance ? { duration: 2.2, ease: [0.16, 1, 0.3, 1] } : { duration: 0.05, ease: 'linear' }}
+        initial={isTop && isDec17Entrance ? { scale: 2.5, opacity: 0 } : false}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={isTop && isDec17Entrance ? { duration: 2.2, ease: [0.16, 1, 0.3, 1] } : { duration: 0.3 }}
         className="relative pt-4 w-full flex justify-center"
       >
         {/* Top binder rings / anchor tabs */}
@@ -458,7 +411,6 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
           }
           className={`w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px] rounded-3xl flex flex-col relative overflow-visible border-2 z-20 ${
             isDec17Card ? 'bg-neutral-950 border-emerald-400/80 text-white shadow-[0_0_45px_rgba(16,185,129,0.45)]' :
-            isDec15Card ? 'bg-gradient-to-b from-slate-950 via-indigo-950 to-neutral-950 border-amber-400/75 text-amber-50 shadow-[0_0_35px_rgba(251,191,36,0.28)]' :
             isDec16Blocked && lokiCrackStage >= 3 ? 'bg-black/90 border-emerald-400 shadow-[0_0_50px_rgba(16,185,129,0.5)] transition-all duration-700' :
             (isDec16Blocked && lokiCrackStage === 2 ? 'bg-neutral-900/90 border-emerald-500/70 shadow-[0_0_25px_rgba(16,185,129,0.3)] transition-all duration-500' :
             (isDec16Blocked && lokiCrackStage === 1 ? `${cardBg} border-emerald-600/50 transition-all duration-500` :
@@ -495,24 +447,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                 disablePictureInPicture
                 disableRemotePlayback
                 controlsList="nodownload nofullscreen noremoteplayback"
-                onTimeUpdate={(e) => {
-                  const v = e.currentTarget;
-                  setDec17CurrentTime(v.currentTime);
-                  if (onDec17VideoProgress) onDec17VideoProgress(v.currentTime, v.duration, !v.paused);
-                }}
-                onPlay={(e) => {
-                  const v = e.currentTarget;
-                  if (onDec17VideoProgress) onDec17VideoProgress(v.currentTime, v.duration, true);
-                }}
-                onPause={(e) => {
-                  const v = e.currentTarget;
-                  if (onDec17VideoProgress) onDec17VideoProgress(v.currentTime, v.duration, false);
-                }}
                 onEnded={() => setDec17VideoDone(true)}
-                style={{
-                  transform: `translate(${activeVideoTf.x}px, ${activeVideoTf.y}px) scale(${activeVideoTf.scale}) rotate(${activeVideoTf.rotate}deg)`,
-                  transition: 'transform 0.08s linear',
-                }}
                 className="doomsday-raw-video w-full h-full object-contain"
               />
             </div>
@@ -524,9 +459,6 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
               <img
                 src="/Doomsday/AD1.jpg"
                 alt="Avengers: Doomsday"
-                style={{
-                  transform: `translate(${activeImgTf.x}px, ${activeImgTf.y}px) scale(${activeImgTf.scale})`,
-                }}
                 className="w-full h-full object-cover opacity-95"
               />
               <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/50" />
