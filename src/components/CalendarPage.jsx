@@ -463,8 +463,11 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             <div
               onClick={(e) => {
                 e.stopPropagation();
-                if (dec17CardVideoRef.current && dec17CardVideoRef.current.muted) {
-                  dec17CardVideoRef.current.muted = false;
+                const vid = dec17CardVideoRef.current;
+                if (vid) {
+                  if (vid.muted) vid.muted = false;
+                  if (vid.paused) vid.play().catch(() => {});
+                  else vid.pause();
                 }
               }}
               className="absolute inset-0 rounded-3xl overflow-hidden z-40 bg-black"
