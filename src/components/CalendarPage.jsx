@@ -406,16 +406,22 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             display: isTop && isDec16Blocked && lokiCrackStage >= 5 ? 'none' : 'flex'
           }}
         >
-          {/* Dec 17 Avengers: Doomsday sweeping sunlight/emerald beam */}
+          {/* Dec 17 Avengers: Doomsday background image + sweeping sunlight/emerald beam */}
           {isDec17Card && (
             <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none z-0">
+              <img
+                src="/Doomsday/AD1.jpg"
+                alt="Avengers: Doomsday"
+                className="w-full h-full object-cover opacity-55"
+              />
+              <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/45 to-black/80" />
               <motion.div
                 animate={{ x: ['-130%', '130%'] }}
                 transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
                 className="absolute inset-y-0 w-2/3 bg-gradient-to-r from-transparent via-emerald-400/20 to-transparent skew-x-[-20deg]"
               />
               <div className="absolute top-3 left-0 right-0 flex justify-center">
-                <span className="text-[9px] sm:text-[10px] font-black tracking-[0.28em] uppercase text-emerald-400/90">
+                <span className="text-[9px] sm:text-[10px] font-black tracking-[0.28em] uppercase text-emerald-400/90 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]">
                   Avengers: Doomsday
                 </span>
               </div>
