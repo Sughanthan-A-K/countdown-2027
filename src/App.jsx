@@ -1628,6 +1628,7 @@ function App() {
                     // Reset Loki Multiverse crack stages & Doomsday media
                     setLokiCrackStage(0);
                     resetDoomsdayMedia();
+                    setResetCount(c => c + 1);
 
                     const stored = localStorage.getItem('devOverrideDate');
                     if (stored) {
