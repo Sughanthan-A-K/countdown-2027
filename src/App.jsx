@@ -8,6 +8,7 @@ import BirthdaySecretSurprise from './components/BirthdaySecretSurprise';
 import KeyModal from './components/KeyModal';
 import LokiTimelinePortal from './components/LokiTimelinePortal';
 import LokiLightMasterToolbox from './components/LokiLightMasterToolbox';
+import Dec17KeyframeToolbox from './components/Dec17KeyframeToolbox';
 import confetti from 'canvas-confetti';
 import { getDaysRemaining, formatDate, addDays, normalizeDate, getDiffDays, getOnboardingTier, isSpecialCardDate, isKeyEligible } from './utils/date';
 import { Moon, Sun, Info, X, Copy, Check, Calendar, RotateCcw } from 'lucide-react';
@@ -315,6 +316,32 @@ function App() {
 
   // Single Master Light Toolbox State (Shortcut: Shift + T)
   const [showLightToolbox, setShowLightToolbox] = useState(false);
+  const [showDec17Toolbox, setShowDec17Toolbox] = useState(false);
+
+  const defaultDec17Keyframes = [
+    { id: 1, time: 0, scale: 1, rotate: 0, x: 0, y: 0 },
+    { id: 2, time: 66, scale: 1, rotate: 0, x: 0, y: 0 },
+  ];
+  const [dec17Keyframes, setDec17Keyframes] = useState(() => {
+    try {
+      const saved = localStorage.getItem('dec17_video_keyframes');
+      return saved ? JSON.parse(saved) : defaultDec17Keyframes;
+    } catch (_) {
+      return defaultDec17Keyframes;
+    }
+  });
+  const [dec17ImageTransform, setDec17ImageTransform] = useState(() => {
+    try {
+      const saved = localStorage.getItem('dec17_image_transform');
+      return saved ? JSON.parse(saved) : { scale: 1, x: 0, y: 0 };
+    } catch (_) {
+      return { scale: 1, x: 0, y: 0 };
+    }
+  });
+  const [dec17VideoTime, setDec17VideoTime] = useState(0);
+  const [dec17VideoDuration, setDec17VideoDuration] = useState(0);
+  const [dec17VideoPlaying, setDec17VideoPlaying] = useState(false);
+  const dec17VideoControlRef = useRef(null);
   
   // Checked beams: Beams that are marked "OK / Approved". Persists even when toolbox closes!
   const [checkedBeams, setCheckedBeams] = useState(() => {
@@ -461,6 +488,10 @@ function App() {
           }
           return willOpen;
         });
+      }
+      if (e.shiftKey && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        setShowDec17Toolbox(prev => !prev);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -1277,6 +1308,7 @@ function App() {
       isVijayadashami: !isTutorialActive && pageDate.getMonth() === 9 && pageDate.getDate() === 20,
       isDiwaliDay: isDiwaliDate && (!isTutorialActive || isSharedDiwaliInTutorial),
       isDiwali: isDiwaliDate && (diwaliRevealed || isSharedDiwaliInTutorial),
+      isDec15Card: pageDate.getFullYear() === 2026 && pageDate.getMonth() === 11 && pageDate.getDate() === 15,
       isDec17Card: pageDate.getFullYear() === 2026 && pageDate.getMonth() === 11 && pageDate.getDate() === 17,
       isDec16UnderlyingHidden: isHiddenBehindDec16
     };
@@ -1497,7 +1529,65 @@ function App() {
               {false && isDec16Card && lokiCrackStage >= 3 && (
                 <LokiTimelinePortal crackStage={lokiCrackStage} />
               )}
-            </>
+              {showDec17Toolbox && (
+        <Dec17KeyframeToolbox
+          keyframes={dec17Keyframes}
+          onAddKeyframe={(time) => {
+            setDec17Keyframes(prev => {
+              const next = [...prev, { id: Date.now(), time, scale: 1, rotate: 0, x: 0, y: 0 }].sort((a, b) => a.time - b.time);
+              localStorage.setItem('dec17_video_keyframes', JSON.stringify(next));
+              return next;
+            });
+          }}
+          onUpdateKeyframe={(id, field, val) => {
+            setDec17Keyframes(prev => {
+              const next = prev.map(k => k.id === id ? { ...k, [field]: val } : k).sort((a, b) => a.time - b.time);
+              localStorage.setItem('dec17_video_keyframes', JSON.stringify(next));
+              return next;
+            });
+          }}
+          onDeleteKeyframe={(id) => {
+            setDec17Keyframes(prev => {
+              const next = prev.filter(k => k.id !== id);
+              localStorage.setItem('dec17_video_keyframes', JSON.stringify(next));
+              return next;
+            });
+          }}
+          onResetKeyframes={() => {
+            setDec17Keyframes(defaultDec17Keyframes);
+            localStorage.setItem('dec17_video_keyframes', JSON.stringify(defaultDec17Keyframes));
+          }}
+          imageTransform={dec17ImageTransform}
+          onUpdateImageTransform={(field, val) => {
+            setDec17ImageTransform(prev => {
+              const next = { ...prev, [field]: val };
+              localStorage.setItem('dec17_image_transform', JSON.stringify(next));
+              return next;
+            });
+          }}
+          onResetImageTransform={() => {
+            const def = { scale: 1, x: 0, y: 0 };
+            setDec17ImageTransform(def);
+            localStorage.setItem('dec17_image_transform', JSON.stringify(def));
+          }}
+          currentTime={dec17VideoTime}
+          duration={dec17VideoDuration}
+          isPlaying={dec17VideoPlaying}
+          onTogglePlay={() => {
+            const v = dec17VideoControlRef.current;
+            if (!v) return;
+            if (v.paused) v.play().catch(() => {});
+            else v.pause();
+          }}
+          onSeek={(t) => {
+            const v = dec17VideoControlRef.current;
+            if (v) v.currentTime = t;
+            setDec17VideoTime(t);
+          }}
+          onClose={() => setShowDec17Toolbox(false)}
+        />
+      )}
+    </>
           )}
           {/* Confetti (Popper) is now triggered via canvas-confetti function call */}
 
@@ -1681,7 +1771,65 @@ function App() {
                   </motion.div>
                 )}
               </AnimatePresence>
-            </>
+              {showDec17Toolbox && (
+        <Dec17KeyframeToolbox
+          keyframes={dec17Keyframes}
+          onAddKeyframe={(time) => {
+            setDec17Keyframes(prev => {
+              const next = [...prev, { id: Date.now(), time, scale: 1, rotate: 0, x: 0, y: 0 }].sort((a, b) => a.time - b.time);
+              localStorage.setItem('dec17_video_keyframes', JSON.stringify(next));
+              return next;
+            });
+          }}
+          onUpdateKeyframe={(id, field, val) => {
+            setDec17Keyframes(prev => {
+              const next = prev.map(k => k.id === id ? { ...k, [field]: val } : k).sort((a, b) => a.time - b.time);
+              localStorage.setItem('dec17_video_keyframes', JSON.stringify(next));
+              return next;
+            });
+          }}
+          onDeleteKeyframe={(id) => {
+            setDec17Keyframes(prev => {
+              const next = prev.filter(k => k.id !== id);
+              localStorage.setItem('dec17_video_keyframes', JSON.stringify(next));
+              return next;
+            });
+          }}
+          onResetKeyframes={() => {
+            setDec17Keyframes(defaultDec17Keyframes);
+            localStorage.setItem('dec17_video_keyframes', JSON.stringify(defaultDec17Keyframes));
+          }}
+          imageTransform={dec17ImageTransform}
+          onUpdateImageTransform={(field, val) => {
+            setDec17ImageTransform(prev => {
+              const next = { ...prev, [field]: val };
+              localStorage.setItem('dec17_image_transform', JSON.stringify(next));
+              return next;
+            });
+          }}
+          onResetImageTransform={() => {
+            const def = { scale: 1, x: 0, y: 0 };
+            setDec17ImageTransform(def);
+            localStorage.setItem('dec17_image_transform', JSON.stringify(def));
+          }}
+          currentTime={dec17VideoTime}
+          duration={dec17VideoDuration}
+          isPlaying={dec17VideoPlaying}
+          onTogglePlay={() => {
+            const v = dec17VideoControlRef.current;
+            if (!v) return;
+            if (v.paused) v.play().catch(() => {});
+            else v.pause();
+          }}
+          onSeek={(t) => {
+            const v = dec17VideoControlRef.current;
+            if (v) v.currentTime = t;
+            setDec17VideoTime(t);
+          }}
+          onClose={() => setShowDec17Toolbox(false)}
+        />
+      )}
+    </>
           )}
 
           <AnimatePresence>
@@ -1915,7 +2063,16 @@ function App() {
                       circleRadius={circleRadius}
                       previewAllBeams={page.index === 0 && showLightToolbox && isPreviewAllMode}
                       isDec16UnderlyingHidden={page.isDec16UnderlyingHidden}
+                      isDec15Card={page.isDec15Card}
                       isDec17Card={page.isDec17Card}
+                      dec17Keyframes={dec17Keyframes}
+                      dec17ImageTransform={dec17ImageTransform}
+                      onDec17VideoRef={(el) => { dec17VideoControlRef.current = el; }}
+                      onDec17VideoProgress={(t, dur, playing) => {
+                        setDec17VideoTime(t);
+                        if (dur) setDec17VideoDuration(dur);
+                        setDec17VideoPlaying(playing);
+                      }}
                       isDec17Entrance={page.index === 0 && dec17EntranceActive}
                       onLokiCardTap={() => {
                         if (navigator.vibrate) navigator.vibrate(30);
@@ -2150,6 +2307,64 @@ function App() {
             </button>
           )}
         </div>
+      )}
+      {showDec17Toolbox && (
+        <Dec17KeyframeToolbox
+          keyframes={dec17Keyframes}
+          onAddKeyframe={(time) => {
+            setDec17Keyframes(prev => {
+              const next = [...prev, { id: Date.now(), time, scale: 1, rotate: 0, x: 0, y: 0 }].sort((a, b) => a.time - b.time);
+              localStorage.setItem('dec17_video_keyframes', JSON.stringify(next));
+              return next;
+            });
+          }}
+          onUpdateKeyframe={(id, field, val) => {
+            setDec17Keyframes(prev => {
+              const next = prev.map(k => k.id === id ? { ...k, [field]: val } : k).sort((a, b) => a.time - b.time);
+              localStorage.setItem('dec17_video_keyframes', JSON.stringify(next));
+              return next;
+            });
+          }}
+          onDeleteKeyframe={(id) => {
+            setDec17Keyframes(prev => {
+              const next = prev.filter(k => k.id !== id);
+              localStorage.setItem('dec17_video_keyframes', JSON.stringify(next));
+              return next;
+            });
+          }}
+          onResetKeyframes={() => {
+            setDec17Keyframes(defaultDec17Keyframes);
+            localStorage.setItem('dec17_video_keyframes', JSON.stringify(defaultDec17Keyframes));
+          }}
+          imageTransform={dec17ImageTransform}
+          onUpdateImageTransform={(field, val) => {
+            setDec17ImageTransform(prev => {
+              const next = { ...prev, [field]: val };
+              localStorage.setItem('dec17_image_transform', JSON.stringify(next));
+              return next;
+            });
+          }}
+          onResetImageTransform={() => {
+            const def = { scale: 1, x: 0, y: 0 };
+            setDec17ImageTransform(def);
+            localStorage.setItem('dec17_image_transform', JSON.stringify(def));
+          }}
+          currentTime={dec17VideoTime}
+          duration={dec17VideoDuration}
+          isPlaying={dec17VideoPlaying}
+          onTogglePlay={() => {
+            const v = dec17VideoControlRef.current;
+            if (!v) return;
+            if (v.paused) v.play().catch(() => {});
+            else v.pause();
+          }}
+          onSeek={(t) => {
+            const v = dec17VideoControlRef.current;
+            if (v) v.currentTime = t;
+            setDec17VideoTime(t);
+          }}
+          onClose={() => setShowDec17Toolbox(false)}
+        />
       )}
     </>
   );
