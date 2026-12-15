@@ -14,7 +14,7 @@ import LokiTimelinePortal from './LokiTimelinePortal';
 import LokiMindStoneShatter from './LokiMindStoneShatter';
 import { incrementGlobalWish, isWishAllowed } from '../utils/wishesService';
 
-export default function CalendarPage({ dateText, daysRemaining, index, onTear, onEyeClick, isTop, isDarkMode, isTearLocked, isGandhiJayanti, isBirthday, onBirthdaySecret, isDiwali, forceDiwaliMode, diwaliPhase, diwaliRevealed, onCalendarReveal, diwaliPhoto, hasGandhiKey, hasCornerStar, onStarClick, shouldAnimateStarFlight, onDevTap, onDevHoldStart, onDevHoldEnd, onShareSpecialCard, globalLang, isSharedCardView, forceShowShareHint, isAyudhaPooja, isVijayadashami, onCtaReady, isDec16Blocked, lokiCrackStage = 0, onLokiCardTap, isDec16UnderlyingHidden, isDec15Card = false, isDec17Card = false, isDec17Entrance = false, dec17CardRotate = -90, dec17Keyframes = null, dec17ImageTransform = null, onDec17VideoRef = null, onDec17VideoProgress = null, activeBeams = null, beamTransforms = null, circleRadius = 98, previewAllBeams = false }) {
+export default function CalendarPage({ dateText, daysRemaining, index, onTear, onEyeClick, isTop, isDarkMode, isTearLocked, isGandhiJayanti, isBirthday, onBirthdaySecret, isDiwali, forceDiwaliMode, diwaliPhase, diwaliRevealed, onCalendarReveal, diwaliPhoto, hasGandhiKey, hasCornerStar, onStarClick, shouldAnimateStarFlight, onDevTap, onDevHoldStart, onDevHoldEnd, onShareSpecialCard, globalLang, isSharedCardView, forceShowShareHint, isAyudhaPooja, isVijayadashami, onCtaReady, isDec16Blocked, lokiCrackStage = 0, onLokiCardTap, isDec16UnderlyingHidden, isDec15Card = false, isDec17Card = false, isDec17Entrance = false, dec17CardRotate = 0, dec17Keyframes = null, dec17ImageTransform = null, onDec17VideoRef = null, onDec17VideoProgress = null, activeBeams = null, beamTransforms = null, circleRadius = 98, previewAllBeams = false }) {
   const [exitX, setExitX] = useState(0);
   const [exitY, setExitY] = useState(0);
   const [exitRotate, setExitRotate] = useState(0);
@@ -26,28 +26,35 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
 
   const getInterpolatedVideoTransform = () => {
     if (!dec17Keyframes || dec17Keyframes.length === 0) {
-      return { scale: 1, rotate: 0, x: 0, y: 0 };
+      return { scale: 1, rotate: 0, x: 0, y: 0, cardRotate: dec17CardRotate };
     }
     const sorted = [...dec17Keyframes].sort((a, b) => a.time - b.time);
-    if (dec17CurrentTime <= sorted[0].time) return sorted[0];
-    if (dec17CurrentTime >= sorted[sorted.length - 1].time) return sorted[sorted.length - 1];
+    if (dec17CurrentTime <= sorted[0].time) return { ...sorted[0], cardRotate: sorted[0].cardRotate ?? dec17CardRotate };
+    if (dec17CurrentTime >= sorted[sorted.length - 1].time) {
+      const last = sorted[sorted.length - 1];
+      return { ...last, cardRotate: last.cardRotate ?? dec17CardRotate };
+    }
     for (let i = 0; i < sorted.length - 1; i++) {
       const k1 = sorted[i];
       const k2 = sorted[i + 1];
       if (dec17CurrentTime >= k1.time && dec17CurrentTime <= k2.time) {
         const span = k2.time - k1.time || 1;
         const t = (dec17CurrentTime - k1.time) / span;
+        const c1 = k1.cardRotate ?? dec17CardRotate;
+        const c2 = k2.cardRotate ?? dec17CardRotate;
         return {
           scale: k1.scale + (k2.scale - k1.scale) * t,
           rotate: k1.rotate + (k2.rotate - k1.rotate) * t,
           x: k1.x + (k2.x - k1.x) * t,
           y: k1.y + (k2.y - k1.y) * t,
+          cardRotate: c1 + (c2 - c1) * t,
         };
       }
     }
-    return sorted[0];
+    return { ...sorted[0], cardRotate: sorted[0].cardRotate ?? dec17CardRotate };
   };
   const activeVideoTf = getInterpolatedVideoTransform();
+  const effectiveCardRotate = isDec17Card && !dec17VideoDone ? (activeVideoTf.cardRotate ?? dec17CardRotate) : (isDec17Card ? dec17CardRotate : 0);
   const activeImgTf = dec17ImageTransform || { scale: 1, x: 0, y: 0 };
 
   useEffect(() => {
@@ -332,9 +339,9 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
       className="absolute flex items-center justify-center inset-0 select-none touch-none"
     >
       <motion.div
-        initial={isTop && isDec17Entrance ? { scale: 2.5, opacity: 0, rotate: dec17CardRotate } : false}
-        animate={{ scale: 1, opacity: 1, rotate: isDec17Card ? dec17CardRotate : 0 }}
-        transition={isTop && isDec17Entrance ? { duration: 2.2, ease: [0.16, 1, 0.3, 1] } : { duration: 0.3 }}
+        initial={isTop && isDec17Entrance ? { scale: 2.5, opacity: 0, rotate: effectiveCardRotate } : false}
+        animate={{ scale: 1, opacity: 1, rotate: effectiveCardRotate }}
+        transition={isTop && isDec17Entrance ? { duration: 2.2, ease: [0.16, 1, 0.3, 1] } : { duration: 0.6, ease: 'easeInOut' }}
         className="relative pt-4 w-full flex justify-center"
       >
         {/* Top binder rings / anchor tabs */}

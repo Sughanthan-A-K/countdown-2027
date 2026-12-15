@@ -319,8 +319,8 @@ function App() {
   const [showDec17Toolbox, setShowDec17Toolbox] = useState(false);
 
   const defaultDec17Keyframes = [
-    { id: 1, time: 0, scale: 1, rotate: 0, x: 0, y: 0 },
-    { id: 2, time: 66, scale: 1, rotate: 0, x: 0, y: 0 },
+    { id: 1, time: 0, scale: 1, rotate: 0, x: 0, y: 0, cardRotate: 0 },
+    { id: 2, time: 66, scale: 1, rotate: 0, x: 0, y: 0, cardRotate: 0 },
   ];
   const [dec17Keyframes, setDec17Keyframes] = useState(() => {
     try {
@@ -341,9 +341,9 @@ function App() {
   const [dec17CardRotate, setDec17CardRotate] = useState(() => {
     try {
       const saved = localStorage.getItem('dec17_card_rotate');
-      return saved !== null ? parseFloat(saved) : -90;
+      return saved !== null ? parseFloat(saved) : 0;
     } catch (_) {
-      return -90;
+      return 0;
     }
   });
   const [dec17VideoTime, setDec17VideoTime] = useState(0);
@@ -1543,7 +1543,7 @@ function App() {
           keyframes={dec17Keyframes}
           onAddKeyframe={(time) => {
             setDec17Keyframes(prev => {
-              const next = [...prev, { id: Date.now(), time, scale: 1, rotate: 0, x: 0, y: 0 }].sort((a, b) => a.time - b.time);
+              const next = [...prev, { id: Date.now(), time, scale: 1, rotate: 0, x: 0, y: 0, cardRotate: dec17CardRotate }].sort((a, b) => a.time - b.time);
               localStorage.setItem('dec17_video_keyframes', JSON.stringify(next));
               return next;
             });
@@ -1790,7 +1790,7 @@ function App() {
           keyframes={dec17Keyframes}
           onAddKeyframe={(time) => {
             setDec17Keyframes(prev => {
-              const next = [...prev, { id: Date.now(), time, scale: 1, rotate: 0, x: 0, y: 0 }].sort((a, b) => a.time - b.time);
+              const next = [...prev, { id: Date.now(), time, scale: 1, rotate: 0, x: 0, y: 0, cardRotate: dec17CardRotate }].sort((a, b) => a.time - b.time);
               localStorage.setItem('dec17_video_keyframes', JSON.stringify(next));
               return next;
             });
@@ -2333,7 +2333,7 @@ function App() {
           keyframes={dec17Keyframes}
           onAddKeyframe={(time) => {
             setDec17Keyframes(prev => {
-              const next = [...prev, { id: Date.now(), time, scale: 1, rotate: 0, x: 0, y: 0 }].sort((a, b) => a.time - b.time);
+              const next = [...prev, { id: Date.now(), time, scale: 1, rotate: 0, x: 0, y: 0, cardRotate: dec17CardRotate }].sort((a, b) => a.time - b.time);
               localStorage.setItem('dec17_video_keyframes', JSON.stringify(next));
               return next;
             });

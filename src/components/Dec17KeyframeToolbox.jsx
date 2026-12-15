@@ -10,7 +10,7 @@ export default function Dec17KeyframeToolbox({
   imageTransform,
   onUpdateImageTransform,
   onResetImageTransform,
-  cardRotate = -90,
+  cardRotate = 0,
   onUpdateCardRotate,
   currentTime,
   duration,
@@ -75,7 +75,7 @@ export default function Dec17KeyframeToolbox({
                 0°
               </button>
               <button
-                onClick={() => onUpdateCardRotate(-90)}
+                onClick={() => onUpdateCardRotate(0)}
                 className="text-[10px] text-neutral-400 hover:text-white flex items-center gap-1 ml-1"
               >
                 <RotateCcw size={11} /> Reset
@@ -216,6 +216,18 @@ export default function Dec17KeyframeToolbox({
                     step="2"
                     value={kf.y}
                     onChange={(e) => onUpdateKeyframe(kf.id, 'y', parseFloat(e.target.value))}
+                    className="accent-emerald-400"
+                  />
+                </label>
+                <label className="col-span-2 flex flex-col gap-0.5">
+                  <span className="text-emerald-300">Card Rotate: {kf.cardRotate ?? 0}°</span>
+                  <input
+                    type="range"
+                    min="-180"
+                    max="180"
+                    step="1"
+                    value={kf.cardRotate ?? 0}
+                    onChange={(e) => onUpdateKeyframe(kf.id, 'cardRotate', parseFloat(e.target.value))}
                     className="accent-emerald-400"
                   />
                 </label>
