@@ -172,7 +172,10 @@ export default function Dec17KeyframeToolbox({
                   />
                 </label>
                 <label className="flex flex-col gap-0.5">
-                  <span className="text-neutral-400">Zoom (Scale): {kf.scale}x</span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-neutral-400">Zoom: {kf.scale}x</span>
+                    <button type="button" onClick={() => onUpdateKeyframe(kf.id, 'scale', 1)} className="text-[9px] text-neutral-400 hover:text-white">Reset</button>
+                  </div>
                   <input
                     type="range"
                     min="0.5"
@@ -184,7 +187,10 @@ export default function Dec17KeyframeToolbox({
                   />
                 </label>
                 <label className="flex flex-col gap-0.5">
-                  <span className="text-neutral-400">Rotate: {kf.rotate}°</span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-neutral-400">Rotate: {kf.rotate}°</span>
+                    <button type="button" onClick={() => onUpdateKeyframe(kf.id, 'rotate', 0)} className="text-[9px] text-neutral-400 hover:text-white">Reset</button>
+                  </div>
                   <input
                     type="range"
                     min="-180"
@@ -196,7 +202,10 @@ export default function Dec17KeyframeToolbox({
                   />
                 </label>
                 <label className="flex flex-col gap-0.5">
-                  <span className="text-neutral-400">Move X: {kf.x}px</span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-neutral-400">Move X: {kf.x}px</span>
+                    <button type="button" onClick={() => onUpdateKeyframe(kf.id, 'x', 0)} className="text-[9px] text-neutral-400 hover:text-white">Reset</button>
+                  </div>
                   <input
                     type="range"
                     min="-200"
@@ -208,7 +217,10 @@ export default function Dec17KeyframeToolbox({
                   />
                 </label>
                 <label className="col-span-2 flex flex-col gap-0.5">
-                  <span className="text-neutral-400">Move Y: {kf.y}px</span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-neutral-400">Move Y: {kf.y}px</span>
+                    <button type="button" onClick={() => onUpdateKeyframe(kf.id, 'y', 0)} className="text-[9px] text-neutral-400 hover:text-white">Reset</button>
+                  </div>
                   <input
                     type="range"
                     min="-200"
@@ -220,7 +232,10 @@ export default function Dec17KeyframeToolbox({
                   />
                 </label>
                 <label className="col-span-2 flex flex-col gap-0.5">
-                  <span className="text-emerald-300">Card Rotate: {kf.cardRotate ?? 0}°</span>
+                  <div className="flex items-center justify-between">
+                    <span className="text-emerald-300">Card Rotate: {kf.cardRotate ?? 0}°</span>
+                    <button type="button" onClick={() => onUpdateKeyframe(kf.id, 'cardRotate', 0)} className="text-[9px] text-emerald-300 hover:text-white">Reset</button>
+                  </div>
                   <input
                     type="range"
                     min="-180"
