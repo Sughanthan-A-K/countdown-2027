@@ -20,44 +20,57 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   const [exitRotate, setExitRotate] = useState(0);
   const [isTorn, setIsTorn] = useState(false);
   const [startFinaleLoop, setStartFinaleLoop] = useState(false);
-  const [dec17Glitch, setDec17Glitch] = useState(false);
+  const [dec17GlitchStep, setDec17GlitchStep] = useState(0); // 0 = normal, 1..5 = heavy TV-static glitch frames
 
   useEffect(() => {
     if (!isTop || !isDec17Card) {
-      setDec17Glitch(false);
+      setDec17GlitchStep(0);
       return;
     }
     let active = true;
-    let burstTimer = null;
+    let stepTimer = null;
     let nextTimer = null;
 
-    // Initial intro glitch
-    setDec17Glitch(true);
-    burstTimer = setTimeout(() => {
-      if (active) setDec17Glitch(false);
-    }, 320);
+    const runGlitchBurst = (steps = 8, onDone) => {
+      let count = 0;
+      const tick = () => {
+        if (!active) return;
+        count += 1;
+        if (count > steps) {
+          setDec17GlitchStep(0);
+          if (onDone) onDone();
+          return;
+        }
+        setDec17GlitchStep((count % 5) + 1);
+        stepTimer = setTimeout(tick, 45 + Math.random() * 45);
+      };
+      tick();
+    };
 
-    // Random periodic glitch bursts
-    const scheduleGlitch = () => {
-      const delay = 2200 + Math.random() * 3200;
+    const scheduleNext = () => {
+      const delay = 2200 + Math.random() * 2800;
       nextTimer = setTimeout(() => {
         if (!active) return;
-        setDec17Glitch(true);
-        burstTimer = setTimeout(() => {
-          if (!active) return;
-          setDec17Glitch(false);
-          scheduleGlitch();
-        }, 160 + Math.random() * 140);
+        runGlitchBurst(6, scheduleNext);
       }, delay);
     };
-    scheduleGlitch();
+
+    // Heavy intro glitch right when Dec 17 enters, then random periodic bursts
+    runGlitchBurst(12, scheduleNext);
 
     return () => {
       active = false;
-      clearTimeout(burstTimer);
+      clearTimeout(stepTimer);
       clearTimeout(nextTimer);
     };
   }, [isTop, isDec17Card]);
+
+  const glitchCardClass =
+    dec17GlitchStep === 1 ? '-translate-x-3 skew-x-3 opacity-90' :
+    dec17GlitchStep === 2 ? 'translate-x-4 -skew-x-2 opacity-10' :
+    dec17GlitchStep === 3 ? '-translate-x-2 translate-y-1 opacity-100 scale-[1.02]' :
+    dec17GlitchStep === 4 ? 'translate-x-3 -translate-y-1 opacity-25 skew-x-1' :
+    dec17GlitchStep === 5 ? '-translate-x-4 opacity-85 -skew-x-3' : '';
 
   // Special card share hint & sparkle indicator
   // For Diwali: User should see the intro tooltip/rocket guidance at least once for this new feature!
@@ -432,7 +445,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             }
           }
           className={`w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px] rounded-3xl flex flex-col relative overflow-visible border-2 z-20 ${
-            isDec17Card ? `bg-neutral-950 border-emerald-400/80 text-white shadow-[0_0_45px_rgba(16,185,129,0.45)] ${dec17Glitch ? 'translate-x-[3px] -translate-y-[1px] skew-x-2 scale-[1.015] brightness-125' : 'transition-transform duration-75'}` :
+            isDec17Card ? `bg-neutral-950 border-emerald-400/80 text-white shadow-[0_0_45px_rgba(16,185,129,0.45)] ${glitchCardClass}` :
             isDec16Blocked && lokiCrackStage >= 3 ? 'bg-black/90 border-emerald-400 shadow-[0_0_50px_rgba(16,185,129,0.5)] transition-all duration-700' :
             (isDec16Blocked && lokiCrackStage === 2 ? 'bg-neutral-900/90 border-emerald-500/70 shadow-[0_0_25px_rgba(16,185,129,0.3)] transition-all duration-500' :
             (isDec16Blocked && lokiCrackStage === 1 ? `${cardBg} border-emerald-600/50 transition-all duration-500` :
@@ -450,11 +463,28 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
               <img
                 src="/Doomsday/AD1.jpg"
                 alt="Avengers: Doomsday"
-                className="w-full h-full object-cover opacity-95"
+                className={`w-full h-full object-cover opacity-95 ${
+                  dec17GlitchStep === 1 ? 'translate-x-2 contrast-150 brightness-125' :
+                  dec17GlitchStep === 2 ? '-translate-x-3 scale-105 hue-rotate-30' :
+                  dec17GlitchStep === 3 ? 'translate-x-1 -translate-y-2 contrast-200' :
+                  dec17GlitchStep === 4 ? '-translate-x-2 translate-y-1 brightness-150' :
+                  dec17GlitchStep === 5 ? 'translate-x-3 scale-105 saturate-200' : ''
+                }`}
               />
               <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/50" />
-              {dec17Glitch && (
-                <div className="absolute inset-0 bg-gradient-to-r from-emerald-400/25 via-transparent to-cyan-400/25 mix-blend-screen" />
+              {dec17GlitchStep > 0 && (
+                <>
+                  <div
+                    className="absolute inset-0 opacity-65 mix-blend-screen"
+                    style={{
+                      backgroundImage: 'repeating-linear-gradient(0deg, rgba(16,185,129,0.35) 0px, rgba(16,185,129,0.35) 2px, transparent 2px, transparent 6px, rgba(34,211,238,0.28) 6px, rgba(34,211,238,0.28) 8px, transparent 8px, transparent 14px)',
+                    }}
+                  />
+                  <div
+                    className="absolute left-0 right-0 h-6 bg-emerald-300/35 blur-[1px]"
+                    style={{ top: `${(dec17GlitchStep * 17) % 85}%` }}
+                  />
+                </>
               )}
               <motion.div
                 animate={{ x: ['-130%', '130%'] }}
