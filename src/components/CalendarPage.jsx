@@ -498,7 +498,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                   transform: `translate(${activeVideoTf.x}px, ${activeVideoTf.y}px) scale(${activeVideoTf.scale}) rotate(${activeVideoTf.rotate}deg)`,
                   transition: 'transform 0.08s linear',
                 }}
-                className="doomsday-raw-video w-full h-full object-cover"
+                className="doomsday-raw-video w-full h-full object-contain"
               />
             </div>
           )}
