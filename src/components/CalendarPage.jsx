@@ -54,7 +54,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     return { ...sorted[0], cardRotate: sorted[0].cardRotate ?? dec17CardRotate };
   };
   const activeVideoTf = getInterpolatedVideoTransform();
-  const effectiveCardRotate = isDec17Card && !dec17VideoDone ? (activeVideoTf.cardRotate ?? dec17CardRotate) : (isDec17Card ? dec17CardRotate : 0);
+  const effectiveCardRotate = isDec17Card && !dec17VideoDone ? (activeVideoTf.cardRotate ?? 0) : 0;
   const activeImgTf = dec17ImageTransform || { scale: 1, x: 0, y: 0 };
 
   useEffect(() => {

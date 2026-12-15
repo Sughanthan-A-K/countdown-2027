@@ -57,42 +57,6 @@ export default function Dec17KeyframeToolbox({
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-5 text-xs">
-        {/* 17th Card Rotation */}
-        <div className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="font-bold text-emerald-300">17th Card Rotate: {cardRotate}°</span>
-            <div className="flex gap-1">
-              <button
-                onClick={() => onUpdateCardRotate(-90)}
-                className="px-2 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-[10px] text-emerald-300"
-              >
-                -90° Left
-              </button>
-              <button
-                onClick={() => onUpdateCardRotate(0)}
-                className="px-2 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-[10px] text-neutral-300"
-              >
-                0°
-              </button>
-              <button
-                onClick={() => onUpdateCardRotate(0)}
-                className="text-[10px] text-neutral-400 hover:text-white flex items-center gap-1 ml-1"
-              >
-                <RotateCcw size={11} /> Reset
-              </button>
-            </div>
-          </div>
-          <input
-            type="range"
-            min={-180}
-            max={180}
-            step={1}
-            value={cardRotate}
-            onChange={(e) => onUpdateCardRotate(parseFloat(e.target.value))}
-            className="w-full accent-emerald-400"
-          />
-        </div>
-
         {/* Video Scrubber & Playback */}
         <div className="p-3 rounded-xl bg-neutral-900 border border-neutral-800 space-y-2">
           <div className="flex items-center justify-between">
