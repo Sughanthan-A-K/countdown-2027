@@ -1305,6 +1305,7 @@ function App() {
       isVijayadashami: !isTutorialActive && pageDate.getMonth() === 9 && pageDate.getDate() === 20,
       isDiwaliDay: isDiwaliDate && (!isTutorialActive || isSharedDiwaliInTutorial),
       isDiwali: isDiwaliDate && (diwaliRevealed || isSharedDiwaliInTutorial),
+      isDec17Card: pageDate.getFullYear() === 2026 && pageDate.getMonth() === 11 && pageDate.getDate() === 17,
       isDec16UnderlyingHidden: isHiddenBehindDec16
     };
   });
@@ -1942,6 +1943,7 @@ function App() {
                       circleRadius={circleRadius}
                       previewAllBeams={page.index === 0 && showLightToolbox && isPreviewAllMode}
                       isDec16UnderlyingHidden={page.isDec16UnderlyingHidden}
+                      isDec17Card={page.isDec17Card}
                       isDec17Entrance={page.index === 0 && dec17EntranceActive}
                       onLokiCardTap={() => {
                         if (navigator.vibrate) navigator.vibrate(30);

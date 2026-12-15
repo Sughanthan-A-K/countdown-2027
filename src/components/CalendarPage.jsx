@@ -14,7 +14,7 @@ import LokiTimelinePortal from './LokiTimelinePortal';
 import LokiMindStoneShatter from './LokiMindStoneShatter';
 import { incrementGlobalWish, isWishAllowed } from '../utils/wishesService';
 
-export default function CalendarPage({ dateText, daysRemaining, index, onTear, onEyeClick, isTop, isDarkMode, isTearLocked, isGandhiJayanti, isBirthday, onBirthdaySecret, isDiwali, forceDiwaliMode, diwaliPhase, diwaliRevealed, onCalendarReveal, diwaliPhoto, hasGandhiKey, hasCornerStar, onStarClick, shouldAnimateStarFlight, onDevTap, onDevHoldStart, onDevHoldEnd, onShareSpecialCard, globalLang, isSharedCardView, forceShowShareHint, isAyudhaPooja, isVijayadashami, onCtaReady, isDec16Blocked, lokiCrackStage = 0, onLokiCardTap, isDec16UnderlyingHidden, isDec17Entrance = false, activeBeams = null, beamTransforms = null, circleRadius = 98, previewAllBeams = false }) {
+export default function CalendarPage({ dateText, daysRemaining, index, onTear, onEyeClick, isTop, isDarkMode, isTearLocked, isGandhiJayanti, isBirthday, onBirthdaySecret, isDiwali, forceDiwaliMode, diwaliPhase, diwaliRevealed, onCalendarReveal, diwaliPhoto, hasGandhiKey, hasCornerStar, onStarClick, shouldAnimateStarFlight, onDevTap, onDevHoldStart, onDevHoldEnd, onShareSpecialCard, globalLang, isSharedCardView, forceShowShareHint, isAyudhaPooja, isVijayadashami, onCtaReady, isDec16Blocked, lokiCrackStage = 0, onLokiCardTap, isDec16UnderlyingHidden, isDec17Card = false, isDec17Entrance = false, activeBeams = null, beamTransforms = null, circleRadius = 98, previewAllBeams = false }) {
   const [exitX, setExitX] = useState(0);
   const [exitY, setExitY] = useState(0);
   const [exitRotate, setExitRotate] = useState(0);
@@ -297,12 +297,14 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
         {!(isTop && isDec16Blocked && lokiCrackStage >= 5) && (
           <>
             <div className={`absolute top-1 left-[15%] ${diwaliPhase === 1 ? 'opacity-0' : 'opacity-100 transition-opacity duration-1000'} w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 z-10 transition-colors duration-500 ${
+              isDec17Card ? 'border-emerald-400/80 bg-neutral-950 shadow-[0_-2px_12px_rgba(16,185,129,0.5)]' :
               isDec16Blocked && lokiCrackStage >= 3 ? 'border-emerald-400 bg-neutral-900 shadow-[0_-2px_14px_rgba(16,185,129,0.75)]' :
               (isDec16Blocked && lokiCrackStage === 2 ? 'border-emerald-500/80 bg-neutral-900 shadow-[0_-2px_8px_rgba(16,185,129,0.45)]' :
               (isDec16Blocked && lokiCrackStage === 1 ? 'border-emerald-600/60 bg-neutral-900 shadow-[0_-1px_5px_rgba(16,185,129,0.3)]' :
               `${cardBg} ${cardBorder}`))
             }`} />
             <div className={`absolute top-1 right-[15%] ${diwaliPhase === 1 ? 'opacity-0' : 'opacity-100 transition-opacity duration-1000'} w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 z-10 transition-colors duration-500 ${
+              isDec17Card ? 'border-emerald-400/80 bg-neutral-950 shadow-[0_-2px_12px_rgba(16,185,129,0.5)]' :
               isDec16Blocked && lokiCrackStage >= 3 ? 'border-emerald-400 bg-neutral-900 shadow-[0_-2px_14px_rgba(16,185,129,0.75)]' :
               (isDec16Blocked && lokiCrackStage === 2 ? 'border-emerald-500/80 bg-neutral-900 shadow-[0_-2px_8px_rgba(16,185,129,0.45)]' :
               (isDec16Blocked && lokiCrackStage === 1 ? 'border-emerald-600/60 bg-neutral-900 shadow-[0_-1px_5px_rgba(16,185,129,0.3)]' :
@@ -365,6 +367,11 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
           </AnimatePresence>
         )}
 
+        {/* Dec 17 Avengers: Doomsday ambient emerald glow behind card */}
+        {isTop && isDec17Card && (
+          <div className="absolute -inset-6 rounded-full bg-emerald-500/20 blur-3xl pointer-events-none z-10" />
+        )}
+
         {/* Loki / Wanda Mind Stone Explosive Glass Shatter Effect (Stage 5) */}
         {isTop && isDec16Blocked && lokiCrackStage >= 5 && (
           <LokiMindStoneShatter />
@@ -387,17 +394,33 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             }
           }
           className={`w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px] rounded-3xl flex flex-col relative overflow-visible border-2 z-20 ${
+            isDec17Card ? 'bg-neutral-950 border-emerald-400/80 text-white shadow-[0_0_45px_rgba(16,185,129,0.45)]' :
             isDec16Blocked && lokiCrackStage >= 3 ? 'bg-black/90 border-emerald-400 shadow-[0_0_50px_rgba(16,185,129,0.5)] transition-all duration-700' :
             (isDec16Blocked && lokiCrackStage === 2 ? 'bg-neutral-900/90 border-emerald-500/70 shadow-[0_0_25px_rgba(16,185,129,0.3)] transition-all duration-500' :
             (isDec16Blocked && lokiCrackStage === 1 ? `${cardBg} border-emerald-600/50 transition-all duration-500` :
             (diwaliPhase === 1 ? 'border-transparent bg-transparent shadow-none' : `${cardBg} ${cardBorder} transition-all duration-500`)))
           }`}
           style={{
-            boxShadow: isTop ? (diwaliPhase === 1 ? 'none' : (isDec16Blocked && lokiCrackStage >= 3 ? '0 0 60px rgba(16,185,129,0.55)' : (isDec16Blocked && lokiCrackStage === 2 ? '0 0 30px rgba(16,185,129,0.35)' : dropShadow))) : '0 20px 40px -10px rgba(0,0,0,0.1)',
+            boxShadow: isTop ? (diwaliPhase === 1 ? 'none' : (isDec17Card ? '0 0 50px rgba(16,185,129,0.42)' : (isDec16Blocked && lokiCrackStage >= 3 ? '0 0 60px rgba(16,185,129,0.55)' : (isDec16Blocked && lokiCrackStage === 2 ? '0 0 30px rgba(16,185,129,0.35)' : dropShadow)))) : '0 20px 40px -10px rgba(0,0,0,0.1)',
             backfaceVisibility: 'hidden',
             display: isTop && isDec16Blocked && lokiCrackStage >= 5 ? 'none' : 'flex'
           }}
         >
+          {/* Dec 17 Avengers: Doomsday sweeping sunlight/emerald beam */}
+          {isDec17Card && (
+            <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none z-0">
+              <motion.div
+                animate={{ x: ['-130%', '130%'] }}
+                transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+                className="absolute inset-y-0 w-2/3 bg-gradient-to-r from-transparent via-emerald-400/20 to-transparent skew-x-[-20deg]"
+              />
+              <div className="absolute top-3 left-0 right-0 flex justify-center">
+                <span className="text-[9px] sm:text-[10px] font-black tracking-[0.28em] uppercase text-emerald-400/90">
+                  Avengers: Doomsday
+                </span>
+              </div>
+            </div>
+          )}
           {/* Dec 16 Loki Multiverse Crack (Progressive Tap Stages 1 to 4 or Preview Mode) */}
           {isTop && isDec16Blocked && (lokiCrackStage > 0 || previewAllBeams) && (
             <LokiTimelineCrack 
@@ -876,7 +899,9 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                 <div className={`pb-6 sm:pb-8 flex justify-center w-full relative ${isDec16Blocked && lokiCrackStage > 0 ? 'z-[60]' : 'z-10'}`}>
                   <div 
                     className={`px-6 py-2 rounded-full border-2 cursor-default select-none transition-all duration-700 ${
-                      isDec16Blocked && lokiCrackStage > 0
+                      isDec17Card
+                        ? 'bg-black/90 border-emerald-400/80 text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.45)]'
+                        : isDec16Blocked && lokiCrackStage > 0
                         ? 'bg-black/90 border-emerald-400 text-emerald-200 shadow-[0_0_15px_rgba(16,185,129,0.6)]'
                         : pillBgOutline
                     }`}
@@ -886,7 +911,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                     onPointerLeave={(e) => { e.stopPropagation(); if (onDevHoldEnd) onDevHoldEnd(); }}
                   >
                     <span className={`text-[10px] sm:text-xs font-bold tracking-[0.2em] uppercase ${
-                      isDec16Blocked && lokiCrackStage > 0 ? 'text-emerald-300' : pillTextOutline
+                      isDec17Card ? 'text-emerald-300' : (isDec16Blocked && lokiCrackStage > 0 ? 'text-emerald-300' : pillTextOutline)
                     }`}>
                       To reach 2027
                     </span>
