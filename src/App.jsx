@@ -311,6 +311,8 @@ function App() {
   const [postShatterGlitchStage, setPostShatterGlitchStage] = useState(0);
   const [doomsdaySeqPhase, setDoomsdaySeqPhase] = useState('idle'); // 'idle' | 'tunnel' | 'tunnelExplode' | 'adCycle' | 'doomsdayRevealData' | 'flashFinale'
   const [doomsdayAdIndex, setDoomsdayAdIndex] = useState(0); // 0..4 for AD1..AD5
+  const [doomsdayRunId, setDoomsdayRunId] = useState(0);
+  const doomsdayShatterTriggeredRef = useRef(false);
   const [doomsdayNeedsUnmute, setDoomsdayNeedsUnmute] = useState(false);
   const doomsdayVideoRef = useRef(null);
   const doomsdayPrimedRef = useRef(false);
@@ -575,16 +577,28 @@ function App() {
     }, 50);
   };
 
-  // Dec 16 shatter -> ~3s black screen + Dooms Voice -> Sudden Flash -> 14..1 images in Tunnel until 45s -> 46th sec Explode & Scatter -> AD1..AD5 paced to remaining length -> Last 3s DOOMSDAY.jpg + bottom Today data -> Audio End flash
+  // Trigger Doomsday sequence run ID once when Dec 16 shatters (stage 5)
   useEffect(() => {
-    if (!(isDec16Card && lokiCrackStage === 5)) return;
+    if (isDec16Card && lokiCrackStage === 5 && !doomsdayShatterTriggeredRef.current) {
+      doomsdayShatterTriggeredRef.current = true;
+      setDoomsdayRunId(id => id + 1);
+    } else if (isDec16Card && lokiCrackStage === 0) {
+      doomsdayShatterTriggeredRef.current = false;
+    }
+  }, [isDec16Card, lokiCrackStage]);
+
+  // Run full Doomsday timeline independently of calendarDate flips so switching to Dec 17 never cancels timers!
+  useEffect(() => {
+    if (doomsdayRunId === 0) return;
     let explodedAt45 = false;
     let enteredAdCycle = false;
     let revealedFinalDoomsday = false;
+    let finishedFinale = false;
     let adStartTime = 46.7;
     let tunnelTimer = null;
     let toAdCardTimer = null;
     let finaleTimer = null;
+    let pollTimer = null;
 
     const trigger45sExplosion = () => {
       if (explodedAt45) return;
@@ -596,40 +610,51 @@ function App() {
         enteredAdCycle = true;
         adStartTime = doomVoiceAudioRef.current ? doomVoiceAudioRef.current.currentTime : 46.7;
         setDoomsdayAdIndex(0);
-        setCalendarDate(prev => addDays(prev, 1));
+        setCalendarDate(new Date(2026, 11, 17));
         setLokiCrackStage(0);
         setDoomsdaySeqPhase('adCycle');
       }, 1700);
+    };
+
+    const syncTimeline = () => {
+      const audio = doomVoiceAudioRef.current;
+      if (!audio) return;
+
+      if (!explodedAt45 && audio.currentTime >= 45) {
+        trigger45sExplosion();
+      }
+
+      if (enteredAdCycle && !revealedFinalDoomsday) {
+        const dur = audio.duration && isFinite(audio.duration) ? audio.duration : 120;
+        const revealAt = Math.max(adStartTime + 5, dur - 3.0);
+        if (audio.currentTime >= revealAt) {
+          revealedFinalDoomsday = true;
+          setDoomsdaySeqPhase('doomsdayRevealData');
+        } else {
+          const span = Math.max(1, revealAt - adStartTime);
+          const progress = Math.max(0, Math.min(0.999, (audio.currentTime - adStartTime) / span));
+          const nextIdx = Math.min(4, Math.floor(progress * 5)); // 0=AD1, 1=AD2, 2=AD3, 3=AD4, 4=AD5
+          setDoomsdayAdIndex(prev => (prev !== nextIdx ? nextIdx : prev));
+        }
+      }
     };
 
     const startTimer = setTimeout(() => {
       playDoomVoice();
       const audio = doomVoiceAudioRef.current;
       if (audio) {
-        audio.ontimeupdate = () => {
-          if (!explodedAt45 && audio.currentTime >= 45) {
-            trigger45sExplosion();
-          }
-          if (enteredAdCycle && !revealedFinalDoomsday && audio.duration && isFinite(audio.duration)) {
-            const revealAt = Math.max(adStartTime + 5, audio.duration - 3.0);
-            if (audio.currentTime >= revealAt) {
-              revealedFinalDoomsday = true;
-              setDoomsdaySeqPhase('doomsdayRevealData');
-            } else {
-              const span = Math.max(1, revealAt - adStartTime);
-              const progress = Math.max(0, Math.min(0.999, (audio.currentTime - adStartTime) / span));
-              const nextIdx = Math.min(4, Math.floor(progress * 5)); // 0=AD1, 1=AD2, 2=AD3, 3=AD4, 4=AD5
-              setDoomsdayAdIndex(prev => (prev !== nextIdx ? nextIdx : prev));
-            }
-          }
-        };
+        audio.ontimeupdate = syncTimeline;
         audio.onended = () => {
+          if (finishedFinale) return;
+          finishedFinale = true;
           setDoomsdaySeqPhase('flashFinale');
           finaleTimer = setTimeout(() => {
             setDoomsdaySeqPhase('idle');
           }, 850);
         };
       }
+      pollTimer = setInterval(syncTimeline, 200);
+
       // After 3s black screen with audio, sudden flash pulls into tunnel
       tunnelTimer = setTimeout(() => {
         if (!explodedAt45) {
@@ -644,11 +669,12 @@ function App() {
     return () => {
       clearTimeout(startTimer);
       if (tunnelTimer) clearTimeout(tunnelTimer);
+      if (pollTimer) clearInterval(pollTimer);
       clearTimeout(fallback45s);
       if (toAdCardTimer) clearTimeout(toAdCardTimer);
       if (finaleTimer) clearTimeout(finaleTimer);
     };
-  }, [isDec16Card, lokiCrackStage]);
+  }, [doomsdayRunId]);
 
   // Fade out Dr. Doom voice cleanly if user swipes past Dec 17
   useEffect(() => {
@@ -1405,6 +1431,8 @@ function App() {
   };
   const resetDoomsdayMedia = () => {
     doomsdayPhaseRef.current = 'idle';
+    doomsdayShatterTriggeredRef.current = false;
+    setDoomsdayRunId(0);
     setDoomsdayMediaPhase('idle');
     setDoomsdaySeqPhase('idle');
     setDoomsdayAdIndex(0);

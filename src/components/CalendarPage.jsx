@@ -557,7 +557,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
               scale: 1
             }
           }
-          className={`w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px] rounded-3xl flex flex-col relative overflow-visible border-2 z-20 ${
+          className={`${isDec17Card ? 'w-[78vw] max-w-[310px] aspect-[2/3] max-h-[470px]' : 'w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px]'} rounded-3xl flex flex-col relative overflow-visible border-2 z-20 ${
             isDec17Card ? `bg-neutral-950 border-emerald-400/80 text-white shadow-[0_0_45px_rgba(16,185,129,0.45)] ${glitchCardClass}` :
             isDec16Blocked && lokiCrackStage >= 3 ? 'bg-black/90 border-emerald-400 shadow-[0_0_50px_rgba(16,185,129,0.5)] transition-all duration-700' :
             (isDec16Blocked && lokiCrackStage === 2 ? 'bg-neutral-900/90 border-emerald-500/70 shadow-[0_0_25px_rgba(16,185,129,0.3)] transition-all duration-500' :
@@ -570,15 +570,15 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             display: isTop && isDec16Blocked && lokiCrackStage >= 5 ? 'none' : 'flex'
           }}
         >
-          {/* Dec 17 Avengers: Doomsday background image (AD1..AD5 -> DOOMSDAY.jpg, full uncropped object-contain) */}
+          {/* Dec 17 Avengers: Doomsday background image (AD1..AD5 -> DOOMSDAY.jpg, exact 2:3 fit with zero crop) */}
           {isDec17Card && (
             <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none z-[5] bg-black">
               <img
                 src={activeAdSrc}
                 alt="Avengers: Doomsday"
-                className={`w-full h-full object-contain opacity-100 ${glitchImgClass}`}
+                className={`w-full h-full object-cover opacity-100 ${glitchImgClass}`}
               />
-              <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/45" />
+              <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/55" />
               {glitchVariant > 0 && (
                 <>
                   {/* Variant 2/12: Chromatic RGB/Cyan-Emerald ghost offset */}
@@ -586,7 +586,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                     <img
                       src={activeAdSrc}
                       alt=""
-                      className="absolute inset-0 w-full h-full object-contain opacity-55 mix-blend-screen translate-x-3 -translate-y-1 hue-rotate-90"
+                      className="absolute inset-0 w-full h-full object-cover opacity-55 mix-blend-screen translate-x-3 -translate-y-1 hue-rotate-90"
                     />
                   )}
                   {/* Variant 3/9/13: TV Static scanlines */}
@@ -1057,9 +1057,9 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
               </>
             ) : isDec17Card && !hideDoomsdayCardText ? (
               <>
-                {/* Top Date Header */}
-                <div className="pt-8 sm:pt-9 px-8 flex flex-col items-center w-full z-10 relative">
-                  <h2 className="text-base sm:text-lg font-black tracking-widest uppercase text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                {/* Top Date Header (matches Diwali / Ayudha Pooja / Vijayadashami Special Card layout) */}
+                <div className="pt-6 sm:pt-8 px-8 flex flex-col items-center w-full z-10 relative">
+                  <h2 className="text-lg sm:text-xl font-black tracking-widest uppercase text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">
                     {dateText}
                   </h2>
                 </div>
@@ -1067,27 +1067,27 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                 {/* Clear center spacer so DOOMSDAY.jpg artwork shows unobstructed */}
                 <div className="flex-1" />
 
-                {/* Bottom "Today 15th day" + "To reach 2027" */}
-                <div className="pb-5 sm:pb-7 px-6 flex flex-col items-center justify-end w-full z-10 relative gap-2.5">
-                  <div className="flex items-baseline gap-2 bg-black/55 backdrop-blur-sm px-4 py-1.5 rounded-2xl border border-emerald-400/40 shadow-[0_0_20px_rgba(0,0,0,0.8)]">
-                    <span className="font-bold text-[10px] sm:text-xs tracking-widest uppercase text-emerald-300">
-                      Today
-                    </span>
-                    <span className="text-3xl sm:text-4xl font-black leading-none tracking-tight text-white drop-shadow-[0_0_16px_rgba(16,185,129,0.75)]">
+                {/* Bottom Special Card layout: "Today" + 15th day + "To reach 2027" */}
+                <div className="pb-6 sm:pb-8 flex flex-col items-center justify-center w-full z-10 relative gap-0">
+                  <span className="font-bold text-[10px] sm:text-xs tracking-[0.22em] uppercase text-emerald-300 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] mb-0.5">
+                    Today
+                  </span>
+                  <div className="flex items-baseline gap-1">
+                    <h1 className="text-5xl sm:text-6xl font-black leading-none tracking-tighter text-center text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
                       {daysRemaining}
-                    </span>
-                    <span className="font-bold text-xs sm:text-sm italic text-emerald-200">
+                    </h1>
+                    <span className="font-bold text-sm sm:text-base italic text-emerald-200 drop-shadow-[0_1px_6px_rgba(0,0,0,0.95)]">
                       th day
                     </span>
                   </div>
                   <div
-                    className="px-6 py-2 rounded-full border-2 cursor-default select-none transition-all duration-700 bg-black/90 border-emerald-400/80 text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.45)]"
+                    className="px-5 py-1.5 rounded-full border-2 mt-3 cursor-default select-none bg-black/90 border-emerald-400/80 text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.45)]"
                     onClick={(e) => { e.stopPropagation(); if (onDevTap) onDevTap(); }}
                     onPointerDown={(e) => { e.stopPropagation(); if (onDevHoldStart) onDevHoldStart(); }}
                     onPointerUp={(e) => { e.stopPropagation(); if (onDevHoldEnd) onDevHoldEnd(); }}
                     onPointerLeave={(e) => { e.stopPropagation(); if (onDevHoldEnd) onDevHoldEnd(); }}
                   >
-                    <span className="text-[10px] sm:text-xs font-bold tracking-[0.2em] uppercase text-emerald-300">
+                    <span className="text-[9px] sm:text-[10px] font-bold tracking-[0.2em] uppercase text-emerald-300">
                       To reach 2027
                     </span>
                   </div>
