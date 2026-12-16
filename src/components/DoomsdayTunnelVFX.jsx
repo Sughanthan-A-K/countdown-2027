@@ -79,11 +79,11 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       const angle = (nextImageIdx * 2.399963) % (Math.PI * 2);
       flyingCards.push({
         imgIndex,
-        z: 1.38,
+        z: 1.52, // Start slightly further outside screen edge before gliding smoothly in
         angle,
         rot: (Math.random() - 0.5) * 0.24,
         rotSpeed: (Math.random() - 0.5) * 0.006,
-        speed: 0.00255,
+        speed: 0.00285,
         glitchPhase: Math.random() * 10,
       });
     };
@@ -205,7 +205,7 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
         }
       }
 
-      const fadeInEdge = Math.min(1, (1.42 - card.z) / 0.22);
+      const fadeInEdge = Math.min(1, (1.56 - card.z) / 0.25);
       const fadeOutCenter = card.z < 0.09 ? card.z / 0.09 : 1;
       const alpha = Math.max(0, Math.min(0.98, fadeInEdge) * fadeOutCenter) * (isCardGlitching && Math.random() > 0.75 ? 0.55 : 1);
       if (alpha <= 0.03 || cardW < 10) return;
