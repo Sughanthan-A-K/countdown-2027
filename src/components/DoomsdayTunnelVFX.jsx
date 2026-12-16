@@ -78,11 +78,11 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       const angle = (nextImageIdx * 2.25 + (Math.random() - 0.5) * 0.4) % (Math.PI * 2);
       flyingCards.push({
         imgIndex,
-        z: 1.32, // Just outside screen edges so cards enter promptly and glide smoothly inward
+        z: 1.22,
         angle,
-        rot: (Math.random() - 0.5) * 0.25,
+        rot: (Math.random() - 0.5) * 0.22,
         rotSpeed: (Math.random() - 0.5) * 0.006,
-        speed: 0.00205,
+        speed: 0.0019,
         glitchPhase: Math.random() * 10,
       });
     };
@@ -175,29 +175,31 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       ctx.restore();
     };
 
-    const drawImageCard = (cx, cy, card, maxR, globalGlitch) => {
-      const p = Math.pow(Math.max(0.01, card.z), 1.35);
-      const dist = p * maxR * 0.78;
-      const x = cx + Math.cos(card.angle) * dist;
-      const y = cy + Math.sin(card.angle) * dist;
+    const drawImageCard = (cx, cy, w, h, card, globalGlitch) => {
+      const p = Math.pow(Math.max(0.01, card.z), 1.25);
+      // Elliptical bounds matched to viewport cx/cy so cards stay clearly inside mobile screen without clipping outer edges
+      const rx = cx * 0.62;
+      const ry = cy * 0.58;
+      const x = cx + Math.cos(card.angle) * p * rx;
+      const y = cy + Math.sin(card.angle) * p * ry;
 
-      // Per-card glitch trigger so EVERY individual image visibly glitches while pulled in
       const cardGlitchWave = Math.sin(t * 9.5 + card.glitchPhase);
       const isCardGlitching = globalGlitch || cardGlitchWave > 0.78;
 
       const img = loadedImagesRef.current[card.imgIndex];
-      const baseScale = Math.min(1.32, 0.20 + p * 0.90);
+      const mobileFit = Math.min(1, Math.min(w, h) / 430);
+      const baseScale = Math.min(1.18, 0.22 + p * 0.78) * mobileFit;
       let cardW = 240 * baseScale;
       let cardH = cardW * 1.5;
 
-      // Match exact natural image aspect ratio so NOTHING is cropped or zoomed, balanced mid-large size
+      // Match exact natural image aspect ratio so NOTHING is cropped or zoomed
       if (img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
         const aspect = img.naturalWidth / img.naturalHeight;
         if (aspect >= 1) {
-          cardW = 315 * baseScale;
+          cardW = 280 * baseScale;
           cardH = cardW / aspect;
         } else {
-          cardH = 335 * baseScale;
+          cardH = 300 * baseScale;
           cardW = cardH * aspect;
         }
       }
@@ -370,7 +372,7 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       }
       flyingCards.sort((a, b) => a.z - b.z);
       for (const card of flyingCards) {
-        drawImageCard(cx, cy, card, maxR, glitchMode > 0 || isExploding);
+        drawImageCard(cx, cy, w, h, card, glitchMode > 0 || isExploding);
       }
 
       if (isExploding) {
