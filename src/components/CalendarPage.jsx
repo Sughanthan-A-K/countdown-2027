@@ -139,19 +139,20 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     }
   }, [isTop, isDec17Card, doomsdaySeqPhase, clampedAdIdx]);
 
+  // Chaotic, ragged, asymmetrical digital tear polygons (ZERO neat diamonds, circles, squares, triangles, or rectangles)
   const peekClipMap = {
-    1: 'polygon(0% 0%, 50% 0%, 50% 100%, 0% 100%)',                                           // Vertical left half
-    2: 'polygon(48% 0%, 100% 0%, 100% 100%, 48% 100%)',                                       // Vertical right half
-    3: 'polygon(0% 0%, 100% 0%, 100% 45%, 0% 45%)',                                           // Horizontal top half
-    4: 'polygon(0% 0%, 100% 0%, 100% 25%, 0% 25%, 0% 62%, 100% 62%, 100% 100%, 0% 100%)',     // Horizontal middle tear
-    5: 'polygon(0% 18%, 85% 18%, 85% 82%, 15% 82%)',                                          // Diagonal mirror frame
-    6: 'polygon(0% 0%, 100% 0%, 100% 35%, 0% 70%)',                                           // Slanted razor slash
-    7: 'polygon(0% 30%, 100% 0%, 100% 100%, 0% 100%)',                                        // Reverse diagonal slice
-    8: 'polygon(0% 0%, 33% 0%, 33% 100%, 66% 100%, 66% 0%, 100% 0%, 100% 100%, 0% 100%)',     // Vertical center strip cutout
-    9: 'polygon(0% 0%, 50% 0%, 50% 50%, 100% 50%, 100% 100%, 50% 100%, 50% 50%, 0% 50%)',     // Checkerboard corner glitch
-    10: 'polygon(12% 10%, 88% 10%, 88% 90%, 12% 90%)',                                        // Outer rim cutout
-    11: 'polygon(0% 55%, 100% 55%, 100% 100%, 0% 100%)',                                      // Bottom half reveal
-    12: 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)',                                        // Diamond shatter mask
+    1: 'polygon(0% 0%, 63% 0%, 63% 14%, 29% 14%, 29% 38%, 74% 38%, 74% 59%, 18% 59%, 18% 83%, 52% 83%, 52% 100%, 0% 100%)',
+    2: 'polygon(37% 0%, 100% 0%, 100% 24%, 61% 24%, 61% 49%, 100% 49%, 100% 71%, 22% 71%, 22% 89%, 79% 89%, 79% 100%, 37% 100%)',
+    3: 'polygon(0% 0%, 84% 0%, 84% 19%, 41% 23%, 41% 46%, 100% 46%, 100% 68%, 12% 73%, 12% 91%, 68% 91%, 68% 100%, 0% 100%)',
+    4: 'polygon(0% 8%, 72% 8%, 72% 21%, 19% 21%, 19% 39%, 91% 39%, 91% 54%, 34% 54%, 34% 76%, 86% 76%, 86% 94%, 0% 94%)',
+    5: 'polygon(14% 0%, 100% 0%, 100% 16%, 48% 16%, 48% 33%, 88% 33%, 88% 64%, 27% 64%, 27% 81%, 100% 81%, 100% 100%, 14% 100%)',
+    6: 'polygon(0% 0%, 56% 0%, 71% 17%, 24% 22%, 39% 44%, 93% 41%, 77% 67%, 11% 63%, 28% 88%, 82% 85%, 64% 100%, 0% 100%)',
+    7: 'polygon(0% 12%, 44% 5%, 59% 28%, 95% 21%, 81% 47%, 17% 52%, 31% 74%, 91% 69%, 69% 96%, 8% 89%, 0% 61%)',
+    8: 'polygon(0% 0%, 31% 0%, 31% 19%, 76% 19%, 76% 35%, 14% 35%, 14% 58%, 62% 58%, 62% 79%, 22% 79%, 22% 100%, 0% 100%)',
+    9: 'polygon(26% 0%, 100% 0%, 100% 29%, 54% 29%, 54% 48%, 89% 48%, 89% 67%, 9% 67%, 9% 86%, 71% 86%, 71% 100%, 26% 100%)',
+    10: 'polygon(0% 0%, 92% 0%, 78% 15%, 33% 15%, 45% 34%, 100% 34%, 87% 56%, 21% 56%, 37% 78%, 94% 78%, 73% 100%, 0% 100%)',
+    11: 'polygon(7% 6%, 68% 6%, 68% 27%, 96% 27%, 96% 45%, 23% 45%, 23% 69%, 81% 69%, 81% 88%, 13% 88%, 13% 52%, 7% 52%)',
+    12: 'polygon(0% 0%, 49% 0%, 49% 13%, 88% 13%, 88% 37%, 38% 37%, 38% 61%, 95% 61%, 95% 84%, 16% 84%, 16% 100%, 0% 100%)',
   };
   const topAdClip = peekGlitchStep ? peekClipMap[peekGlitchStep] : undefined;
 
@@ -167,8 +168,9 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     }
   }, [isTop, isDec17Card, doomsdaySeqPhase, doomsdayAdIndex]);
 
+  // Continuous random glitch effects on the settled final Dec 17 DOOMSDAY card so it never looks plain
   useEffect(() => {
-    if (!isTop || !isDec17Card || doomsdaySeqPhase === 'adCycle' || doomsdaySeqPhase === 'tunnel' || doomsdaySeqPhase === 'tunnelExplode') {
+    if (!isTop || !isDec17Card || doomsdaySeqPhase !== 'idle') {
       return;
     }
     let active = true;
@@ -180,48 +182,52 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
       if (!active) return;
       const variant = Math.floor(Math.random() * 14) + 1;
       setGlitchVariant(variant);
+      setPeekGlitchStep(Math.random() > 0.45 ? (Math.floor(Math.random() * 12) + 1) : 0);
       setGlitchPulse(p => p + 1);
 
       if (variant === 14) {
-        // Multi-step meltdown combo
         let step = 0;
         const stepRun = () => {
           if (!active) return;
           step += 1;
           if (step > 5) {
             setGlitchVariant(0);
+            setPeekGlitchStep(0);
             scheduleNext();
             return;
           }
           setGlitchVariant(((step * 3) % 13) + 1);
+          setPeekGlitchStep((step * 2) % 12 + 1);
           subTimer = setTimeout(stepRun, 55);
         };
         subTimer = setTimeout(stepRun, 55);
       } else {
-        const dur = variant === 4 ? 95 : 140 + Math.random() * 180;
+        const dur = variant === 4 ? 95 : 150 + Math.random() * 180;
         endTimer = setTimeout(() => {
           if (!active) return;
           setGlitchVariant(0);
+          setPeekGlitchStep(0);
           scheduleNext();
         }, dur);
       }
     };
 
     const scheduleNext = () => {
-      const delay = 1600 + Math.random() * 2600;
+      const delay = 1100 + Math.random() * 1400;
       nextTimer = setTimeout(triggerRandomGlitch, delay);
     };
 
-    // Wait for slow zoom-in fade-in entrance (~3.0s) before starting random 1..14 glitch cycle
-    nextTimer = setTimeout(triggerRandomGlitch, 3000);
+    // Start random glitches quickly on the settled final card
+    nextTimer = setTimeout(triggerRandomGlitch, 450);
 
     return () => {
       active = false;
       clearTimeout(endTimer);
       clearTimeout(nextTimer);
       clearTimeout(subTimer);
+      setPeekGlitchStep(0);
     };
-  }, [isTop, isDec17Card]);
+  }, [isTop, isDec17Card, doomsdaySeqPhase]);
 
   const glitchCardMap = {
     1: '-translate-x-3 skew-x-3',
@@ -742,132 +748,112 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                 transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
                 className="absolute inset-y-0 w-2/3 bg-gradient-to-r from-transparent via-emerald-400/20 to-transparent skew-x-[-20deg]"
               />
-
-              {/* Hero Strike Transition VFX overlays:
-                  1. Thor: Jagged bolt + 2.5s flickering yellow-orange electrical afterglow
-                  2. Cap: Vibranium shield ricochet
-                  3. Cyclops: 3.2s sustained twin-eye red optic laser beam turning card crimson
-                  4. Human Torch (Johnny Storm): 2.8s roaring orange/gold flames engulfing the card */}
-              {heroStrikeType === 'thor' && (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: [0, 1, 0.35, 0.9, 0.25, 0.7, 0.15, 0] }}
-                  transition={{ duration: 2.5, times: [0, 0.08, 0.22, 0.38, 0.54, 0.72, 0.88, 1] }}
-                  className="absolute inset-0 z-20 pointer-events-none"
-                >
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_55%_40%,_rgba(254,240,138,0.8)_0%,_rgba(249,115,22,0.5)_48%,_rgba(16,185,129,0.12)_88%)] mix-blend-screen" />
-                  <svg viewBox="0 0 200 300" className="absolute inset-0 w-full h-full">
-                    <path
-                      d="M125,-10 L92,75 L128,85 L68,185 L105,192 L45,310"
-                      fill="none"
-                      stroke="#fef08a"
-                      strokeWidth="7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      style={{ filter: 'drop-shadow(0 0 14px #f97316) drop-shadow(0 0 28px #fbbf24)' }}
-                    />
-                    <path
-                      d="M150,0 L118,92 L145,102 L98,210"
-                      fill="none"
-                      stroke="#fb923c"
-                      strokeWidth="3.5"
-                      strokeLinecap="round"
-                      style={{ filter: 'drop-shadow(0 0 10px #f97316)' }}
-                    />
-                  </svg>
-                </motion.div>
-              )}
-
-              {heroStrikeType === 'cap' && (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: [0, 1, 0.85, 0] }}
-                  transition={{ duration: 0.9 }}
-                  className="absolute inset-0 z-20 pointer-events-none flex items-center justify-center"
-                >
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(255,255,255,0.65)_0%,_rgba(59,130,246,0.35)_45%,_rgba(239,68,68,0.28)_80%)] mix-blend-screen" />
-                  <motion.svg
-                    viewBox="0 0 120 120"
-                    initial={{ x: -240, y: -140, scale: 0.55, rotate: -360 }}
-                    animate={{ x: [ -220, 0, 240 ], y: [ -120, 0, 140 ], scale: [0.6, 1.35, 0.7], rotate: [0, 360, 720] }}
-                    transition={{ duration: 0.82, ease: [0.16, 1, 0.3, 1] }}
-                    className="w-36 h-36 drop-shadow-[0_0_24px_rgba(255,255,255,0.9)]"
-                  >
-                    <circle cx="60" cy="60" r="54" fill="#dc2626" />
-                    <circle cx="60" cy="60" r="41" fill="#e5e7eb" />
-                    <circle cx="60" cy="60" r="28" fill="#dc2626" />
-                    <circle cx="60" cy="60" r="16" fill="#1d4ed8" />
-                    <polygon points="60,46 64,56 75,56 66,62 69,73 60,66 51,73 54,62 45,56 56,56" fill="#ffffff" />
-                  </motion.svg>
-                </motion.div>
-              )}
-
-              {heroStrikeType === 'cyclops' && (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: [0, 1, 0.92, 1, 0.85, 0] }}
-                  transition={{ duration: 3.1, times: [0, 0.08, 0.35, 0.65, 0.88, 1] }}
-                  className="absolute inset-0 z-20 pointer-events-none"
-                >
-                  {/* Full card crimson red wash while twin laser fires continuously */}
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(254,202,202,0.8)_0%,_rgba(239,68,68,0.68)_48%,_rgba(127,29,29,0.48)_90%)] mix-blend-screen" />
-                  <div className="absolute inset-0 bg-red-600/30 mix-blend-color" />
-                  {/* Twin-eye parallel optic beams blasting diagonally across the card */}
-                  <motion.div
-                    initial={{ scaleX: 0.1, opacity: 0 }}
-                    animate={{ scaleX: 1.6, opacity: [0, 1, 0.9, 1, 0.85, 0], y: [-4, 3, -2, 2, 0] }}
-                    transition={{ duration: 3.0, ease: 'easeOut' }}
-                    className="absolute top-[43%] -left-20 -right-20 h-6 -rotate-[24deg] bg-gradient-to-r from-red-600 via-white to-red-500 shadow-[0_0_40px_#ef4444,_0_0_80px_#dc2626]"
-                  />
-                  <motion.div
-                    initial={{ scaleX: 0.1, opacity: 0 }}
-                    animate={{ scaleX: 1.6, opacity: [0, 1, 0.9, 1, 0.85, 0], y: [4, -3, 2, -2, 0] }}
-                    transition={{ duration: 3.0, delay: 0.03, ease: 'easeOut' }}
-                    className="absolute top-[55%] -left-20 -right-20 h-6 -rotate-[24deg] bg-gradient-to-r from-red-600 via-white to-red-500 shadow-[0_0_40px_#ef4444,_0_0_80px_#dc2626]"
-                  />
-                </motion.div>
-              )}
-
-              {heroStrikeType === 'torch' && (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: [0, 1, 0.88, 1, 0.75, 0] }}
-                  transition={{ duration: 2.75, times: [0, 0.1, 0.35, 0.65, 0.88, 1] }}
-                  className="absolute inset-0 z-20 pointer-events-none overflow-hidden"
-                >
-                  {/* Fiery Johnny Storm flame glow wash */}
-                  <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,_rgba(254,240,138,0.85)_0%,_rgba(249,115,22,0.72)_45%,_rgba(220,38,38,0.45)_80%,_transparent_100%)] mix-blend-screen" />
-                  {/* Roaring rising flame tongues */}
-                  <motion.svg
-                    viewBox="0 0 200 300"
-                    animate={{ y: [18, -14, 10, -18, 0], scaleY: [0.95, 1.08, 0.98, 1.1, 1] }}
-                    transition={{ duration: 0.55, repeat: 4, repeatType: 'mirror', ease: 'easeInOut' }}
-                    className="absolute inset-0 w-full h-full mix-blend-screen"
-                  >
-                    <path
-                      d="M-10,310 C15,220 35,240 50,150 C62,210 80,190 100,95 C118,185 135,170 152,120 C168,200 185,210 210,310 Z"
-                      fill="rgba(249, 115, 22, 0.65)"
-                      style={{ filter: 'blur(4px) drop-shadow(0 0 18px #ea580c)' }}
-                    />
-                    <path
-                      d="M15,310 C40,245 55,255 72,180 C86,230 100,210 112,145 C128,215 145,205 160,165 C172,235 182,250 195,310 Z"
-                      fill="rgba(253, 224, 71, 0.6)"
-                      style={{ filter: 'blur(3px) drop-shadow(0 0 14px #facc15)' }}
-                    />
-                  </motion.svg>
-                  {/* Floating fire sparks */}
-                  {[...Array(10)].map((_, si) => (
-                    <motion.div
-                      key={si}
-                      initial={{ y: 260, x: 20 + si * 28, opacity: 0 }}
-                      animate={{ y: -40, opacity: [0, 1, 0], scale: [0.6, 1.3, 0.4] }}
-                      transition={{ duration: 1.1 + (si % 3) * 0.35, repeat: 2, delay: (si * 0.14) % 0.7 }}
-                      className="absolute bottom-0 w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_10px_#f97316]"
-                    />
-                  ))}
-                </motion.div>
-              )}
             </div>
+          )}
+
+          {/* Out-of-screen Hero Strike Transitions (placed outside overflow-hidden so strikes shoot from outside screen!) */}
+          {isTop && isDec17Card && heroStrikeType === 'thor' && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: [0, 1, 0.35, 0.9, 0.25, 0.7, 0.15, 0] }}
+              transition={{ duration: 2.5, times: [0, 0.08, 0.22, 0.38, 0.54, 0.72, 0.88, 1] }}
+              className="fixed inset-0 z-[220] pointer-events-none overflow-hidden"
+            >
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,_rgba(254,240,138,0.8)_0%,_rgba(249,115,22,0.45)_45%,_transparent_85%)] mix-blend-screen" />
+              <motion.svg
+                viewBox="0 0 300 600"
+                initial={{ y: -320, opacity: 1 }}
+                animate={{ y: [-280, 0, 0], opacity: [1, 1, 0] }}
+                transition={{ duration: 1.2, times: [0, 0.2, 1] }}
+                className="absolute inset-0 w-full h-full"
+              >
+                {/* Filled jagged lightning bolt slamming down from outside top of screen */}
+                <polygon
+                  points="195,-40 165,110 210,115 140,265 182,275 102,445 135,452 75,640 112,468 78,460 148,295 108,286 172,140 132,135"
+                  fill="#fef08a"
+                  style={{ filter: 'drop-shadow(0 0 18px #f97316) drop-shadow(0 0 40px #fbbf24)' }}
+                />
+                <polygon
+                  points="182,115 245,215 215,222 268,350 232,235 202,228"
+                  fill="#fb923c"
+                  style={{ filter: 'drop-shadow(0 0 14px #f97316)' }}
+                />
+              </motion.svg>
+            </motion.div>
+          )}
+
+          {isTop && isDec17Card && heroStrikeType === 'cap' && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: [0, 1, 0.85, 0] }}
+              transition={{ duration: 0.9 }}
+              className="fixed inset-0 z-[220] pointer-events-none flex items-center justify-center overflow-hidden"
+            >
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(255,255,255,0.6)_0%,_rgba(59,130,246,0.35)_45%,_rgba(239,68,68,0.25)_80%)] mix-blend-screen" />
+              <motion.svg
+                viewBox="0 0 120 120"
+                initial={{ x: '-65vw', y: '-35vh', scale: 0.65, rotate: -360 }}
+                animate={{ x: ['-65vw', '0vw', '65vw'], y: ['-35vh', '0vh', '35vh'], scale: [0.7, 1.35, 0.75], rotate: [0, 360, 720] }}
+                transition={{ duration: 0.82, ease: [0.16, 1, 0.3, 1] }}
+                className="w-40 h-40 drop-shadow-[0_0_26px_rgba(255,255,255,0.95)]"
+              >
+                <circle cx="60" cy="60" r="54" fill="#dc2626" />
+                <circle cx="60" cy="60" r="41" fill="#e5e7eb" />
+                <circle cx="60" cy="60" r="28" fill="#dc2626" />
+                <circle cx="60" cy="60" r="16" fill="#1d4ed8" />
+                <polygon points="60,46 64,56 75,56 66,62 69,73 60,66 51,73 54,62 45,56 56,56" fill="#ffffff" />
+              </motion.svg>
+            </motion.div>
+          )}
+
+          {isTop && isDec17Card && heroStrikeType === 'cyclops' && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: [0, 1, 0.92, 1, 0.85, 0] }}
+              transition={{ duration: 3.1, times: [0, 0.08, 0.35, 0.65, 0.88, 1] }}
+              className="fixed inset-0 z-[220] pointer-events-none overflow-hidden"
+            >
+              {/* Crimson red wash over card & screen while single optic laser fires in from outside screen */}
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(254,202,202,0.75)_0%,_rgba(239,68,68,0.6)_48%,_rgba(127,29,29,0.42)_90%)] mix-blend-screen" />
+              <div className="absolute inset-0 bg-red-600/25 mix-blend-color" />
+              {/* Single forceful crimson optic laser beam shooting from outside left of screen across the card */}
+              <motion.div
+                initial={{ x: '-110vw', opacity: 0 }}
+                animate={{ x: ['-110vw', '0vw', '0vw'], opacity: [0, 1, 0.95, 1, 0.85, 0] }}
+                transition={{ duration: 3.0, times: [0, 0.08, 0.35, 0.65, 0.88, 1], ease: 'easeOut' }}
+                className="absolute top-1/2 -left-[25vw] -right-[25vw] h-9 -translate-y-1/2 -rotate-[22deg] bg-gradient-to-r from-red-600 via-white to-red-500 shadow-[0_0_50px_#ef4444,_0_0_100px_#dc2626]"
+              />
+            </motion.div>
+          )}
+
+          {isTop && isDec17Card && heroStrikeType === 'torch' && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: [0, 1, 0.88, 1, 0.75, 0] }}
+              transition={{ duration: 2.75, times: [0, 0.1, 0.35, 0.65, 0.88, 1] }}
+              className="fixed inset-0 z-[220] pointer-events-none overflow-hidden flex items-center justify-center"
+            >
+              {/* Forceful fireball blast shooting in from outside bottom-left of screen onto card */}
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(254,240,138,0.85)_0%,_rgba(249,115,22,0.68)_48%,_rgba(220,38,38,0.4)_85%,_transparent_100%)] mix-blend-screen" />
+              <motion.svg
+                viewBox="0 0 260 360"
+                initial={{ x: '-55vw', y: '55vh', scale: 0.45 }}
+                animate={{ x: ['-55vw', '0vw', '0vw'], y: ['55vh', '0vh', '-4vh'], scale: [0.5, 1.35, 1.15] }}
+                transition={{ duration: 2.6, times: [0, 0.16, 1], ease: [0.16, 1, 0.3, 1] }}
+                className="w-[95vw] max-w-[380px] h-[70vh] mix-blend-screen"
+              >
+                <path
+                  d="M10,350 C35,230 55,255 72,140 C92,215 110,190 132,75 C154,185 174,170 194,115 C212,215 230,225 250,350 Z"
+                  fill="rgba(249, 115, 22, 0.78)"
+                  style={{ filter: 'blur(4px) drop-shadow(0 0 24px #ea580c)' }}
+                />
+                <path
+                  d="M38,350 C62,260 78,270 96,175 C112,235 128,215 142,135 C160,220 178,210 196,165 C210,245 220,260 232,350 Z"
+                  fill="rgba(253, 224, 71, 0.72)"
+                  style={{ filter: 'blur(3px) drop-shadow(0 0 18px #facc15)' }}
+                />
+              </motion.svg>
+            </motion.div>
           )}
           {/* Dec 16 Loki Multiverse Crack (Progressive Tap Stages 1 to 4 or Preview Mode) */}
           {isTop && isDec16Blocked && (lokiCrackStage > 0 || previewAllBeams) && (
