@@ -16,6 +16,17 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { flushSync } from 'react-dom';
 
 function App() {
+  const isSharedDoomsdayEntry = (() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const card = (params.get('card') || '').toLowerCase();
+      const dt = params.get('date') || '';
+      return card === 'doomsday' || card === 'dec17' || card === 'dec16' || dt === '2026-12-17' || dt === '2026-12-16';
+    } catch (_) {
+      return false;
+    }
+  })();
+
   const [actualToday, setActualToday] = useState(() => normalizeDate(new Date()));
   const [calendarDate, setCalendarDate] = useState(() => {
     const isDone = localStorage.getItem('onboardingDone');
@@ -23,7 +34,10 @@ function App() {
     const devStored = localStorage.getItem('devOverrideDate');
     const stored = localStorage.getItem('lastTornDate');
     const today = normalizeDate(new Date());
-    
+
+    if (isSharedDoomsdayEntry && (isDev || today.getTime() >= new Date(2026, 11, 17).getTime())) {
+      return new Date(2026, 11, 16);
+    }
     if (isDev && devStored) {
       return normalizeDate(new Date(parseInt(devStored, 10)));
     }
@@ -193,6 +207,10 @@ function App() {
       shareUrl += '/?card=diwali';
       title = "Happy Diwali - Countdown 2027 🪔";
       text = "Happy Diwali on Countdown 2027: ";
+    } else if (type === 'doomsday' || (targetDate.getMonth() === 11 && targetDate.getDate() === 17)) {
+      shareUrl += '/?card=doomsday';
+      title = "Avengers: Doomsday — Dec 17 (Countdown 2027)";
+      text = "Tap Dec 16 3 times to unlock Avengers: Doomsday on Countdown 2027: ";
     } else {
       shareUrl += `/?date=${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, '0')}-${String(targetDate.getDate()).padStart(2, '0')}`;
     }
@@ -289,6 +307,7 @@ function App() {
 
   // Tutorial State: -1 (Done), 0 (Onboarding), 1 (Learn), 2 (Tearing), 3 (Double Tap), 4 (Epilogue)
   const [tutorialState, setTutorialState] = useState(() => {
+    if (isSharedDoomsdayEntry) return -1;
     if (localStorage.getItem('onboardingDone')) return -1;
     return 0; // Both full and skip tiers start at 0 so user selects their language first
   });
@@ -480,7 +499,7 @@ function App() {
   const dec18Release = new Date(2026, 11, 18);
   const isDec17OrLater = todayReal.getTime() >= dec17Release.getTime();
   const isDec18OrLater = todayReal.getTime() >= dec18Release.getTime();
-  const isDec16Card = (isDevMode || isDec17OrLater) && calendarDate.getFullYear() === 2026 && calendarDate.getMonth() === 11 && calendarDate.getDate() === 16;
+  const isDec16Card = (isDevMode || isDec17OrLater || isSharedDoomsdayEntry) && calendarDate.getFullYear() === 2026 && calendarDate.getMonth() === 11 && calendarDate.getDate() === 16;
   const forceDec16Dark = isDec16Card || doomsdayMediaPhase === 'video';
   const effectiveDarkMode = isSharedCardView 
     ? (sharedCardData?.type === 'diwali' ? isDarkMode : false) 
@@ -2048,7 +2067,7 @@ function App() {
                       }}
                       isDiwali={page.isDiwali} 
                       hasGandhiKey={hasGandhiKey}
-                      hasCornerStar={page.index === 0 && starVisible && !isSpecialCardDate(calendarDate)}
+                      hasCornerStar={page.index === 0 && starVisible && !isSpecialCardDate(calendarDate) && !page.isDec17Card}
                       onStarClick={handleStarClick}
                       shouldAnimateStarFlight={shouldAnimateStarFlight}
                       isTearLocked={isTearLocked}
@@ -2056,7 +2075,7 @@ function App() {
                       onDevHoldStart={handleDevPillHoldStart}
                       onDevHoldEnd={handleDevPillHoldEnd}
                       onShareSpecialCard={page.index === 0 ? () => handleShareSpecialCard(
-                        page.isBirthday ? 'birthday' : page.isGandhiJayanti ? 'gandhi' : page.isAyudhaPooja ? 'ayudhapooja' : page.isVijayadashami ? 'vijayadashami' : 'diwali',
+                        page.isDec17Card ? 'doomsday' : page.isBirthday ? 'birthday' : page.isGandhiJayanti ? 'gandhi' : page.isAyudhaPooja ? 'ayudhapooja' : page.isVijayadashami ? 'vijayadashami' : 'diwali',
                         addDays(calendarDate, page.index)
                       ) : undefined}
                       globalLang={globalLang}

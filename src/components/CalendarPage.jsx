@@ -299,7 +299,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   
   const isFinished = daysRemaining <= 0;
   const isDiwaliActive = isDiwali || forceDiwaliMode; 
-  const isSpecialRevealed = isTop && (isBirthday || isGandhiJayanti || isAyudhaPooja || isVijayadashami || (isDiwaliActive && diwaliRevealed));
+  const isSpecialRevealed = isTop && (isBirthday || isGandhiJayanti || isAyudhaPooja || isVijayadashami || (isDiwaliActive && diwaliRevealed) || (isDec17Card && doomsdaySeqPhase === 'idle'));
 
   // Show intro hint & sparkle:
   // - In shared card view: Exactly when forceShowShareHint becomes true (synced with Start Countdown 2027)
@@ -581,7 +581,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
         )}
 
         {/* Share Hint Tooltip - Floating ABOVE the calendar card and top buttons so it never gets obscured */}
-        {isSpecialRevealed && onShareSpecialCard && (
+        {isSpecialRevealed && onShareSpecialCard && !isDec17Card && (
           <AnimatePresence>
             {showShareIntroHint && (
               <div className="w-[85vw] max-w-[340px] absolute -top-16 z-[100] flex justify-end pointer-events-none">
@@ -887,8 +887,23 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             />
           )}
 
+          {/* Dec 17 Doomsday Share Button: Top-Left corner so Dr. Doom's face on Top-Right stays completely unobstructed */}
+          {isSpecialRevealed && isDec17Card && onShareSpecialCard && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleShareTap();
+              }}
+              title="Share Avengers: Doomsday (starts at Dec 16)"
+              className="absolute top-3.5 left-3.5 z-40 p-2 rounded-full bg-black/55 hover:bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 shadow-[0_0_16px_rgba(16,185,129,0.45)] backdrop-blur-sm transition-transform active:scale-90 cursor-pointer pointer-events-auto"
+            >
+              <Share2 size={16} />
+            </button>
+          )}
+
           {/* Special Cards Hidden Share Trigger inside card */}
-          {isSpecialRevealed && onShareSpecialCard && (
+          {isSpecialRevealed && !isDec17Card && onShareSpecialCard && (
             <>
               {/* Invisible Top-Right Hitbox: Tap to share anytime */}
               <div
