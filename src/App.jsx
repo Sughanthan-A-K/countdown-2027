@@ -567,9 +567,11 @@ function App() {
   const dec16TapAudiosRef = useRef([]);
   const dec16AudioCtxRef = useRef(null);
   const laserBeamBufferRef = useRef(null);
+  const blastBufferRef = useRef(null);
+  const blastFallbackRef = useRef(null);
   const laserBeamTimersRef = useRef([]);
 
-  // Preload Tap 1..3 + decode Laser single beam sound into Web Audio buffer when on Dec 16
+  // Preload Tap 1..3 + decode Laser single beam sound & Blast.mp3 into Web Audio buffers when on Dec 16
   useEffect(() => {
     if (!isDec16Card) return;
     if (dec16TapAudiosRef.current.length === 0) {
@@ -583,12 +585,17 @@ function App() {
         return a;
       });
     }
-    if (!laserBeamBufferRef.current) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) {
-        if (!dec16AudioCtxRef.current) {
-          dec16AudioCtxRef.current = new AudioCtx();
-        }
+    if (!blastFallbackRef.current) {
+      const b = new Audio(encodeURI('/Doomsday/Blast.mp3'));
+      b.preload = 'auto';
+      blastFallbackRef.current = b;
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx) {
+      if (!dec16AudioCtxRef.current) {
+        dec16AudioCtxRef.current = new AudioCtx();
+      }
+      if (!laserBeamBufferRef.current) {
         fetch(encodeURI('/Doomsday/Laser single beam sound.mp3'))
           .then((res) => res.arrayBuffer())
           .then((buf) => dec16AudioCtxRef.current.decodeAudioData(buf))
@@ -597,8 +604,36 @@ function App() {
           })
           .catch(() => {});
       }
+      if (!blastBufferRef.current) {
+        fetch(encodeURI('/Doomsday/Blast.mp3'))
+          .then((res) => res.arrayBuffer())
+          .then((buf) => dec16AudioCtxRef.current.decodeAudioData(buf))
+          .then((decoded) => {
+            blastBufferRef.current = decoded;
+          })
+          .catch(() => {});
+      }
     }
   }, [isDec16Card]);
+
+  const playBlastSound = () => {
+    try {
+      const ctx = dec16AudioCtxRef.current;
+      const buffer = blastBufferRef.current;
+      if (ctx && buffer) {
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(ctx.destination);
+        source.start(0);
+        return;
+      }
+      const fallback = blastFallbackRef.current || new Audio(encodeURI('/Doomsday/Blast.mp3'));
+      fallback.currentTime = 0;
+      fallback.volume = 1;
+      fallback.play().catch(() => {});
+    } catch (_) {}
+  };
 
   const playDec16TapAudio = (tapNumber) => {
     try {
@@ -679,6 +714,7 @@ function App() {
   useEffect(() => {
     if (isDec16Card && lokiCrackStage === 5 && !doomsdayShatterTriggeredRef.current) {
       doomsdayShatterTriggeredRef.current = true;
+      playBlastSound();
       setDoomsdayRunId(id => id + 1);
     } else if (isDec16Card && lokiCrackStage === 0) {
       doomsdayShatterTriggeredRef.current = false;
