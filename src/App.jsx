@@ -477,7 +477,9 @@ function App() {
   // Loki Multiverse easter egg is only active when Dec 17+ has arrived (or in devMode for testing)
   const todayReal = normalizeDate(new Date());
   const dec17Release = new Date(2026, 11, 17);
+  const dec18Release = new Date(2026, 11, 18);
   const isDec17OrLater = todayReal.getTime() >= dec17Release.getTime();
+  const isDec18OrLater = todayReal.getTime() >= dec18Release.getTime();
   const isDec16Card = (isDevMode || isDec17OrLater) && calendarDate.getFullYear() === 2026 && calendarDate.getMonth() === 11 && calendarDate.getDate() === 16;
   const forceDec16Dark = isDec16Card || doomsdayMediaPhase === 'video';
   const effectiveDarkMode = isSharedCardView 
@@ -1398,16 +1400,18 @@ function App() {
     tutorialState === 0 || 
     tutorialState === 3 || 
     tutorialState === 4 || 
+    doomsdaySeqPhase !== 'idle' ||
     (tutorialState === 2 && tutorialTears >= 10) || 
     (tutorialState === -1 && !isDevMode && missedDays <= 0);
 
     const isTutorialActive = tutorialState !== -1 || !isSpecialEventsUnlocked;
     const isDec16Active = isDec16Card;
     const isDec17Active = calendarDate.getFullYear() === 2026 && calendarDate.getMonth() === 11 && calendarDate.getDate() === 17;
+    const canSwipePastDec17 = isDevMode || isDec18OrLater;
     const isSharedDiwaliInTutorial = (tutorialState === 3 || tutorialState === 4) && pendingSharedDate && pendingSharedDate.getMonth() === 10 && pendingSharedDate.getDate() === 8;
     const pages = [0, 1, 2].map((i) => {
     const pageDate = addDays(calendarDate, i);
-    const isHiddenBehindDec16 = (isDec16Active || isDec17Active || dec17EntranceActive) && i > 0;
+    const isHiddenBehindDec16 = (isDec16Active || dec17EntranceActive || (isDec17Active && (!canSwipePastDec17 || doomsdaySeqPhase !== 'idle'))) && i > 0;
     const isDiwaliDate = pageDate.getMonth() === 10 && pageDate.getDate() === 8;
     return {
       id: `${pageDate.getTime()}-${resetCount}`, 

@@ -850,20 +850,20 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
               transition={{ duration: 2.75, times: [0, 0.1, 0.35, 0.65, 0.88, 1] }}
               className="fixed inset-0 z-[220] pointer-events-none overflow-hidden"
             >
-              {/* Warm orange-gold wash across card while sharp flame jet blasts in */}
+              {/* Warm orange-gold wash across card while sharp flame jet blasts in from top-right */}
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(254,240,138,0.75)_0%,_rgba(249,115,22,0.58)_45%,_rgba(220,38,38,0.32)_85%,_transparent_100%)] mix-blend-screen" />
-              {/* Sharp directed Human Torch Flame Stream shooting from outside bottom-left across card (laser-sharp jet!) */}
+              {/* Sharp directed Human Torch Flame Stream shooting from OUTSIDE TOP-RIGHT (+115vw, +32deg) — opposite angle to Cyclops! */}
               <motion.div
-                initial={{ x: '-115vw', opacity: 0 }}
-                animate={{ x: ['-115vw', '0vw', '0vw'], opacity: [0, 1, 0.95, 1, 0.85, 0] }}
+                initial={{ x: '115vw', opacity: 0 }}
+                animate={{ x: ['115vw', '0vw', '0vw'], opacity: [0, 1, 0.95, 1, 0.85, 0] }}
                 transition={{ duration: 2.65, times: [0, 0.08, 0.35, 0.65, 0.88, 1], ease: 'easeOut' }}
-                className="absolute top-[52%] -left-[25vw] -right-[25vw] h-8 -translate-y-1/2 -rotate-[25deg] bg-gradient-to-r from-orange-600 via-yellow-100 to-orange-500 shadow-[0_0_45px_#f97316,_0_0_95px_#ea580c]"
+                className="absolute top-[48%] -left-[25vw] -right-[25vw] h-8 -translate-y-1/2 rotate-[32deg] bg-gradient-to-l from-orange-600 via-yellow-100 to-orange-500 shadow-[0_0_45px_#f97316,_0_0_95px_#ea580c]"
               />
               <motion.div
-                initial={{ x: '-115vw', opacity: 0 }}
-                animate={{ x: ['-115vw', '0vw', '0vw'], opacity: [0, 0.9, 0.7, 0.9, 0] }}
+                initial={{ x: '115vw', opacity: 0 }}
+                animate={{ x: ['115vw', '0vw', '0vw'], opacity: [0, 0.9, 0.7, 0.9, 0] }}
                 transition={{ duration: 2.65, delay: 0.04, ease: 'easeOut' }}
-                className="absolute top-[48%] -left-[25vw] -right-[25vw] h-3 -translate-y-1/2 -rotate-[25deg] bg-gradient-to-r from-red-500 via-amber-200 to-red-500 shadow-[0_0_30px_#fb923c]"
+                className="absolute top-[54%] -left-[25vw] -right-[25vw] h-3 -translate-y-1/2 rotate-[32deg] bg-gradient-to-l from-red-500 via-amber-200 to-red-500 shadow-[0_0_30px_#fb923c]"
               />
             </motion.div>
           )}
