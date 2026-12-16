@@ -529,11 +529,18 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
           </AnimatePresence>
         )}
 
-        {/* Dec 17 Avengers: Doomsday ambient emerald glow behind card (extra bright during fade-in) */}
+        {/* Dec 17 Avengers: Doomsday ambient arcane emerald aura + mystic ring behind card */}
         {isTop && isDec17Card && (
-          <div className={`absolute -inset-6 rounded-full blur-3xl pointer-events-none z-10 transition-all duration-1000 ${
-            isDec17Entrance ? 'bg-emerald-400/45 scale-110' : 'bg-emerald-500/20'
-          }`} />
+          <>
+            <div className={`absolute -inset-8 rounded-full blur-3xl pointer-events-none z-10 transition-all duration-1000 ${
+              isDec17Entrance ? 'bg-emerald-400/45 scale-110' : 'bg-emerald-500/25'
+            }`} />
+            <motion.div
+              animate={{ rotate: 360 }}
+              transition={{ duration: 28, repeat: Infinity, ease: 'linear' }}
+              className="absolute w-[115%] aspect-square rounded-full border border-emerald-400/20 pointer-events-none z-[8]"
+            />
+          </>
         )}
 
         {/* Loki / Wanda Mind Stone Explosive Glass Shatter Effect (Stage 5) */}
@@ -570,14 +577,22 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             display: isTop && isDec16Blocked && lokiCrackStage >= 5 ? 'none' : 'flex'
           }}
         >
-          {/* Dec 17 Avengers: Doomsday background image (AD1..AD5 -> DOOMSDAY.jpg, exact 2:3 fit with zero crop) */}
+          {/* Dec 17 Avengers: Doomsday background images (all 6 pre-mounted & GPU-decoded for zero-stuck instant switching) */}
           {isDec17Card && (
             <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none z-[5] bg-black">
-              <img
-                src={activeAdSrc}
-                alt="Avengers: Doomsday"
-                className={`w-full h-full object-cover opacity-100 ${glitchImgClass}`}
-              />
+              {[...adImages, '/Doomsday/DOOMSDAY.jpg'].map((src) => {
+                const isActive = src === activeAdSrc;
+                return (
+                  <img
+                    key={src}
+                    src={src}
+                    alt="Avengers: Doomsday"
+                    loading="eager"
+                    decoding="sync"
+                    className={`absolute inset-0 w-full h-full object-cover ${isActive ? 'opacity-100' : 'opacity-0'} ${isActive ? glitchImgClass : ''}`}
+                  />
+                );
+              })}
               <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/55" />
               {glitchVariant > 0 && (
                 <>
@@ -623,11 +638,6 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                 transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
                 className="absolute inset-y-0 w-2/3 bg-gradient-to-r from-transparent via-emerald-400/20 to-transparent skew-x-[-20deg]"
               />
-              <div className="absolute top-3 left-0 right-0 flex justify-center">
-                <span className="text-[9px] sm:text-[10px] font-black tracking-[0.28em] uppercase text-emerald-400/90 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]">
-                  Avengers: Doomsday
-                </span>
-              </div>
             </div>
           )}
           {/* Dec 16 Loki Multiverse Crack (Progressive Tap Stages 1 to 4 or Preview Mode) */}

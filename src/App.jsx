@@ -626,7 +626,7 @@ function App() {
 
       if (enteredAdCycle && !revealedFinalDoomsday) {
         const dur = audio.duration && isFinite(audio.duration) ? audio.duration : 120;
-        const revealAt = Math.max(adStartTime + 5, dur - 3.0);
+        const revealAt = Math.max(adStartTime + 5, dur - 2.0);
         if (audio.currentTime >= revealAt) {
           revealedFinalDoomsday = true;
           setDoomsdaySeqPhase('doomsdayRevealData');

@@ -67,8 +67,8 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
 
     let nextImageIdx = 0;
     const flyingCards = [];
-    // Spread 14 cards across ~33s so all 14 enter & are clearly visible before 45s explosion
-    const SPAWN_INTERVAL = 2.35;
+    // Spread 14 cards so 1.jpg is still big & clearly visible inside screen right before 45s explosion
+    const SPAWN_INTERVAL = 2.55;
     let nextCardSpawnAt = 0.15;
 
     const spawnNextCard = () => {
@@ -78,11 +78,11 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       const angle = (nextImageIdx * 2.25 + (Math.random() - 0.5) * 0.4) % (Math.PI * 2);
       flyingCards.push({
         imgIndex,
-        z: 1.48, // Start OUTSIDE screen edges so cards pull in smoothly from off-screen
+        z: 1.48,
         angle,
-        rot: (Math.random() - 0.5) * 0.28,
-        rotSpeed: (Math.random() - 0.5) * 0.007,
-        speed: 0.0044, // Smoothly glides from off-screen across full view into center vortex
+        rot: (Math.random() - 0.5) * 0.25,
+        rotSpeed: (Math.random() - 0.5) * 0.006,
+        speed: 0.00215, // Smooth pull inward so 1.jpg remains visible right up to 45s
         glitchPhase: Math.random() * 10,
       });
     };
@@ -186,18 +186,18 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       const isCardGlitching = globalGlitch || cardGlitchWave > 0.78;
 
       const img = loadedImagesRef.current[card.imgIndex];
-      const baseScale = Math.min(1.35, 0.22 + p * 0.85);
-      let cardW = 260 * baseScale;
+      const baseScale = Math.min(1.65, 0.26 + p * 1.15);
+      let cardW = 300 * baseScale;
       let cardH = cardW * 1.5;
 
       // Match exact natural image aspect ratio so NOTHING is cropped or zoomed, larger for clear visibility
       if (img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
         const aspect = img.naturalWidth / img.naturalHeight;
         if (aspect >= 1) {
-          cardW = 320 * baseScale;
+          cardW = 380 * baseScale;
           cardH = cardW / aspect;
         } else {
-          cardH = 340 * baseScale;
+          cardH = 400 * baseScale;
           cardW = cardH * aspect;
         }
       }
@@ -374,21 +374,32 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       }
 
       if (isExploding) {
-        const p = Math.min(1, explodeT / 1.3);
-        const cardW = Math.min(w * 0.85, 340) * (0.25 + 0.75 * (1 - Math.pow(1 - p, 3)));
-        const cardH = cardW * 1.33;
+        const p = Math.min(1, explodeT / 1.2);
+        const targetW = Math.min(w * 0.78, 310);
+        const cardW = targetW * (0.3 + 0.7 * (1 - Math.pow(1 - p, 3)));
+        const cardH = cardW * 1.5;
         const jx = (Math.random() - 0.5) * 10;
         const jy = (Math.random() - 0.5) * 8;
         ctx.save();
         ctx.translate(cx + jx, cy + jy);
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 24);
+        ctx.clip();
         ctx.fillStyle = '#050505';
+        ctx.fillRect(-cardW / 2, -cardH / 2, cardW, cardH);
+        // Immediately show AD1 inside the emerging center card so there is no empty black gap!
+        const ad1Img = postImagesRef.current[0];
+        if (ad1Img && ad1Img.complete && ad1Img.naturalWidth > 0) {
+          ctx.drawImage(ad1Img, -cardW / 2, -cardH / 2, cardW, cardH);
+        }
+        ctx.restore();
         ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
         ctx.lineWidth = 2.5;
         ctx.shadowColor = '#10b981';
         ctx.shadowBlur = 28;
         ctx.beginPath();
         ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 24);
-        ctx.fill();
         ctx.stroke();
         ctx.restore();
 
