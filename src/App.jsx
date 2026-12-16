@@ -8,6 +8,7 @@ import BirthdaySecretSurprise from './components/BirthdaySecretSurprise';
 import KeyModal from './components/KeyModal';
 import LokiTimelinePortal from './components/LokiTimelinePortal';
 import LokiLightMasterToolbox from './components/LokiLightMasterToolbox';
+import DoomsdayTunnelVFX from './components/DoomsdayTunnelVFX';
 import confetti from 'canvas-confetti';
 import { getDaysRemaining, formatDate, addDays, normalizeDate, getDiffDays, getOnboardingTier, isSpecialCardDate, isKeyEligible } from './utils/date';
 import { Moon, Sun, Info, X, Copy, Check, Calendar, RotateCcw } from 'lucide-react';
@@ -307,7 +308,8 @@ function App() {
   const [lokiCrackStage, setLokiCrackStage] = useState(0); // 0 = normal, 1 = first crack, 2 = deep branching, 3 = full cosmos breach
   const [doomsdayMediaPhase, setDoomsdayMediaPhase] = useState('idle'); // 'idle' | 'video' | 'audioOnly'
   const [dec17EntranceActive, setDec17EntranceActive] = useState(false);
-  const [postShatterGlitchStage, setPostShatterGlitchStage] = useState(0); // 0 = off, 1..4 = distinct intermittent UI glitches over ~3.8s
+  const [postShatterGlitchStage, setPostShatterGlitchStage] = useState(0);
+  const [doomsdaySeqPhase, setDoomsdaySeqPhase] = useState('idle'); // 'idle' | 'tunnel' | 'cardShiver' | 'adCycle' | 'flashFinale'
   const [doomsdayNeedsUnmute, setDoomsdayNeedsUnmute] = useState(false);
   const doomsdayVideoRef = useRef(null);
   const doomsdayPrimedRef = useRef(false);
@@ -542,7 +544,7 @@ function App() {
   const playDoomVoice = () => {
     try {
       if (!doomVoiceAudioRef.current) {
-        doomVoiceAudioRef.current = new Audio(encodeURI('/Doomsday/Dr Doom Voice.mp3'));
+        doomVoiceAudioRef.current = new Audio(encodeURI('/Doomsday/Dooms Voice.mp3'));
         doomVoiceAudioRef.current.preload = 'auto';
         doomVoiceAudioRef.current.loop = false;
       }
@@ -572,33 +574,53 @@ function App() {
     }, 50);
   };
 
-  // After Dec 16 shatters (stage 5), play Dr. Doom voice during ~5s intermittent UI glitches, then reveal Dec 17 card smoothly
+  // Dec 16 shatter -> 50s Doomsday Tunnel VFX + Dooms Voice -> Card Shiver -> AD1/AD2/AD3 Glitch Cycle -> Green Flash Finale on AD1
   useEffect(() => {
-    if (isDec16Card && lokiCrackStage === 5) {
-      const timers = [
-        setTimeout(() => {
-          playDoomVoice();
-          setPostShatterGlitchStage(1);
-        }, 700),
-        setTimeout(() => setPostShatterGlitchStage(0), 1100),
-        setTimeout(() => setPostShatterGlitchStage(2), 1650),
-        setTimeout(() => setPostShatterGlitchStage(0), 2050),
-        setTimeout(() => setPostShatterGlitchStage(3), 2650),
-        setTimeout(() => setPostShatterGlitchStage(0), 3050),
-        setTimeout(() => setPostShatterGlitchStage(4), 3650),
-        setTimeout(() => setPostShatterGlitchStage(0), 4050),
-        setTimeout(() => setPostShatterGlitchStage(3), 4650),
-        setTimeout(() => setPostShatterGlitchStage(0), 5050),
-        setTimeout(() => setPostShatterGlitchStage(2), 5350),
-        setTimeout(() => {
-          setPostShatterGlitchStage(0);
-          setDec17EntranceActive(true);
-          setCalendarDate(prev => addDays(prev, 1));
-          setLokiCrackStage(0);
-        }, 5700),
-      ];
-      return () => timers.forEach(clearTimeout);
-    }
+    if (!(isDec16Card && lokiCrackStage === 5)) return;
+    let movedToCard = false;
+    let shiverTimer = null;
+    let finaleTimer = null;
+
+    const enterCardShiver = () => {
+      if (movedToCard) return;
+      movedToCard = true;
+      setDoomsdaySeqPhase('cardShiver');
+      setDec17EntranceActive(true);
+      setCalendarDate(prev => addDays(prev, 1));
+      setLokiCrackStage(0);
+      shiverTimer = setTimeout(() => {
+        setDoomsdaySeqPhase(prev => (prev === 'cardShiver' ? 'adCycle' : prev));
+      }, 2600);
+    };
+
+    const startTimer = setTimeout(() => {
+      setDoomsdaySeqPhase('tunnel');
+      playDoomVoice();
+      const audio = doomVoiceAudioRef.current;
+      if (audio) {
+        audio.ontimeupdate = () => {
+          if (!movedToCard && audio.currentTime >= 50) {
+            enterCardShiver();
+          }
+        };
+        audio.onended = () => {
+          setDoomsdaySeqPhase('flashFinale');
+          finaleTimer = setTimeout(() => {
+            setDoomsdaySeqPhase('idle');
+          }, 900);
+        };
+      }
+    }, 850);
+
+    // Fallback in case audio metadata/timeupdate stalls on restricted browsers
+    const fallback50s = setTimeout(enterCardShiver, 51000);
+
+    return () => {
+      clearTimeout(startTimer);
+      clearTimeout(fallback50s);
+      if (shiverTimer) clearTimeout(shiverTimer);
+      if (finaleTimer) clearTimeout(finaleTimer);
+    };
   }, [isDec16Card, lokiCrackStage]);
 
   // Fade out Dr. Doom voice cleanly if user swipes past Dec 17
@@ -1357,6 +1379,7 @@ function App() {
   const resetDoomsdayMedia = () => {
     doomsdayPhaseRef.current = 'idle';
     setDoomsdayMediaPhase('idle');
+    setDoomsdaySeqPhase('idle');
     setDec17EntranceActive(false);
     setPostShatterGlitchStage(0);
     setDoomsdayNeedsUnmute(false);
@@ -1987,11 +2010,12 @@ function App() {
                       isDec16UnderlyingHidden={page.isDec16UnderlyingHidden}
                       isDec17Card={page.isDec17Card}
                       isDec17Entrance={page.index === 0 && dec17EntranceActive}
+                      doomsdaySeqPhase={page.index === 0 ? doomsdaySeqPhase : 'idle'}
                       onLokiCardTap={() => {
                         if (navigator.vibrate) navigator.vibrate(30);
-                        // Prime Dr. Doom voice audio inside user gesture so it plays automatically without browser UI
+                        // Prime Doom Voice audio inside user gesture so it plays automatically without browser UI
                         if (!doomVoiceAudioRef.current) {
-                          doomVoiceAudioRef.current = new Audio(encodeURI('/Doomsday/Dr Doom Voice.mp3'));
+                          doomVoiceAudioRef.current = new Audio(encodeURI('/Doomsday/Dooms Voice.mp3'));
                           doomVoiceAudioRef.current.preload = 'auto';
                           doomVoiceAudioRef.current.loop = false;
                         }
@@ -2167,6 +2191,19 @@ function App() {
           onClose={() => setShowLightToolbox(false)}
         />
       )}
+      {/* 50s Doomsday Emerald Cloud Tunnel VFX */}
+      <DoomsdayTunnelVFX active={doomsdaySeqPhase === 'tunnel'} />
+
+      {/* Final Green Explosion Flash when Dooms Voice finishes */}
+      {doomsdaySeqPhase === 'flashFinale' && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 1, 0.85, 0] }}
+          transition={{ duration: 0.9, times: [0, 0.12, 0.35, 1], ease: 'easeOut' }}
+          className="fixed inset-0 z-[300] pointer-events-none bg-[radial-gradient(circle_at_center,_#ffffff_0%,_#6ee7b7_35%,_#10b981_70%,_#000000_100%)]"
+        />
+      )}
+
       {/* 4 intermittent distinct UI glitches over ~3.8s after Dec 16 shatters, before Dec 17 appears */}
       {postShatterGlitchStage > 0 && (
         <div className="fixed inset-0 z-[250] pointer-events-none overflow-hidden">

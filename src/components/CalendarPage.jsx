@@ -14,7 +14,7 @@ import LokiTimelinePortal from './LokiTimelinePortal';
 import LokiMindStoneShatter from './LokiMindStoneShatter';
 import { incrementGlobalWish, isWishAllowed } from '../utils/wishesService';
 
-export default function CalendarPage({ dateText, daysRemaining, index, onTear, onEyeClick, isTop, isDarkMode, isTearLocked, isGandhiJayanti, isBirthday, onBirthdaySecret, isDiwali, forceDiwaliMode, diwaliPhase, diwaliRevealed, onCalendarReveal, diwaliPhoto, hasGandhiKey, hasCornerStar, onStarClick, shouldAnimateStarFlight, onDevTap, onDevHoldStart, onDevHoldEnd, onShareSpecialCard, globalLang, isSharedCardView, forceShowShareHint, isAyudhaPooja, isVijayadashami, onCtaReady, isDec16Blocked, lokiCrackStage = 0, onLokiCardTap, isDec16UnderlyingHidden, isDec17Card = false, isDec17Entrance = false, activeBeams = null, beamTransforms = null, circleRadius = 98, previewAllBeams = false }) {
+export default function CalendarPage({ dateText, daysRemaining, index, onTear, onEyeClick, isTop, isDarkMode, isTearLocked, isGandhiJayanti, isBirthday, onBirthdaySecret, isDiwali, forceDiwaliMode, diwaliPhase, diwaliRevealed, onCalendarReveal, diwaliPhoto, hasGandhiKey, hasCornerStar, onStarClick, shouldAnimateStarFlight, onDevTap, onDevHoldStart, onDevHoldEnd, onShareSpecialCard, globalLang, isSharedCardView, forceShowShareHint, isAyudhaPooja, isVijayadashami, onCtaReady, isDec16Blocked, lokiCrackStage = 0, onLokiCardTap, isDec16UnderlyingHidden, isDec17Card = false, isDec17Entrance = false, doomsdaySeqPhase = 'idle', activeBeams = null, beamTransforms = null, circleRadius = 98, previewAllBeams = false }) {
   const [exitX, setExitX] = useState(0);
   const [exitY, setExitY] = useState(0);
   const [exitRotate, setExitRotate] = useState(0);
@@ -24,6 +24,10 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   const [glitchVariant, setGlitchVariant] = useState(0);
   const [glitchPulse, setGlitchPulse] = useState(0);
   const [dec17ZoomStarted, setDec17ZoomStarted] = useState(false);
+  const [adImageIndex, setAdImageIndex] = useState(0); // 0 -> AD1, 1 -> AD2, 2 -> AD3
+  const [cardShiverOffset, setCardShiverOffset] = useState({ x: 0, y: 0, r: 0 });
+  const adImages = ['/Doomsday/AD1.jpg', '/Doomsday/AD2.jpg', '/Doomsday/AD3.jpg'];
+  const activeAdSrc = doomsdaySeqPhase === 'adCycle' ? adImages[adImageIndex % adImages.length] : '/Doomsday/AD1.jpg';
 
   // Trigger slow zoom-in + fade-in reliably even when CalendarPage was already mounted underneath Dec 16
   useEffect(() => {
@@ -44,10 +48,68 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     }
   }, [isTop, isDec17Entrance]);
 
+  // Card shiver / shock when bare Dec 17 card reveals (cardShiver phase)
   useEffect(() => {
-    if (!isTop || !isDec17Card) {
-      setGlitchVariant(0);
-      setGlitchPulse(0);
+    if (!isTop || !isDec17Card || doomsdaySeqPhase !== 'cardShiver') {
+      setCardShiverOffset({ x: 0, y: 0, r: 0 });
+      return;
+    }
+    const id = setInterval(() => {
+      setCardShiverOffset({
+        x: (Math.random() - 0.5) * 14,
+        y: (Math.random() - 0.5) * 10,
+        r: (Math.random() - 0.5) * 3.5,
+      });
+    }, 55);
+    return () => clearInterval(id);
+  }, [isTop, isDec17Card, doomsdaySeqPhase]);
+
+  // Natural AD1 -> AD2 -> AD3 shake + glitch cycle while audio continues after 50s
+  useEffect(() => {
+    if (!isTop || !isDec17Card || doomsdaySeqPhase !== 'adCycle') {
+      setAdImageIndex(0);
+      return;
+    }
+    let active = true;
+    let stepTimer = null;
+    let shakeTimer = null;
+
+    const cycleNext = () => {
+      if (!active) return;
+      const v = Math.floor(Math.random() * 13) + 1;
+      setGlitchVariant(v);
+      setGlitchPulse(p => p + 1);
+      setCardShiverOffset({
+        x: (Math.random() - 0.5) * 16,
+        y: (Math.random() - 0.5) * 10,
+        r: (Math.random() - 0.5) * 3,
+      });
+      setAdImageIndex(i => (i + 1) % 3);
+
+      shakeTimer = setTimeout(() => {
+        if (!active) return;
+        setGlitchVariant(0);
+        setCardShiverOffset({ x: 0, y: 0, r: 0 });
+      }, 240);
+
+      stepTimer = setTimeout(cycleNext, 1700 + Math.random() * 1100);
+    };
+
+    stepTimer = setTimeout(cycleNext, 1400);
+    return () => {
+      active = false;
+      clearTimeout(stepTimer);
+      clearTimeout(shakeTimer);
+      setCardShiverOffset({ x: 0, y: 0, r: 0 });
+    };
+  }, [isTop, isDec17Card, doomsdaySeqPhase]);
+
+  useEffect(() => {
+    if (!isTop || !isDec17Card || doomsdaySeqPhase === 'cardShiver' || doomsdaySeqPhase === 'adCycle' || doomsdaySeqPhase === 'tunnel') {
+      if (doomsdaySeqPhase !== 'adCycle') {
+        setGlitchVariant(0);
+        setGlitchPulse(0);
+      }
       return;
     }
     let active = true;
@@ -406,13 +468,15 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
         initial={false}
         animate={
           isTop && isDec17Entrance
-            ? (dec17ZoomStarted ? { scale: 1, opacity: 1 } : { scale: 0.35, opacity: 0 })
-            : { scale: 1, opacity: 1 }
+            ? (dec17ZoomStarted
+                ? { scale: 1, opacity: 1, x: cardShiverOffset.x, y: cardShiverOffset.y, rotate: cardShiverOffset.r }
+                : { scale: 0.35, opacity: 0, x: 0, y: 0, rotate: 0 })
+            : { scale: 1, opacity: 1, x: cardShiverOffset.x, y: cardShiverOffset.y, rotate: cardShiverOffset.r }
         }
         transition={
           isTop && isDec17Entrance && dec17ZoomStarted
             ? { duration: 2.8, ease: [0.16, 1, 0.3, 1] }
-            : { duration: 0.01 }
+            : { duration: 0.06, ease: 'linear' }
         }
         className="relative pt-4 w-full flex justify-center"
       >
@@ -531,13 +595,13 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             display: isTop && isDec16Blocked && lokiCrackStage >= 5 ? 'none' : 'flex'
           }}
         >
-          {/* Dec 17 Avengers: Doomsday background image + sweeping sunlight/emerald beam */}
-          {isDec17Card && (
+          {/* Dec 17 Avengers: Doomsday background image + sweeping sunlight/emerald beam (hidden during bare cardShiver phase) */}
+          {isDec17Card && doomsdaySeqPhase !== 'cardShiver' && (
             <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none z-0">
               <img
-                src="/Doomsday/AD1.jpg"
+                src={activeAdSrc}
                 alt="Avengers: Doomsday"
-                className={`w-full h-full object-cover opacity-95 ${glitchImgClass}`}
+                className={`w-full h-full object-cover opacity-95 transition-opacity duration-200 ${glitchImgClass}`}
               />
               <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/50" />
               {glitchVariant > 0 && (
@@ -545,7 +609,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                   {/* Variant 2/12: Chromatic RGB/Cyan-Emerald ghost offset */}
                   {(glitchVariant === 2 || glitchVariant === 12) && (
                     <img
-                      src="/Doomsday/AD1.jpg"
+                      src={activeAdSrc}
                       alt=""
                       className="absolute inset-0 w-full h-full object-cover opacity-55 mix-blend-screen translate-x-3 -translate-y-1 hue-rotate-90"
                     />
