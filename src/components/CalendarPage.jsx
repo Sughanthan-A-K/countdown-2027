@@ -680,7 +680,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
               scale: 1
             }
           }
-          className={`${isDec17Card ? 'w-[78vw] max-w-[310px] aspect-[2/3] max-h-[470px]' : 'w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px]'} rounded-3xl flex flex-col relative overflow-visible border-2 z-20 ${
+          className={`w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px] rounded-3xl flex flex-col relative overflow-visible border-2 z-20 ${
             isDec17Card ? `bg-neutral-950 ${
               heroStrikeType === 'thor' ? 'border-amber-400 shadow-[0_0_65px_rgba(251,191,36,0.8)]' :
               heroStrikeType === 'cap' ? 'border-sky-400 shadow-[0_0_60px_rgba(56,189,248,0.65)]' :

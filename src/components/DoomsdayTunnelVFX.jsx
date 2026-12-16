@@ -379,9 +379,9 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
 
       if (isExploding) {
         const p = Math.min(1, explodeT / 1.2);
-        const targetW = Math.min(w * 0.78, 310);
+        const targetW = Math.min(w * 0.85, 340);
         const cardW = targetW * (0.3 + 0.7 * (1 - Math.pow(1 - p, 3)));
-        const cardH = cardW * 1.5;
+        const cardH = cardW * 1.33;
         const jx = (Math.random() - 0.5) * 10;
         const jy = (Math.random() - 0.5) * 8;
         ctx.save();
