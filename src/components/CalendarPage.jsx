@@ -27,8 +27,8 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   const [cardShiverOffset, setCardShiverOffset] = useState({ x: 0, y: 0, r: 0 });
   const adImages = ['/Doomsday/AD1.jpg', '/Doomsday/AD2.jpg', '/Doomsday/AD3.jpg', '/Doomsday/AD4.jpg', '/Doomsday/AD5.jpg'];
   const clampedAdIdx = Math.min(4, Math.max(0, doomsdayAdIndex));
-  const [peekGlitchStep, setPeekGlitchStep] = useState(0); // 0 = full top AD[n], 1..5 = layered slice/mirror peek
-  const [heroStrikeType, setHeroStrikeType] = useState('none'); // 'none' | 'thor' | 'cap' | 'cyclops' | 'mystic'
+  const [peekGlitchStep, setPeekGlitchStep] = useState(0); // 0 = full top AD[n], 1..12 = varied layered slice/mirror peek
+  const [heroStrikeType, setHeroStrikeType] = useState('none'); // 'none' | 'thor' | 'cap' | 'cyclops' | 'torch'
   const prevAdIndexRef = useRef(0);
 
   const activeAdSrc = doomsdaySeqPhase === 'adCycle'
@@ -91,7 +91,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     const pulsePeek = () => {
       if (!active) return;
       const isAd5Chaos = clampedAdIdx === 4;
-      const step = Math.floor(Math.random() * 5) + 1;
+      const step = Math.floor(Math.random() * 12) + 1;
       setPeekGlitchStep(step);
       setGlitchVariant(Math.floor(Math.random() * 13) + 1);
       setGlitchPulse(p => p + 1);
@@ -100,8 +100,8 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
         if (!active) return;
         setPeekGlitchStep(0);
         setGlitchVariant(0);
-        t2 = setTimeout(pulsePeek, isAd5Chaos ? (120 + Math.random() * 180) : (320 + Math.random() * 480));
-      }, isAd5Chaos ? (110 + Math.random() * 110) : (130 + Math.random() * 150));
+        t2 = setTimeout(pulsePeek, isAd5Chaos ? (120 + Math.random() * 180) : (260 + Math.random() * 420));
+      }, isAd5Chaos ? (110 + Math.random() * 110) : (140 + Math.random() * 160));
     };
 
     t2 = setTimeout(pulsePeek, 240);
@@ -113,7 +113,10 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   }, [isTop, isDec17Card, doomsdaySeqPhase, clampedAdIdx]);
 
   // Hero strike VFX on each AD transition:
-  // AD1->AD2: Thor yellow-orange lightning | AD2->AD3: Cap shield | AD3->AD4: Cyclops red laser | AD4->AD5: Mystic surge
+  // AD1->AD2: Thor flickering yellow-orange lightning (2.5s)
+  // AD2->AD3: Cap shield ricochet (0.95s)
+  // AD3->AD4: Cyclops twin-eye red laser beam + red card glow (3.2s)
+  // AD4->AD5: Human Torch (Johnny Storm) blazing fire engulfing card (2.8s)
   useEffect(() => {
     if (!isTop || !isDec17Card || doomsdaySeqPhase !== 'adCycle') {
       prevAdIndexRef.current = 0;
@@ -124,24 +127,31 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     prevAdIndexRef.current = clampedAdIdx;
     if (clampedAdIdx > prev) {
       const strikeMap = {
-        1: 'thor',
-        2: 'cap',
-        3: 'cyclops',
-        4: 'mystic',
+        1: { type: 'thor', dur: 2500 },
+        2: { type: 'cap', dur: 950 },
+        3: { type: 'cyclops', dur: 3200 },
+        4: { type: 'torch', dur: 2800 },
       };
-      const strike = strikeMap[clampedAdIdx] || 'mystic';
-      setHeroStrikeType(strike);
-      const t = setTimeout(() => setHeroStrikeType('none'), 900);
+      const cfg = strikeMap[clampedAdIdx] || { type: 'torch', dur: 2400 };
+      setHeroStrikeType(cfg.type);
+      const t = setTimeout(() => setHeroStrikeType('none'), cfg.dur);
       return () => clearTimeout(t);
     }
   }, [isTop, isDec17Card, doomsdaySeqPhase, clampedAdIdx]);
 
   const peekClipMap = {
-    1: 'polygon(0% 0%, 50% 0%, 50% 100%, 0% 100%)',          // Left half AD[n], right half peeks AD[n+1]
-    2: 'polygon(48% 0%, 100% 0%, 100% 100%, 48% 100%)',      // Right half AD[n], left half peeks AD[n+1]
-    3: 'polygon(0% 0%, 100% 0%, 100% 45%, 0% 45%)',          // Top half AD[n], bottom peeks AD[n+1]
-    4: 'polygon(0% 0%, 100% 0%, 100% 25%, 0% 25%, 0% 62%, 100% 62%, 100% 100%, 0% 100%)', // Horizontal torn strip reveals AD[n+1] across middle
-    5: 'polygon(0% 18%, 85% 18%, 85% 82%, 15% 82%)',         // Diagonal mirror tear peeking AD[n+1]
+    1: 'polygon(0% 0%, 50% 0%, 50% 100%, 0% 100%)',                                           // Vertical left half
+    2: 'polygon(48% 0%, 100% 0%, 100% 100%, 48% 100%)',                                       // Vertical right half
+    3: 'polygon(0% 0%, 100% 0%, 100% 45%, 0% 45%)',                                           // Horizontal top half
+    4: 'polygon(0% 0%, 100% 0%, 100% 25%, 0% 25%, 0% 62%, 100% 62%, 100% 100%, 0% 100%)',     // Horizontal middle tear
+    5: 'polygon(0% 18%, 85% 18%, 85% 82%, 15% 82%)',                                          // Diagonal mirror frame
+    6: 'polygon(0% 0%, 100% 0%, 100% 35%, 0% 70%)',                                           // Slanted razor slash
+    7: 'polygon(0% 30%, 100% 0%, 100% 100%, 0% 100%)',                                        // Reverse diagonal slice
+    8: 'polygon(0% 0%, 33% 0%, 33% 100%, 66% 100%, 66% 0%, 100% 0%, 100% 100%, 0% 100%)',     // Vertical center strip cutout
+    9: 'polygon(0% 0%, 50% 0%, 50% 50%, 100% 50%, 100% 100%, 50% 100%, 50% 50%, 0% 50%)',     // Checkerboard corner glitch
+    10: 'polygon(12% 10%, 88% 10%, 88% 90%, 12% 90%)',                                        // Outer rim cutout
+    11: 'polygon(0% 55%, 100% 55%, 100% 100%, 0% 100%)',                                      // Bottom half reveal
+    12: 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)',                                        // Diamond shatter mask
   };
   const topAdClip = peekGlitchStep ? peekClipMap[peekGlitchStep] : undefined;
 
@@ -603,22 +613,24 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
           </AnimatePresence>
         )}
 
-        {/* Dec 17 Avengers: Doomsday ambient aura (shifts to yellow-orange for Thor, blue-red for Cap, crimson red for Cyclops over green!) */}
+        {/* Dec 17 Avengers: Doomsday ambient aura (Thor flickering yellow, Cap blue-red, Cyclops crimson red, Human Torch fiery orange) */}
         {isTop && isDec17Card && (
           <>
             <div className={`absolute -inset-8 rounded-full blur-3xl pointer-events-none z-10 transition-all duration-300 ${
-              heroStrikeType === 'thor' ? 'bg-amber-500/60 scale-125' :
+              heroStrikeType === 'thor' ? 'bg-amber-400/65 scale-125 animate-pulse' :
               heroStrikeType === 'cap' ? 'bg-sky-500/50 scale-125' :
-              heroStrikeType === 'cyclops' ? 'bg-red-600/60 scale-125' :
+              heroStrikeType === 'cyclops' ? 'bg-red-600/75 scale-130' :
+              heroStrikeType === 'torch' ? 'bg-orange-500/70 scale-130 animate-pulse' :
               (isDec17Entrance ? 'bg-emerald-400/45 scale-110' : 'bg-emerald-500/25')
             }`} />
             <motion.div
               animate={{ rotate: 360 }}
               transition={{ duration: 28, repeat: Infinity, ease: 'linear' }}
               className={`absolute w-[115%] aspect-square rounded-full border pointer-events-none z-[8] transition-colors duration-300 ${
-                heroStrikeType === 'thor' ? 'border-amber-400/60' :
+                heroStrikeType === 'thor' ? 'border-amber-400/65' :
                 heroStrikeType === 'cap' ? 'border-red-400/50' :
-                heroStrikeType === 'cyclops' ? 'border-red-500/60' : 'border-emerald-400/20'
+                heroStrikeType === 'cyclops' ? 'border-red-500/75' :
+                heroStrikeType === 'torch' ? 'border-orange-400/70' : 'border-emerald-400/20'
               }`}
             />
           </>
@@ -647,9 +659,10 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
           }
           className={`${isDec17Card ? 'w-[78vw] max-w-[310px] aspect-[2/3] max-h-[470px]' : 'w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px]'} rounded-3xl flex flex-col relative overflow-visible border-2 z-20 ${
             isDec17Card ? `bg-neutral-950 ${
-              heroStrikeType === 'thor' ? 'border-amber-400 shadow-[0_0_60px_rgba(251,191,36,0.75)]' :
+              heroStrikeType === 'thor' ? 'border-amber-400 shadow-[0_0_65px_rgba(251,191,36,0.8)]' :
               heroStrikeType === 'cap' ? 'border-sky-400 shadow-[0_0_60px_rgba(56,189,248,0.65)]' :
-              heroStrikeType === 'cyclops' ? 'border-red-500 shadow-[0_0_65px_rgba(239,68,68,0.8)]' :
+              heroStrikeType === 'cyclops' ? 'border-red-500 shadow-[0_0_75px_rgba(239,68,68,0.9)]' :
+              heroStrikeType === 'torch' ? 'border-orange-500 shadow-[0_0_75px_rgba(249,115,22,0.9)]' :
               'border-emerald-400/80 shadow-[0_0_45px_rgba(16,185,129,0.45)]'
             } text-white ${glitchCardClass}` :
             isDec16Blocked && lokiCrackStage >= 3 ? 'bg-black/90 border-emerald-400 shadow-[0_0_50px_rgba(16,185,129,0.5)] transition-all duration-700' :
@@ -730,15 +743,19 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                 className="absolute inset-y-0 w-2/3 bg-gradient-to-r from-transparent via-emerald-400/20 to-transparent skew-x-[-20deg]"
               />
 
-              {/* Hero Strike Transition VFX overlays (Thor -> Cap Shield -> Cyclops Red Laser -> Mystic) */}
+              {/* Hero Strike Transition VFX overlays:
+                  1. Thor: Jagged bolt + 2.5s flickering yellow-orange electrical afterglow
+                  2. Cap: Vibranium shield ricochet
+                  3. Cyclops: 3.2s sustained twin-eye red optic laser beam turning card crimson
+                  4. Human Torch (Johnny Storm): 2.8s roaring orange/gold flames engulfing the card */}
               {heroStrikeType === 'thor' && (
                 <motion.div
                   initial={{ opacity: 0 }}
-                  animate={{ opacity: [0, 1, 0.85, 0] }}
-                  transition={{ duration: 0.85, times: [0, 0.15, 0.45, 1] }}
+                  animate={{ opacity: [0, 1, 0.35, 0.9, 0.25, 0.7, 0.15, 0] }}
+                  transition={{ duration: 2.5, times: [0, 0.08, 0.22, 0.38, 0.54, 0.72, 0.88, 1] }}
                   className="absolute inset-0 z-20 pointer-events-none"
                 >
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_60%_35%,_rgba(254,240,138,0.85)_0%,_rgba(249,115,22,0.55)_45%,_rgba(16,185,129,0.15)_85%)] mix-blend-screen" />
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_55%_40%,_rgba(254,240,138,0.8)_0%,_rgba(249,115,22,0.5)_48%,_rgba(16,185,129,0.12)_88%)] mix-blend-screen" />
                   <svg viewBox="0 0 200 300" className="absolute inset-0 w-full h-full">
                     <path
                       d="M125,-10 L92,75 L128,85 L68,185 L105,192 L45,310"
@@ -765,7 +782,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: [0, 1, 0.85, 0] }}
-                  transition={{ duration: 0.85 }}
+                  transition={{ duration: 0.9 }}
                   className="absolute inset-0 z-20 pointer-events-none flex items-center justify-center"
                 >
                   <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(255,255,255,0.65)_0%,_rgba(59,130,246,0.35)_45%,_rgba(239,68,68,0.28)_80%)] mix-blend-screen" />
@@ -773,7 +790,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                     viewBox="0 0 120 120"
                     initial={{ x: -240, y: -140, scale: 0.55, rotate: -360 }}
                     animate={{ x: [ -220, 0, 240 ], y: [ -120, 0, 140 ], scale: [0.6, 1.35, 0.7], rotate: [0, 360, 720] }}
-                    transition={{ duration: 0.78, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ duration: 0.82, ease: [0.16, 1, 0.3, 1] }}
                     className="w-36 h-36 drop-shadow-[0_0_24px_rgba(255,255,255,0.9)]"
                   >
                     <circle cx="60" cy="60" r="54" fill="#dc2626" />
@@ -788,33 +805,67 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
               {heroStrikeType === 'cyclops' && (
                 <motion.div
                   initial={{ opacity: 0 }}
-                  animate={{ opacity: [0, 1, 0.9, 0] }}
-                  transition={{ duration: 0.85, times: [0, 0.12, 0.5, 1] }}
+                  animate={{ opacity: [0, 1, 0.92, 1, 0.85, 0] }}
+                  transition={{ duration: 3.1, times: [0, 0.08, 0.35, 0.65, 0.88, 1] }}
                   className="absolute inset-0 z-20 pointer-events-none"
                 >
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(254,202,202,0.8)_0%,_rgba(239,68,68,0.55)_45%,_rgba(127,29,29,0.25)_85%)] mix-blend-screen" />
+                  {/* Full card crimson red wash while twin laser fires continuously */}
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(254,202,202,0.8)_0%,_rgba(239,68,68,0.68)_48%,_rgba(127,29,29,0.48)_90%)] mix-blend-screen" />
+                  <div className="absolute inset-0 bg-red-600/30 mix-blend-color" />
+                  {/* Twin-eye parallel optic beams blasting diagonally across the card */}
                   <motion.div
                     initial={{ scaleX: 0.1, opacity: 0 }}
-                    animate={{ scaleX: 1.5, opacity: [0, 1, 0.8, 0] }}
-                    transition={{ duration: 0.75, ease: 'easeOut' }}
-                    className="absolute top-1/2 -left-16 -right-16 h-7 -translate-y-1/2 -rotate-[28deg] bg-gradient-to-r from-red-500 via-white to-red-500 shadow-[0_0_35px_#ef4444,_0_0_70px_#dc2626]"
+                    animate={{ scaleX: 1.6, opacity: [0, 1, 0.9, 1, 0.85, 0], y: [-4, 3, -2, 2, 0] }}
+                    transition={{ duration: 3.0, ease: 'easeOut' }}
+                    className="absolute top-[43%] -left-20 -right-20 h-6 -rotate-[24deg] bg-gradient-to-r from-red-600 via-white to-red-500 shadow-[0_0_40px_#ef4444,_0_0_80px_#dc2626]"
                   />
                   <motion.div
                     initial={{ scaleX: 0.1, opacity: 0 }}
-                    animate={{ scaleX: 1.5, opacity: [0, 0.9, 0] }}
-                    transition={{ duration: 0.75, delay: 0.05, ease: 'easeOut' }}
-                    className="absolute top-[38%] -left-16 -right-16 h-3 -rotate-[28deg] bg-red-300 shadow-[0_0_25px_#ef4444]"
+                    animate={{ scaleX: 1.6, opacity: [0, 1, 0.9, 1, 0.85, 0], y: [4, -3, 2, -2, 0] }}
+                    transition={{ duration: 3.0, delay: 0.03, ease: 'easeOut' }}
+                    className="absolute top-[55%] -left-20 -right-20 h-6 -rotate-[24deg] bg-gradient-to-r from-red-600 via-white to-red-500 shadow-[0_0_40px_#ef4444,_0_0_80px_#dc2626]"
                   />
                 </motion.div>
               )}
 
-              {heroStrikeType === 'mystic' && (
+              {heroStrikeType === 'torch' && (
                 <motion.div
                   initial={{ opacity: 0 }}
-                  animate={{ opacity: [0, 1, 0] }}
-                  transition={{ duration: 0.8 }}
-                  className="absolute inset-0 z-20 pointer-events-none bg-[radial-gradient(circle_at_center,_rgba(167,243,208,0.85)_0%,_rgba(16,185,129,0.45)_50%,_transparent_90%)] mix-blend-screen"
-                />
+                  animate={{ opacity: [0, 1, 0.88, 1, 0.75, 0] }}
+                  transition={{ duration: 2.75, times: [0, 0.1, 0.35, 0.65, 0.88, 1] }}
+                  className="absolute inset-0 z-20 pointer-events-none overflow-hidden"
+                >
+                  {/* Fiery Johnny Storm flame glow wash */}
+                  <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,_rgba(254,240,138,0.85)_0%,_rgba(249,115,22,0.72)_45%,_rgba(220,38,38,0.45)_80%,_transparent_100%)] mix-blend-screen" />
+                  {/* Roaring rising flame tongues */}
+                  <motion.svg
+                    viewBox="0 0 200 300"
+                    animate={{ y: [18, -14, 10, -18, 0], scaleY: [0.95, 1.08, 0.98, 1.1, 1] }}
+                    transition={{ duration: 0.55, repeat: 4, repeatType: 'mirror', ease: 'easeInOut' }}
+                    className="absolute inset-0 w-full h-full mix-blend-screen"
+                  >
+                    <path
+                      d="M-10,310 C15,220 35,240 50,150 C62,210 80,190 100,95 C118,185 135,170 152,120 C168,200 185,210 210,310 Z"
+                      fill="rgba(249, 115, 22, 0.65)"
+                      style={{ filter: 'blur(4px) drop-shadow(0 0 18px #ea580c)' }}
+                    />
+                    <path
+                      d="M15,310 C40,245 55,255 72,180 C86,230 100,210 112,145 C128,215 145,205 160,165 C172,235 182,250 195,310 Z"
+                      fill="rgba(253, 224, 71, 0.6)"
+                      style={{ filter: 'blur(3px) drop-shadow(0 0 14px #facc15)' }}
+                    />
+                  </motion.svg>
+                  {/* Floating fire sparks */}
+                  {[...Array(10)].map((_, si) => (
+                    <motion.div
+                      key={si}
+                      initial={{ y: 260, x: 20 + si * 28, opacity: 0 }}
+                      animate={{ y: -40, opacity: [0, 1, 0], scale: [0.6, 1.3, 0.4] }}
+                      transition={{ duration: 1.1 + (si % 3) * 0.35, repeat: 2, delay: (si * 0.14) % 0.7 }}
+                      className="absolute bottom-0 w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_10px_#f97316]"
+                    />
+                  ))}
+                </motion.div>
               )}
             </div>
           )}
