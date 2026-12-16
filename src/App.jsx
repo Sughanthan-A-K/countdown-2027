@@ -569,11 +569,9 @@ function App() {
   const dec16TapAudiosRef = useRef([]);
   const dec16AudioCtxRef = useRef(null);
   const laserBeamBufferRef = useRef(null);
-  const blastBufferRef = useRef(null);
-  const blastFallbackRef = useRef(null);
   const laserBeamTimersRef = useRef([]);
 
-  // Preload Tap 1..3 + decode Laser single beam sound & Blast.mp3 into Web Audio buffers when on Dec 16
+  // Preload Tap 1..3 + decode Laser single beam sound into Web Audio buffer when on Dec 16
   useEffect(() => {
     if (!isDec16Card) return;
     if (dec16TapAudiosRef.current.length === 0) {
@@ -586,11 +584,6 @@ function App() {
         a.preload = 'auto';
         return a;
       });
-    }
-    if (!blastFallbackRef.current) {
-      const b = new Audio(encodeURI('/Doomsday/Blast.mp3'));
-      b.preload = 'auto';
-      blastFallbackRef.current = b;
     }
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (AudioCtx) {
@@ -606,50 +599,8 @@ function App() {
           })
           .catch(() => {});
       }
-      if (!blastBufferRef.current) {
-        fetch(encodeURI('/Doomsday/Blast.mp3'))
-          .then((res) => res.arrayBuffer())
-          .then((buf) => dec16AudioCtxRef.current.decodeAudioData(buf))
-          .then((decoded) => {
-            blastBufferRef.current = decoded;
-          })
-          .catch(() => {});
-      }
     }
   }, [isDec16Card]);
-
-  const playBlastSound = () => {
-    try {
-      const ctx = dec16AudioCtxRef.current;
-      const buffer = blastBufferRef.current;
-      if (ctx && buffer) {
-        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-        const source = ctx.createBufferSource();
-        const gain = ctx.createGain();
-        const now = ctx.currentTime;
-        // Fade out cleanly and stop Blast.mp3 at 2.5 seconds
-        gain.gain.setValueAtTime(1, now);
-        gain.gain.setValueAtTime(1, now + 2.0);
-        gain.gain.linearRampToValueAtTime(0.001, now + 2.5);
-        source.buffer = buffer;
-        source.connect(gain);
-        gain.connect(ctx.destination);
-        source.start(0);
-        source.stop(now + 2.52);
-        return;
-      }
-      const fallback = blastFallbackRef.current || new Audio(encodeURI('/Doomsday/Blast.mp3'));
-      fallback.currentTime = 0;
-      fallback.volume = 1;
-      fallback.play().catch(() => {});
-      setTimeout(() => {
-        try {
-          fallback.pause();
-          fallback.currentTime = 0;
-        } catch (_) {}
-      }, 2500);
-    } catch (_) {}
-  };
 
   const playDec16TapAudio = (tapNumber) => {
     try {
@@ -745,7 +696,6 @@ function App() {
       doomsdayShatterTriggeredRef.current = true;
       setIsDoomsdaySeqRunning(true);
       setIsDoomsdayPaused(false);
-      playBlastSound();
       setDoomsdayRunId(id => id + 1);
     } else if (isDec16Card && lokiCrackStage === 0) {
       doomsdayShatterTriggeredRef.current = false;
@@ -2448,13 +2398,6 @@ function App() {
         preload={isDec16Card || doomsdaySeqPhase !== 'idle'}
         paused={isDoomsdayPaused}
       />
-
-      {/* Minimal Paused indicator only when user taps to pause after Dec 16 shatters */}
-      {isDoomsdaySeqRunning && isDoomsdayPaused && (
-        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[290] pointer-events-none px-4 py-1.5 rounded-full bg-black/75 border border-emerald-400/50 text-emerald-300 text-xs font-semibold tracking-wider uppercase backdrop-blur-sm shadow-[0_0_20px_rgba(16,185,129,0.35)]">
-          Paused · Tap to resume
-        </div>
-      )}
 
       {/* Final Green Explosion Flash when Dooms Voice finishes */}
       {doomsdaySeqPhase === 'flashFinale' && (
