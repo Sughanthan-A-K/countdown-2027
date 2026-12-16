@@ -387,10 +387,10 @@ export default function LokiTimelineCrack({
                 <stop offset="100%" stopColor="#059669" stopOpacity="0" />
               </linearGradient>
 
-              {/* Crisp piercing beam glow */}
-              <filter id="outwardBeamGlow" x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation="3.5" result="blur1" />
-                <feGaussianBlur stdDeviation="9" result="blur2" />
+              {/* Crisp piercing beam glow (mobile-friendly blur bounds) */}
+              <filter id="outwardBeamGlow" x="-28%" y="-28%" width="156%" height="156%">
+                <feGaussianBlur stdDeviation="2.6" result="blur1" />
+                <feGaussianBlur stdDeviation="6.5" result="blur2" />
                 <feMerge>
                   <feMergeNode in="blur2" />
                   <feMergeNode in="blur1" />

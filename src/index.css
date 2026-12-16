@@ -21,3 +21,19 @@ body {
   100% { transform: translate(-50%, -50%) scale(2); opacity: 0; }
 }
 
+@keyframes doomsday-shake {
+  0%   { transform: translate3d(0px, 0px, 0) rotate(0deg); }
+  15%  { transform: translate3d(-5px, 3px, 0) rotate(-1.2deg); }
+  30%  { transform: translate3d(6px, -4px, 0) rotate(1.3deg); }
+  45%  { transform: translate3d(-6px, -2px, 0) rotate(-1deg); }
+  60%  { transform: translate3d(5px, 4px, 0) rotate(1.1deg); }
+  75%  { transform: translate3d(-4px, 2px, 0) rotate(-0.8deg); }
+  90%  { transform: translate3d(4px, -3px, 0) rotate(0.9deg); }
+  100% { transform: translate3d(0px, 0px, 0) rotate(0deg); }
+}
+
+.doomsday-shake-active {
+  animation: doomsday-shake 0.28s linear infinite;
+  will-change: transform;
+}
+

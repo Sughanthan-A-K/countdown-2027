@@ -24,7 +24,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   const [glitchVariant, setGlitchVariant] = useState(0);
   const [glitchPulse, setGlitchPulse] = useState(0);
   const [dec17ZoomStarted, setDec17ZoomStarted] = useState(false);
-  const [cardShiverOffset, setCardShiverOffset] = useState({ x: 0, y: 0, r: 0 });
+  const [isDoomShareSpinning, setIsDoomShareSpinning] = useState(false);
   const adImages = ['/Doomsday/AD1.jpg', '/Doomsday/AD2.jpg', '/Doomsday/AD3.jpg', '/Doomsday/AD4.jpg', '/Doomsday/AD5.jpg'];
   const clampedAdIdx = Math.min(4, Math.max(0, doomsdayAdIndex));
   const [peekGlitchClip, setPeekGlitchClip] = useState(null);
@@ -53,12 +53,16 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     return `polygon(${[...leftPts, ...rightPts].join(', ')})`;
   };
 
+  // Strict sequential AD1->AD2->AD3->AD4->AD5; while on AD5, randomly flash AD5/3/2/4/1 together smoothly
+  const ad5RandomMap = [4, 2, 1, 3, 0, 4, 1, 3];
   const activeAdSrc = doomsdaySeqPhase === 'adCycle'
-    ? adImages[clampedAdIdx]
+    ? (clampedAdIdx === 4 && peekGlitchClip
+        ? adImages[ad5RandomMap[glitchPulse % ad5RandomMap.length]]
+        : adImages[clampedAdIdx])
     : '/Doomsday/DOOMSDAY.jpg';
-  // On AD1..AD4, next image peeks behind; on AD5, NEVER peek DOOMSDAY.jpg — instead glitch randomly across AD1..AD4!
+  // On AD1..AD4, next sequential image sits behind; on AD5, random AD1..AD4 peeks behind (never DOOMSDAY.jpg)
   const nextAdSrc = doomsdaySeqPhase === 'adCycle'
-    ? (clampedAdIdx < 4 ? adImages[clampedAdIdx + 1] : adImages[glitchPulse % 4])
+    ? (clampedAdIdx < 4 ? adImages[clampedAdIdx + 1] : adImages[ad5RandomMap[(glitchPulse + 1) % ad5RandomMap.length]])
     : null;
 
   // Trigger slow zoom-in + fade-in reliably even when CalendarPage was already mounted underneath Dec 16
@@ -80,25 +84,9 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     }
   }, [isTop, isDec17Entrance]);
 
-  // Card shakes ONLY during adCycle; stops immediately when last 2s settles into normal DOOMSDAY card
+  // Card shakes via GPU CSS keyframes ONLY during adCycle (zero React re-renders per frame!)
   const isDoomsdayShaking = isTop && isDec17Card && doomsdaySeqPhase === 'adCycle';
   const hideDoomsdayCardText = isTop && isDec17Card && doomsdaySeqPhase === 'adCycle';
-
-  useEffect(() => {
-    if (!isDoomsdayShaking) {
-      setCardShiverOffset({ x: 0, y: 0, r: 0 });
-      setPeekGlitchClip(null);
-      return;
-    }
-    const id = setInterval(() => {
-      setCardShiverOffset({
-        x: (Math.random() - 0.5) * 14,
-        y: (Math.random() - 0.5) * 10,
-        r: (Math.random() - 0.5) * 3.2,
-      });
-    }, 55);
-    return () => clearInterval(id);
-  }, [isDoomsdayShaking]);
 
   // Continuous layered random-shape glitch during adCycle (extra rapid multi-AD1..4 chaos on AD5)
   useEffect(() => {
@@ -539,17 +527,15 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
         initial={false}
         animate={
           isTop && isDec17Entrance
-            ? (dec17ZoomStarted
-                ? { scale: 1, opacity: 1, x: cardShiverOffset.x, y: cardShiverOffset.y, rotate: cardShiverOffset.r }
-                : { scale: 0.35, opacity: 0, x: 0, y: 0, rotate: 0 })
-            : { scale: 1, opacity: 1, x: cardShiverOffset.x, y: cardShiverOffset.y, rotate: cardShiverOffset.r }
+            ? (dec17ZoomStarted ? { scale: 1, opacity: 1 } : { scale: 0.35, opacity: 0 })
+            : { scale: 1, opacity: 1 }
         }
         transition={
           isTop && isDec17Entrance && dec17ZoomStarted
             ? { duration: 2.8, ease: [0.16, 1, 0.3, 1] }
-            : { duration: 0.06, ease: 'linear' }
+            : { duration: 0.2 }
         }
-        className="relative pt-4 w-full flex justify-center"
+        className={`relative pt-4 w-full flex justify-center ${isDoomsdayShaking ? 'doomsday-shake-active' : ''}`}
       >
         {/* Top binder rings / anchor tabs */}
         {!(isTop && isDec16Blocked && lokiCrackStage >= 5) && (
@@ -890,48 +876,49 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             />
           )}
 
-          {/* Dec 17 Doomsday Share Button: Dr. Doom Mask icon at Top-Left so Doom's face on Top-Right stays unobstructed */}
+          {/* Dec 17 Doomsday Share Button: Custom Share Logo Doom.png at Top-Left with 3 magical green orbital spins before share */}
           {isSpecialRevealed && isDec17Card && onShareSpecialCard && (
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                handleShareTap();
+                if (isDoomShareSpinning) return;
+                setIsDoomShareSpinning(true);
+                setTimeout(() => {
+                  setIsDoomShareSpinning(false);
+                  handleShareTap();
+                }, 1350);
               }}
               title="Share Avengers: Doomsday (starts at Dec 16)"
-              className="absolute top-3.5 left-3.5 z-40 p-2 rounded-full bg-black/65 hover:bg-emerald-500/25 border border-emerald-400/55 text-emerald-300 shadow-[0_0_18px_rgba(16,185,129,0.5)] backdrop-blur-sm transition-transform active:scale-90 cursor-pointer pointer-events-auto"
+              className="absolute top-3 left-3 z-40 w-10 h-10 rounded-full flex items-center justify-center cursor-pointer pointer-events-auto transition-transform active:scale-90"
             >
-              <svg viewBox="0 0 32 32" className="w-5 h-5" fill="none" xmlns="http://www.w3.org/2000/svg">
-                {/* Outer Dr. Doom Hood */}
-                <path
-                  d="M16 2C8.8 2 4.5 7.5 4.5 14.8C4.5 20.5 6.8 25.6 10.5 29.2L16 30.5L21.5 29.2C25.2 25.6 27.5 20.5 27.5 14.8C27.5 7.5 23.2 2 16 2Z"
-                  fill="#064e3b"
-                  stroke="#34d399"
-                  strokeWidth="1.4"
-                />
-                {/* Metallic Faceplate */}
-                <path
-                  d="M16 6.2C11.2 6.2 8.2 9.8 8.2 15.2C8.2 20.6 11.4 25.8 16 27.2C20.6 25.8 23.8 20.6 23.8 15.2C23.8 9.8 20.8 6.2 16 6.2Z"
-                  fill="#9ca3af"
-                  stroke="#1f2937"
-                  strokeWidth="1.1"
-                />
-                {/* Sharp Brow Ridge */}
-                <path
-                  d="M9.6 12.6L16 14.4L22.4 12.6"
-                  stroke="#111827"
-                  strokeWidth="1.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                {/* Glowing Emerald Eyes */}
-                <path d="M10.4 14.2L14.5 15.2L11.2 16.4Z" fill="#34d399" />
-                <path d="M21.6 14.2L17.5 15.2L20.8 16.4Z" fill="#34d399" />
-                {/* Nose Guard & Mouth Grille Slits */}
-                <path d="M16 14.4V19.2" stroke="#374151" strokeWidth="1.2" strokeLinecap="round" />
-                <path d="M11.8 21.2H20.2M12.5 23.4H19.5" stroke="#111827" strokeWidth="1.1" strokeLinecap="round" />
-                <path d="M14 20.5V24.2M16 20.5V24.4M18 20.5V24.2" stroke="#111827" strokeWidth="1" strokeLinecap="round" />
-              </svg>
+              {isDoomShareSpinning && (
+                <>
+                  <motion.div
+                    initial={{ rotate: 0, scale: 0.85, opacity: 0 }}
+                    animate={{ rotate: 1080, scale: [0.9, 1.35, 1.05], opacity: [0, 1, 0.9, 0] }}
+                    transition={{ duration: 1.35, ease: 'easeInOut' }}
+                    className="absolute -inset-2 rounded-full border-2 border-dashed border-emerald-300 shadow-[0_0_16px_#34d399]"
+                  />
+                  <motion.div
+                    initial={{ rotate: 0, scale: 0.8, opacity: 0 }}
+                    animate={{ rotate: -1080, scale: [0.85, 1.55, 1.1], opacity: [0, 0.95, 0.8, 0] }}
+                    transition={{ duration: 1.35, ease: 'easeInOut' }}
+                    className="absolute -inset-3.5 rounded-full border border-emerald-400/90 shadow-[0_0_20px_#10b981]"
+                  />
+                  <motion.div
+                    initial={{ rotate: 0, scale: 0.75, opacity: 0 }}
+                    animate={{ rotate: 1080, scale: [0.8, 1.75, 1.15], opacity: [0, 0.85, 0.65, 0] }}
+                    transition={{ duration: 1.35, ease: 'easeInOut' }}
+                    className="absolute -inset-5 rounded-full border border-dotted border-teal-200/80 shadow-[0_0_24px_#6ee7b7]"
+                  />
+                </>
+              )}
+              <img
+                src="/Doomsday/Share Logo Doom.png"
+                alt="Share Doomsday"
+                className="relative z-10 w-8 h-8 object-contain drop-shadow-[0_0_10px_rgba(16,185,129,0.75)]"
+              />
             </button>
           )}
 

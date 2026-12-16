@@ -81,7 +81,7 @@ export default function LokiMindStoneShatter({ onAnimationComplete }) {
             scale: [0.1, 5.5, 9.0] 
           }}
           transition={{ duration: 0.8, ease: "easeOut" }}
-          className="absolute w-96 h-96 rounded-full bg-emerald-400/90 blur-3xl pointer-events-none z-[110]"
+          className="absolute w-96 h-96 rounded-full bg-emerald-400/90 blur-2xl pointer-events-none z-[110]"
           style={{ transform: 'translateZ(0)', willChange: 'transform, opacity' }}
         />
 
@@ -97,7 +97,7 @@ export default function LokiMindStoneShatter({ onAnimationComplete }) {
             duration: 1.2, 
             ease: [0.02, 0.9, 0.2, 1] 
           }}
-          className="absolute rounded-full border-white shadow-[0_0_120px_#34d399,_inset_0_0_80px_#a7f3d0] pointer-events-none z-[100]"
+          className="absolute rounded-full border-white shadow-[0_0_80px_#34d399,_inset_0_0_55px_#a7f3d0] pointer-events-none z-[100]"
           style={{
             width: '320px',
             height: '320px',
@@ -119,7 +119,7 @@ export default function LokiMindStoneShatter({ onAnimationComplete }) {
             delay: 0.03,
             ease: [0.05, 0.92, 0.25, 1] 
           }}
-          className="absolute rounded-full border-teal-200 shadow-[0_0_140px_#10b981] pointer-events-none z-[95]"
+          className="absolute rounded-full border-teal-200 shadow-[0_0_95px_#10b981] pointer-events-none z-[95]"
           style={{
             width: '280px',
             height: '280px',
@@ -140,7 +140,7 @@ export default function LokiMindStoneShatter({ onAnimationComplete }) {
             delay: 0.05,
             ease: "easeOut" 
           }}
-          className="absolute rounded-full bg-radial from-emerald-300/80 via-teal-500/50 to-transparent blur-3xl pointer-events-none z-[90]"
+          className="absolute rounded-full bg-radial from-emerald-300/80 via-teal-500/50 to-transparent blur-2xl pointer-events-none z-[90]"
           style={{
             width: '360px',
             height: '360px',
