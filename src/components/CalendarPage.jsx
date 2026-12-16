@@ -27,9 +27,31 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   const [cardShiverOffset, setCardShiverOffset] = useState({ x: 0, y: 0, r: 0 });
   const adImages = ['/Doomsday/AD1.jpg', '/Doomsday/AD2.jpg', '/Doomsday/AD3.jpg', '/Doomsday/AD4.jpg', '/Doomsday/AD5.jpg'];
   const clampedAdIdx = Math.min(4, Math.max(0, doomsdayAdIndex));
-  const [peekGlitchStep, setPeekGlitchStep] = useState(0); // 0 = full top AD[n], 1..12 = varied layered slice/mirror peek
+  const [peekGlitchClip, setPeekGlitchClip] = useState(null);
   const [heroStrikeType, setHeroStrikeType] = useState('none'); // 'none' | 'thor' | 'cap' | 'cyclops' | 'torch'
   const prevAdIndexRef = useRef(0);
+
+  // Generates a completely fresh, non-repeating random jagged glitch polygon every single time
+  const generateRandomGlitchClip = () => {
+    const bandCount = 5 + Math.floor(Math.random() * 5); // 5 to 9 irregular horizontal slices
+    const ys = [0];
+    for (let i = 1; i < bandCount; i++) {
+      ys.push(Math.round((i / bandCount) * 100 + (Math.random() - 0.5) * 9));
+    }
+    ys.push(100);
+
+    const leftPts = [];
+    const rightPts = [];
+    for (let i = 0; i < bandCount; i++) {
+      const y1 = Math.max(0, Math.min(100, ys[i]));
+      const y2 = Math.max(y1 + 2, Math.min(100, ys[i + 1]));
+      const cutLeft = Math.random() > 0.35 ? Math.round(Math.random() * 48) : 0;
+      const cutRight = Math.random() > 0.35 ? Math.round(52 + Math.random() * 48) : 100;
+      leftPts.push(`${cutLeft}% ${y1}%`, `${cutLeft}% ${y2}%`);
+      rightPts.unshift(`${cutRight}% ${y1}%`, `${cutRight}% ${y2}%`);
+    }
+    return `polygon(${[...leftPts, ...rightPts].join(', ')})`;
+  };
 
   const activeAdSrc = doomsdaySeqPhase === 'adCycle'
     ? adImages[clampedAdIdx]
@@ -65,7 +87,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   useEffect(() => {
     if (!isDoomsdayShaking) {
       setCardShiverOffset({ x: 0, y: 0, r: 0 });
-      setPeekGlitchStep(0);
+      setPeekGlitchClip(null);
       return;
     }
     const id = setInterval(() => {
@@ -78,10 +100,10 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     return () => clearInterval(id);
   }, [isDoomsdayShaking]);
 
-  // Continuous layered mirror/slice glitch during adCycle (extra rapid multi-AD1..4 chaos on AD5)
+  // Continuous layered random-shape glitch during adCycle (extra rapid multi-AD1..4 chaos on AD5)
   useEffect(() => {
     if (!isTop || !isDec17Card || doomsdaySeqPhase !== 'adCycle') {
-      setPeekGlitchStep(0);
+      setPeekGlitchClip(null);
       return;
     }
     let active = true;
@@ -91,14 +113,13 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     const pulsePeek = () => {
       if (!active) return;
       const isAd5Chaos = clampedAdIdx === 4;
-      const step = Math.floor(Math.random() * 12) + 1;
-      setPeekGlitchStep(step);
+      setPeekGlitchClip(generateRandomGlitchClip());
       setGlitchVariant(Math.floor(Math.random() * 13) + 1);
       setGlitchPulse(p => p + 1);
 
       t1 = setTimeout(() => {
         if (!active) return;
-        setPeekGlitchStep(0);
+        setPeekGlitchClip(null);
         setGlitchVariant(0);
         t2 = setTimeout(pulsePeek, isAd5Chaos ? (120 + Math.random() * 180) : (260 + Math.random() * 420));
       }, isAd5Chaos ? (110 + Math.random() * 110) : (140 + Math.random() * 160));
@@ -139,22 +160,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     }
   }, [isTop, isDec17Card, doomsdaySeqPhase, clampedAdIdx]);
 
-  // Chaotic, ragged, asymmetrical digital tear polygons (ZERO neat diamonds, circles, squares, triangles, or rectangles)
-  const peekClipMap = {
-    1: 'polygon(0% 0%, 63% 0%, 63% 14%, 29% 14%, 29% 38%, 74% 38%, 74% 59%, 18% 59%, 18% 83%, 52% 83%, 52% 100%, 0% 100%)',
-    2: 'polygon(37% 0%, 100% 0%, 100% 24%, 61% 24%, 61% 49%, 100% 49%, 100% 71%, 22% 71%, 22% 89%, 79% 89%, 79% 100%, 37% 100%)',
-    3: 'polygon(0% 0%, 84% 0%, 84% 19%, 41% 23%, 41% 46%, 100% 46%, 100% 68%, 12% 73%, 12% 91%, 68% 91%, 68% 100%, 0% 100%)',
-    4: 'polygon(0% 8%, 72% 8%, 72% 21%, 19% 21%, 19% 39%, 91% 39%, 91% 54%, 34% 54%, 34% 76%, 86% 76%, 86% 94%, 0% 94%)',
-    5: 'polygon(14% 0%, 100% 0%, 100% 16%, 48% 16%, 48% 33%, 88% 33%, 88% 64%, 27% 64%, 27% 81%, 100% 81%, 100% 100%, 14% 100%)',
-    6: 'polygon(0% 0%, 56% 0%, 71% 17%, 24% 22%, 39% 44%, 93% 41%, 77% 67%, 11% 63%, 28% 88%, 82% 85%, 64% 100%, 0% 100%)',
-    7: 'polygon(0% 12%, 44% 5%, 59% 28%, 95% 21%, 81% 47%, 17% 52%, 31% 74%, 91% 69%, 69% 96%, 8% 89%, 0% 61%)',
-    8: 'polygon(0% 0%, 31% 0%, 31% 19%, 76% 19%, 76% 35%, 14% 35%, 14% 58%, 62% 58%, 62% 79%, 22% 79%, 22% 100%, 0% 100%)',
-    9: 'polygon(26% 0%, 100% 0%, 100% 29%, 54% 29%, 54% 48%, 89% 48%, 89% 67%, 9% 67%, 9% 86%, 71% 86%, 71% 100%, 26% 100%)',
-    10: 'polygon(0% 0%, 92% 0%, 78% 15%, 33% 15%, 45% 34%, 100% 34%, 87% 56%, 21% 56%, 37% 78%, 94% 78%, 73% 100%, 0% 100%)',
-    11: 'polygon(7% 6%, 68% 6%, 68% 27%, 96% 27%, 96% 45%, 23% 45%, 23% 69%, 81% 69%, 81% 88%, 13% 88%, 13% 52%, 7% 52%)',
-    12: 'polygon(0% 0%, 49% 0%, 49% 13%, 88% 13%, 88% 37%, 38% 37%, 38% 61%, 95% 61%, 95% 84%, 16% 84%, 16% 100%, 0% 100%)',
-  };
-  const topAdClip = peekGlitchStep ? peekClipMap[peekGlitchStep] : undefined;
+  const topAdClip = peekGlitchClip || undefined;
 
   // Trigger sharp glitch burst whenever AD1..AD5 switches or DOOMSDAY.jpg settles
   useEffect(() => {
@@ -182,7 +188,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
       if (!active) return;
       const variant = Math.floor(Math.random() * 14) + 1;
       setGlitchVariant(variant);
-      setPeekGlitchStep(Math.random() > 0.45 ? (Math.floor(Math.random() * 12) + 1) : 0);
+      setPeekGlitchClip(Math.random() > 0.4 ? generateRandomGlitchClip() : null);
       setGlitchPulse(p => p + 1);
 
       if (variant === 14) {
@@ -192,12 +198,12 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
           step += 1;
           if (step > 5) {
             setGlitchVariant(0);
-            setPeekGlitchStep(0);
+            setPeekGlitchClip(null);
             scheduleNext();
             return;
           }
           setGlitchVariant(((step * 3) % 13) + 1);
-          setPeekGlitchStep((step * 2) % 12 + 1);
+          setPeekGlitchClip(generateRandomGlitchClip());
           subTimer = setTimeout(stepRun, 55);
         };
         subTimer = setTimeout(stepRun, 55);
@@ -206,7 +212,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
         endTimer = setTimeout(() => {
           if (!active) return;
           setGlitchVariant(0);
-          setPeekGlitchStep(0);
+          setPeekGlitchClip(null);
           scheduleNext();
         }, dur);
       }
@@ -225,7 +231,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
       clearTimeout(endTimer);
       clearTimeout(nextTimer);
       clearTimeout(subTimer);
-      setPeekGlitchStep(0);
+      setPeekGlitchClip(null);
     };
   }, [isTop, isDec17Card, doomsdaySeqPhase]);
 
@@ -619,7 +625,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
           </AnimatePresence>
         )}
 
-        {/* Dec 17 Avengers: Doomsday ambient aura (Thor flickering yellow, Cap blue-red, Cyclops crimson red, Human Torch fiery orange) */}
+        {/* Dec 17 Avengers: Doomsday Arcane Hex/Rune Crest Backdrop (replaces plain circle) */}
         {isTop && isDec17Card && (
           <>
             <div className={`absolute -inset-8 rounded-full blur-3xl pointer-events-none z-10 transition-all duration-300 ${
@@ -629,16 +635,27 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
               heroStrikeType === 'torch' ? 'bg-orange-500/70 scale-130 animate-pulse' :
               (isDec17Entrance ? 'bg-emerald-400/45 scale-110' : 'bg-emerald-500/25')
             }`} />
-            <motion.div
+            <motion.svg
+              viewBox="0 0 240 240"
               animate={{ rotate: 360 }}
-              transition={{ duration: 28, repeat: Infinity, ease: 'linear' }}
-              className={`absolute w-[115%] aspect-square rounded-full border pointer-events-none z-[8] transition-colors duration-300 ${
-                heroStrikeType === 'thor' ? 'border-amber-400/65' :
-                heroStrikeType === 'cap' ? 'border-red-400/50' :
-                heroStrikeType === 'cyclops' ? 'border-red-500/75' :
-                heroStrikeType === 'torch' ? 'border-orange-400/70' : 'border-emerald-400/20'
+              transition={{ duration: 40, repeat: Infinity, ease: 'linear' }}
+              className={`absolute w-[128%] max-w-[440px] aspect-square pointer-events-none z-[8] opacity-55 transition-colors duration-300 ${
+                heroStrikeType === 'thor' ? 'text-amber-400' :
+                heroStrikeType === 'cap' ? 'text-red-400' :
+                heroStrikeType === 'cyclops' ? 'text-red-500' :
+                heroStrikeType === 'torch' ? 'text-orange-400' : 'text-emerald-400'
               }`}
-            />
+            >
+              {/* Double-rotated Latverian / Doomsday Hexagrams & Arcane Rays */}
+              <polygon points="120,8 217,64 217,176 120,232 23,176 23,64" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.55" />
+              <polygon points="120,232 23,176 23,64 120,8 217,64 217,176" transform="rotate(30 120 120)" fill="none" stroke="currentColor" strokeWidth="0.9" opacity="0.4" />
+              <polygon points="120,28 200,170 40,170" fill="none" stroke="currentColor" strokeWidth="0.85" opacity="0.35" />
+              <polygon points="120,212 40,70 200,70" fill="none" stroke="currentColor" strokeWidth="0.85" opacity="0.35" />
+              <text x="120" y="22" textAnchor="middle" fill="currentColor" fontSize="9" opacity="0.7">◈</text>
+              <text x="210" y="124" textAnchor="middle" fill="currentColor" fontSize="9" opacity="0.7">⟐</text>
+              <text x="120" y="226" textAnchor="middle" fill="currentColor" fontSize="9" opacity="0.7">⧗</text>
+              <text x="30" y="124" textAnchor="middle" fill="currentColor" fontSize="9" opacity="0.7">◬</text>
+            </motion.svg>
           </>
         )}
 
@@ -829,30 +846,25 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
           {isTop && isDec17Card && heroStrikeType === 'torch' && (
             <motion.div
               initial={{ opacity: 0 }}
-              animate={{ opacity: [0, 1, 0.88, 1, 0.75, 0] }}
+              animate={{ opacity: [0, 1, 0.9, 1, 0.8, 0] }}
               transition={{ duration: 2.75, times: [0, 0.1, 0.35, 0.65, 0.88, 1] }}
-              className="fixed inset-0 z-[220] pointer-events-none overflow-hidden flex items-center justify-center"
+              className="fixed inset-0 z-[220] pointer-events-none overflow-hidden"
             >
-              {/* Forceful fireball blast shooting in from outside bottom-left of screen onto card */}
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(254,240,138,0.85)_0%,_rgba(249,115,22,0.68)_48%,_rgba(220,38,38,0.4)_85%,_transparent_100%)] mix-blend-screen" />
-              <motion.svg
-                viewBox="0 0 260 360"
-                initial={{ x: '-55vw', y: '55vh', scale: 0.45 }}
-                animate={{ x: ['-55vw', '0vw', '0vw'], y: ['55vh', '0vh', '-4vh'], scale: [0.5, 1.35, 1.15] }}
-                transition={{ duration: 2.6, times: [0, 0.16, 1], ease: [0.16, 1, 0.3, 1] }}
-                className="w-[95vw] max-w-[380px] h-[70vh] mix-blend-screen"
-              >
-                <path
-                  d="M10,350 C35,230 55,255 72,140 C92,215 110,190 132,75 C154,185 174,170 194,115 C212,215 230,225 250,350 Z"
-                  fill="rgba(249, 115, 22, 0.78)"
-                  style={{ filter: 'blur(4px) drop-shadow(0 0 24px #ea580c)' }}
-                />
-                <path
-                  d="M38,350 C62,260 78,270 96,175 C112,235 128,215 142,135 C160,220 178,210 196,165 C210,245 220,260 232,350 Z"
-                  fill="rgba(253, 224, 71, 0.72)"
-                  style={{ filter: 'blur(3px) drop-shadow(0 0 18px #facc15)' }}
-                />
-              </motion.svg>
+              {/* Warm orange-gold wash across card while sharp flame jet blasts in */}
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(254,240,138,0.75)_0%,_rgba(249,115,22,0.58)_45%,_rgba(220,38,38,0.32)_85%,_transparent_100%)] mix-blend-screen" />
+              {/* Sharp directed Human Torch Flame Stream shooting from outside bottom-left across card (laser-sharp jet!) */}
+              <motion.div
+                initial={{ x: '-115vw', opacity: 0 }}
+                animate={{ x: ['-115vw', '0vw', '0vw'], opacity: [0, 1, 0.95, 1, 0.85, 0] }}
+                transition={{ duration: 2.65, times: [0, 0.08, 0.35, 0.65, 0.88, 1], ease: 'easeOut' }}
+                className="absolute top-[52%] -left-[25vw] -right-[25vw] h-8 -translate-y-1/2 -rotate-[25deg] bg-gradient-to-r from-orange-600 via-yellow-100 to-orange-500 shadow-[0_0_45px_#f97316,_0_0_95px_#ea580c]"
+              />
+              <motion.div
+                initial={{ x: '-115vw', opacity: 0 }}
+                animate={{ x: ['-115vw', '0vw', '0vw'], opacity: [0, 0.9, 0.7, 0.9, 0] }}
+                transition={{ duration: 2.65, delay: 0.04, ease: 'easeOut' }}
+                className="absolute top-[48%] -left-[25vw] -right-[25vw] h-3 -translate-y-1/2 -rotate-[25deg] bg-gradient-to-r from-red-500 via-amber-200 to-red-500 shadow-[0_0_30px_#fb923c]"
+              />
             </motion.div>
           )}
           {/* Dec 16 Loki Multiverse Crack (Progressive Tap Stages 1 to 4 or Preview Mode) */}
