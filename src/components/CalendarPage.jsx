@@ -157,19 +157,19 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   const glitchCardClass = glitchVariant ? (glitchCardMap[glitchVariant] || '') : 'transition-all duration-150';
 
   const glitchImgMap = {
-    1: 'translate-x-3 contrast-150',
-    2: '-translate-x-3 hue-rotate-60 saturate-200',
+    1: 'translate-x-2 contrast-150',
+    2: '-translate-x-2 hue-rotate-60 saturate-200',
     3: 'contrast-200 brightness-125',
     4: 'opacity-20',
-    5: '-translate-y-3 scale-105',
-    6: 'translate-x-4 skew-x-6',
+    5: '-translate-y-2',
+    6: 'translate-x-3 skew-x-3',
     7: 'brightness-200 contrast-200',
     8: 'invert hue-rotate-180',
-    9: '-translate-x-2 translate-y-2',
-    10: 'scale-110 saturate-150',
+    9: '-translate-x-2 translate-y-1',
+    10: 'saturate-150 brightness-125',
     11: 'translate-y-2 contrast-150',
-    12: '-translate-x-4 opacity-75',
-    13: 'skew-y-6 scale-105 hue-rotate-30',
+    12: '-translate-x-3 opacity-75',
+    13: 'skew-y-3 hue-rotate-30',
   };
   const glitchImgClass = glitchVariant ? (glitchImgMap[glitchVariant] || '') : '';
 
@@ -570,15 +570,15 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             display: isTop && isDec16Blocked && lokiCrackStage >= 5 ? 'none' : 'flex'
           }}
         >
-          {/* Dec 17 Avengers: Doomsday background image (AD1..AD5 -> DOOMSDAY.jpg) + sweeping sunlight/emerald beam */}
+          {/* Dec 17 Avengers: Doomsday background image (AD1..AD5 -> DOOMSDAY.jpg, full uncropped object-contain) */}
           {isDec17Card && (
-            <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none z-0">
+            <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none z-[5] bg-black">
               <img
                 src={activeAdSrc}
                 alt="Avengers: Doomsday"
-                className={`w-full h-full object-cover opacity-95 transition-opacity duration-200 ${glitchImgClass}`}
+                className={`w-full h-full object-contain opacity-100 ${glitchImgClass}`}
               />
-              <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/15 to-black/50" />
+              <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/45" />
               {glitchVariant > 0 && (
                 <>
                   {/* Variant 2/12: Chromatic RGB/Cyan-Emerald ghost offset */}
@@ -586,7 +586,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                     <img
                       src={activeAdSrc}
                       alt=""
-                      className="absolute inset-0 w-full h-full object-cover opacity-55 mix-blend-screen translate-x-3 -translate-y-1 hue-rotate-90"
+                      className="absolute inset-0 w-full h-full object-contain opacity-55 mix-blend-screen translate-x-3 -translate-y-1 hue-rotate-90"
                     />
                   )}
                   {/* Variant 3/9/13: TV Static scanlines */}

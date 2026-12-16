@@ -4,31 +4,49 @@ const DOOM_RUNES = ['◈', '⟐', '⧗', '◬', '⟁', '✦', 'ᛟ', 'ᛞ', 'ᛉ
 
 // Reverse order 14 down to 1
 const REVERSE_IMAGE_PATHS = Array.from({ length: 14 }, (_, i) => `/Doomsday/${14 - i}.jpg`);
+// Also preload AD1..AD5 & DOOMSDAY.jpg so Dec 17 card shows immediately after tunnel explodes
+const POST_TUNNEL_IMAGE_PATHS = [
+  '/Doomsday/AD1.jpg',
+  '/Doomsday/AD2.jpg',
+  '/Doomsday/AD3.jpg',
+  '/Doomsday/AD4.jpg',
+  '/Doomsday/AD5.jpg',
+  '/Doomsday/DOOMSDAY.jpg',
+];
 
 /**
  * DoomsdayTunnelVFX
  *
  * 60fps Canvas-based Avengers: Doomsday Portal Tunnel VFX:
- * - Preloads /Doomsday/14.jpg -> 1.jpg in memory
- * - Pulls images 14..1 slowly one-by-one into the center vortex over ~42s (until 45s mark)
- * - Rotating Eldritch mystic mandala rings, glowing non-emoji runes, lightning & tunnel glitches
+ * - Preloads 14..1 + AD1..AD5 + DOOMSDAY.jpg
+ * - Cards 14..1 enter slowly from OUTSIDE the screen edges and are sucked into the center portal
+ * - Every card matches its image's exact aspect ratio (zero cropping, zero zoom) + per-card glitch effects
+ * - Top binder tabs sit cleanly ABOVE the card border (never overlapping the image)
  * - At 45s (exploding=true), tunnel explodes and scatters cards outward toward the screen
  */
 export default function DoomsdayTunnelVFX({ active, exploding = false, preload = false }) {
   const canvasRef = useRef(null);
   const explodingRef = useRef(exploding);
   const loadedImagesRef = useRef([]);
+  const postImagesRef = useRef([]);
   explodingRef.current = exploding;
 
-  // Preload 14.jpg -> 1.jpg early so there is zero frame hitch during tunnel flight
   useEffect(() => {
     if (!preload && !active) return;
-    if (loadedImagesRef.current.length === REVERSE_IMAGE_PATHS.length) return;
-    loadedImagesRef.current = REVERSE_IMAGE_PATHS.map((src) => {
-      const img = new Image();
-      img.src = src;
-      return img;
-    });
+    if (loadedImagesRef.current.length !== REVERSE_IMAGE_PATHS.length) {
+      loadedImagesRef.current = REVERSE_IMAGE_PATHS.map((src) => {
+        const img = new Image();
+        img.src = src;
+        return img;
+      });
+    }
+    if (postImagesRef.current.length !== POST_TUNNEL_IMAGE_PATHS.length) {
+      postImagesRef.current = POST_TUNNEL_IMAGE_PATHS.map((src) => {
+        const img = new Image();
+        img.src = src;
+        return img;
+      });
+    }
   }, [preload, active]);
 
   useEffect(() => {
@@ -49,9 +67,9 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
 
     let nextImageIdx = 0;
     const flyingCards = [];
-    // Spread 14 cards slowly & evenly across ~41s inside the tunnel (~2.85s interval)
-    const SPAWN_INTERVAL = 2.85;
-    let nextCardSpawnAt = 0.2;
+    // Spread 14 cards slowly across ~41s inside tunnel (~2.7s interval)
+    const SPAWN_INTERVAL = 2.7;
+    let nextCardSpawnAt = 0.15;
 
     const spawnNextCard = () => {
       if (nextImageIdx >= REVERSE_IMAGE_PATHS.length) return;
@@ -60,11 +78,12 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       const angle = (nextImageIdx * 2.25 + (Math.random() - 0.5) * 0.4) % (Math.PI * 2);
       flyingCards.push({
         imgIndex,
-        z: 1.02,
+        z: 1.55, // Start OUTSIDE screen edges so cards pull in slowly from off-screen
         angle,
-        rot: (Math.random() - 0.5) * 0.36,
-        rotSpeed: (Math.random() - 0.5) * 0.008,
-        speed: 0.0024, // Slow pull inward over ~6.5s per card
+        rot: (Math.random() - 0.5) * 0.3,
+        rotSpeed: (Math.random() - 0.5) * 0.007,
+        speed: 0.0033,
+        glitchPhase: Math.random() * 10,
       });
     };
 
@@ -156,61 +175,93 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       ctx.restore();
     };
 
-    const drawImageCard = (cx, cy, card, maxR, isGlitching) => {
-      const p = Math.pow(card.z, 1.45);
-      const dist = p * maxR * 0.58;
+    const drawImageCard = (cx, cy, card, maxR, globalGlitch) => {
+      const p = Math.pow(Math.max(0.01, card.z), 1.35);
+      const dist = p * maxR * 0.78;
       const x = cx + Math.cos(card.angle) * dist;
       const y = cy + Math.sin(card.angle) * dist;
-      const cardW = 190 * (0.14 + p * 0.9);
-      const cardH = cardW * 1.33;
-      const alpha = Math.min(0.98, card.z * 1.6) * (card.z < 0.09 ? card.z / 0.09 : 1);
+
+      // Per-card glitch trigger so EVERY individual image visibly glitches while pulled in
+      const cardGlitchWave = Math.sin(t * 9.5 + card.glitchPhase);
+      const isCardGlitching = globalGlitch || cardGlitchWave > 0.78;
+
+      const img = loadedImagesRef.current[card.imgIndex];
+      const baseScale = Math.min(1.15, 0.14 + p * 0.68);
+      let cardW = 210 * baseScale;
+      let cardH = cardW * 1.33;
+
+      // Match exact natural image aspect ratio so NOTHING is cropped or zoomed!
+      if (img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
+        const aspect = img.naturalWidth / img.naturalHeight;
+        if (aspect >= 1) {
+          cardW = 250 * baseScale;
+          cardH = cardW / aspect;
+        } else {
+          cardH = 260 * baseScale;
+          cardW = cardH * aspect;
+        }
+      }
+
+      const fadeOutCenter = card.z < 0.09 ? card.z / 0.09 : 1;
+      const alpha = Math.min(0.98, card.z * 1.3) * fadeOutCenter * (isCardGlitching && Math.random() > 0.75 ? 0.55 : 1);
       if (alpha <= 0.03 || cardW < 10) return;
 
+      const gx = isCardGlitching ? (Math.random() - 0.5) * 14 : 0;
+      const gy = isCardGlitching ? (Math.random() - 0.5) * 6 : 0;
+
       ctx.save();
-      ctx.translate(x + (isGlitching ? (Math.random() - 0.5) * 14 : 0), y);
-      ctx.rotate(card.rot);
+      ctx.translate(x + gx, y + gy);
+      ctx.rotate(card.rot + (isCardGlitching ? (Math.random() - 0.5) * 0.08 : 0));
       ctx.globalAlpha = alpha;
 
-      const r = Math.max(4, cardW * 0.09);
+      const r = Math.max(4, Math.min(cardW, cardH) * 0.07);
       const hw = cardW / 2;
       const hh = cardH / 2;
 
-      // Clipped rounded card with actual image (14.jpg -> 1.jpg)
+      // Top binder tabs drawn strictly ABOVE -hh (never overlapping border or image)
+      const ringW = cardW * 0.13;
+      const ringH = Math.max(3, cardH * 0.032);
+      ctx.fillStyle = '#0a0f0c';
+      ctx.strokeStyle = isCardGlitching ? 'rgba(34, 211, 238, 0.9)' : 'rgba(52, 211, 153, 0.8)';
+      ctx.lineWidth = Math.max(1, Math.min(cardW, cardH) * 0.012);
+      ctx.beginPath();
+      ctx.roundRect(-hw * 0.65, -hh - ringH, ringW, ringH, [3, 3, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.roundRect(hw * 0.65 - ringW, -hh - ringH, ringW, ringH, [3, 3, 0, 0]);
+      ctx.fill();
+      ctx.stroke();
+
+      // Clipped rounded card with FULL uncropped image (14.jpg -> 1.jpg)
       ctx.save();
       ctx.beginPath();
       ctx.roundRect(-hw, -hh, cardW, cardH, r);
       ctx.clip();
 
-      ctx.fillStyle = '#070a08';
+      ctx.fillStyle = '#050806';
       ctx.fillRect(-hw, -hh, cardW, cardH);
 
-      const img = loadedImagesRef.current[card.imgIndex];
       if (img && img.complete && img.naturalWidth > 0) {
-        const imgAspect = img.naturalWidth / img.naturalHeight;
-        const cardAspect = cardW / cardH;
-        let dw = cardW;
-        let dh = cardH;
-        if (imgAspect > cardAspect) {
-          dw = cardH * imgAspect;
-        } else {
-          dh = cardW / imgAspect;
-        }
-        ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+        ctx.drawImage(img, -hw, -hh, cardW, cardH);
+      }
+
+      // Per-card glitch scanline & chromatic flash inside the card
+      if (isCardGlitching) {
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
+        const barY = -hh + Math.random() * cardH * 0.8;
+        ctx.fillRect(-hw, barY, cardW, Math.max(3, cardH * 0.1));
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.18)';
+        ctx.fillRect(-hw, -hh, cardW, cardH);
       }
       ctx.restore();
 
-      // Emerald glowing frame + top binder rings
-      ctx.strokeStyle = isGlitching ? 'rgba(34, 211, 238, 0.9)' : 'rgba(52, 211, 153, 0.85)';
-      ctx.lineWidth = Math.max(1.2, cardW * 0.016);
+      // Clean emerald glowing outer border
+      ctx.strokeStyle = isCardGlitching ? 'rgba(34, 211, 238, 0.95)' : 'rgba(52, 211, 153, 0.85)';
+      ctx.lineWidth = Math.max(1.2, Math.min(cardW, cardH) * 0.015);
       ctx.beginPath();
       ctx.roundRect(-hw, -hh, cardW, cardH, r);
       ctx.stroke();
-
-      const ringW = cardW * 0.14;
-      const ringH = cardH * 0.032;
-      ctx.fillStyle = '#141414';
-      ctx.fillRect(-hw * 0.65, -hh - ringH * 0.6, ringW, ringH);
-      ctx.fillRect(hw * 0.65 - ringW, -hh - ringH * 0.6, ringW, ringH);
 
       ctx.restore();
     };
@@ -241,7 +292,7 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
         if (glitchTimer <= 0) glitchMode = 0;
       }
 
-      const speedBoost = glitchMode === 2 ? 2.2 : 1;
+      const speedBoost = glitchMode === 2 ? 2.1 : 1;
       const shakeAmp = glitchMode > 0 ? 9 : 3.0;
       const shakeX = Math.sin(t * 29) * shakeAmp + Math.cos(t * 47) * (shakeAmp * 0.6);
       const shakeY = Math.cos(t * 33) * shakeAmp + Math.sin(t * 41) * (shakeAmp * 0.5);
@@ -300,19 +351,18 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       drawMandala(cx, cy, Math.min(w, h) * 0.34 * portalScale, -t * 0.32, 0.3, glitchMode === 3);
       drawMandala(cx, cy, Math.min(w, h) * 0.56 * portalScale, t * 0.18, 0.2, false);
 
-      // Update & draw 14..1 cards pulled slowly inward, then scatter outward on explosion
       for (let i = flyingCards.length - 1; i >= 0; i--) {
         const card = flyingCards[i];
         if (isExploding) {
-          card.z += 0.028;
+          card.z += 0.032;
           card.rot += card.rotSpeed * 5.0;
-          if (card.z > 1.95) {
+          if (card.z > 2.1) {
             flyingCards.splice(i, 1);
           }
         } else {
           card.z -= card.speed * speedBoost;
           card.rot += card.rotSpeed;
-          card.angle += 0.0022;
+          card.angle += 0.002;
           if (card.z <= 0.02) {
             flyingCards.splice(i, 1);
           }
