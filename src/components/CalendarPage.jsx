@@ -27,13 +27,17 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   const [cardShiverOffset, setCardShiverOffset] = useState({ x: 0, y: 0, r: 0 });
   const adImages = ['/Doomsday/AD1.jpg', '/Doomsday/AD2.jpg', '/Doomsday/AD3.jpg', '/Doomsday/AD4.jpg', '/Doomsday/AD5.jpg'];
   const clampedAdIdx = Math.min(4, Math.max(0, doomsdayAdIndex));
+  const [peekGlitchStep, setPeekGlitchStep] = useState(0); // 0 = full top AD[n], 1..5 = layered slice/mirror peek
+  const [heroStrikeType, setHeroStrikeType] = useState('none'); // 'none' | 'thor' | 'cap' | 'cyclops' | 'mystic'
+  const prevAdIndexRef = useRef(0);
+
   const activeAdSrc = doomsdaySeqPhase === 'adCycle'
     ? adImages[clampedAdIdx]
     : '/Doomsday/DOOMSDAY.jpg';
+  // On AD1..AD4, next image peeks behind; on AD5, NEVER peek DOOMSDAY.jpg — instead glitch randomly across AD1..AD4!
   const nextAdSrc = doomsdaySeqPhase === 'adCycle'
-    ? (clampedAdIdx < 4 ? adImages[clampedAdIdx + 1] : '/Doomsday/DOOMSDAY.jpg')
+    ? (clampedAdIdx < 4 ? adImages[clampedAdIdx + 1] : adImages[glitchPulse % 4])
     : null;
-  const [peekGlitchStep, setPeekGlitchStep] = useState(0); // 0 = full top AD[n], 1..5 = layered slice/mirror peek revealing AD[n+1] underneath
 
   // Trigger slow zoom-in + fade-in reliably even when CalendarPage was already mounted underneath Dec 16
   useEffect(() => {
@@ -74,7 +78,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     return () => clearInterval(id);
   }, [isDoomsdayShaking]);
 
-  // Continuous layered mirror/slice glitch during adCycle so AD[n+1] peeks through behind AD[n]
+  // Continuous layered mirror/slice glitch during adCycle (extra rapid multi-AD1..4 chaos on AD5)
   useEffect(() => {
     if (!isTop || !isDec17Card || doomsdaySeqPhase !== 'adCycle') {
       setPeekGlitchStep(0);
@@ -86,6 +90,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
 
     const pulsePeek = () => {
       if (!active) return;
+      const isAd5Chaos = clampedAdIdx === 4;
       const step = Math.floor(Math.random() * 5) + 1;
       setPeekGlitchStep(step);
       setGlitchVariant(Math.floor(Math.random() * 13) + 1);
@@ -95,17 +100,41 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
         if (!active) return;
         setPeekGlitchStep(0);
         setGlitchVariant(0);
-        t2 = setTimeout(pulsePeek, 320 + Math.random() * 480);
-      }, 130 + Math.random() * 150);
+        t2 = setTimeout(pulsePeek, isAd5Chaos ? (120 + Math.random() * 180) : (320 + Math.random() * 480));
+      }, isAd5Chaos ? (110 + Math.random() * 110) : (130 + Math.random() * 150));
     };
 
-    t2 = setTimeout(pulsePeek, 280);
+    t2 = setTimeout(pulsePeek, 240);
     return () => {
       active = false;
       clearTimeout(t1);
       clearTimeout(t2);
     };
-  }, [isTop, isDec17Card, doomsdaySeqPhase]);
+  }, [isTop, isDec17Card, doomsdaySeqPhase, clampedAdIdx]);
+
+  // Hero strike VFX on each AD transition:
+  // AD1->AD2: Thor yellow-orange lightning | AD2->AD3: Cap shield | AD3->AD4: Cyclops red laser | AD4->AD5: Mystic surge
+  useEffect(() => {
+    if (!isTop || !isDec17Card || doomsdaySeqPhase !== 'adCycle') {
+      prevAdIndexRef.current = 0;
+      setHeroStrikeType('none');
+      return;
+    }
+    const prev = prevAdIndexRef.current;
+    prevAdIndexRef.current = clampedAdIdx;
+    if (clampedAdIdx > prev) {
+      const strikeMap = {
+        1: 'thor',
+        2: 'cap',
+        3: 'cyclops',
+        4: 'mystic',
+      };
+      const strike = strikeMap[clampedAdIdx] || 'mystic';
+      setHeroStrikeType(strike);
+      const t = setTimeout(() => setHeroStrikeType('none'), 900);
+      return () => clearTimeout(t);
+    }
+  }, [isTop, isDec17Card, doomsdaySeqPhase, clampedAdIdx]);
 
   const peekClipMap = {
     1: 'polygon(0% 0%, 50% 0%, 50% 100%, 0% 100%)',          // Left half AD[n], right half peeks AD[n+1]
@@ -574,16 +603,23 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
           </AnimatePresence>
         )}
 
-        {/* Dec 17 Avengers: Doomsday ambient arcane emerald aura + mystic ring behind card */}
+        {/* Dec 17 Avengers: Doomsday ambient aura (shifts to yellow-orange for Thor, blue-red for Cap, crimson red for Cyclops over green!) */}
         {isTop && isDec17Card && (
           <>
-            <div className={`absolute -inset-8 rounded-full blur-3xl pointer-events-none z-10 transition-all duration-1000 ${
-              isDec17Entrance ? 'bg-emerald-400/45 scale-110' : 'bg-emerald-500/25'
+            <div className={`absolute -inset-8 rounded-full blur-3xl pointer-events-none z-10 transition-all duration-300 ${
+              heroStrikeType === 'thor' ? 'bg-amber-500/60 scale-125' :
+              heroStrikeType === 'cap' ? 'bg-sky-500/50 scale-125' :
+              heroStrikeType === 'cyclops' ? 'bg-red-600/60 scale-125' :
+              (isDec17Entrance ? 'bg-emerald-400/45 scale-110' : 'bg-emerald-500/25')
             }`} />
             <motion.div
               animate={{ rotate: 360 }}
               transition={{ duration: 28, repeat: Infinity, ease: 'linear' }}
-              className="absolute w-[115%] aspect-square rounded-full border border-emerald-400/20 pointer-events-none z-[8]"
+              className={`absolute w-[115%] aspect-square rounded-full border pointer-events-none z-[8] transition-colors duration-300 ${
+                heroStrikeType === 'thor' ? 'border-amber-400/60' :
+                heroStrikeType === 'cap' ? 'border-red-400/50' :
+                heroStrikeType === 'cyclops' ? 'border-red-500/60' : 'border-emerald-400/20'
+              }`}
             />
           </>
         )}
@@ -610,7 +646,12 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             }
           }
           className={`${isDec17Card ? 'w-[78vw] max-w-[310px] aspect-[2/3] max-h-[470px]' : 'w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px]'} rounded-3xl flex flex-col relative overflow-visible border-2 z-20 ${
-            isDec17Card ? `bg-neutral-950 border-emerald-400/80 text-white shadow-[0_0_45px_rgba(16,185,129,0.45)] ${glitchCardClass}` :
+            isDec17Card ? `bg-neutral-950 ${
+              heroStrikeType === 'thor' ? 'border-amber-400 shadow-[0_0_60px_rgba(251,191,36,0.75)]' :
+              heroStrikeType === 'cap' ? 'border-sky-400 shadow-[0_0_60px_rgba(56,189,248,0.65)]' :
+              heroStrikeType === 'cyclops' ? 'border-red-500 shadow-[0_0_65px_rgba(239,68,68,0.8)]' :
+              'border-emerald-400/80 shadow-[0_0_45px_rgba(16,185,129,0.45)]'
+            } text-white ${glitchCardClass}` :
             isDec16Blocked && lokiCrackStage >= 3 ? 'bg-black/90 border-emerald-400 shadow-[0_0_50px_rgba(16,185,129,0.5)] transition-all duration-700' :
             (isDec16Blocked && lokiCrackStage === 2 ? 'bg-neutral-900/90 border-emerald-500/70 shadow-[0_0_25px_rgba(16,185,129,0.3)] transition-all duration-500' :
             (isDec16Blocked && lokiCrackStage === 1 ? `${cardBg} border-emerald-600/50 transition-all duration-500` :
@@ -688,6 +729,93 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                 transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
                 className="absolute inset-y-0 w-2/3 bg-gradient-to-r from-transparent via-emerald-400/20 to-transparent skew-x-[-20deg]"
               />
+
+              {/* Hero Strike Transition VFX overlays (Thor -> Cap Shield -> Cyclops Red Laser -> Mystic) */}
+              {heroStrikeType === 'thor' && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: [0, 1, 0.85, 0] }}
+                  transition={{ duration: 0.85, times: [0, 0.15, 0.45, 1] }}
+                  className="absolute inset-0 z-20 pointer-events-none"
+                >
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_60%_35%,_rgba(254,240,138,0.85)_0%,_rgba(249,115,22,0.55)_45%,_rgba(16,185,129,0.15)_85%)] mix-blend-screen" />
+                  <svg viewBox="0 0 200 300" className="absolute inset-0 w-full h-full">
+                    <path
+                      d="M125,-10 L92,75 L128,85 L68,185 L105,192 L45,310"
+                      fill="none"
+                      stroke="#fef08a"
+                      strokeWidth="7"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      style={{ filter: 'drop-shadow(0 0 14px #f97316) drop-shadow(0 0 28px #fbbf24)' }}
+                    />
+                    <path
+                      d="M150,0 L118,92 L145,102 L98,210"
+                      fill="none"
+                      stroke="#fb923c"
+                      strokeWidth="3.5"
+                      strokeLinecap="round"
+                      style={{ filter: 'drop-shadow(0 0 10px #f97316)' }}
+                    />
+                  </svg>
+                </motion.div>
+              )}
+
+              {heroStrikeType === 'cap' && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: [0, 1, 0.85, 0] }}
+                  transition={{ duration: 0.85 }}
+                  className="absolute inset-0 z-20 pointer-events-none flex items-center justify-center"
+                >
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(255,255,255,0.65)_0%,_rgba(59,130,246,0.35)_45%,_rgba(239,68,68,0.28)_80%)] mix-blend-screen" />
+                  <motion.svg
+                    viewBox="0 0 120 120"
+                    initial={{ x: -240, y: -140, scale: 0.55, rotate: -360 }}
+                    animate={{ x: [ -220, 0, 240 ], y: [ -120, 0, 140 ], scale: [0.6, 1.35, 0.7], rotate: [0, 360, 720] }}
+                    transition={{ duration: 0.78, ease: [0.16, 1, 0.3, 1] }}
+                    className="w-36 h-36 drop-shadow-[0_0_24px_rgba(255,255,255,0.9)]"
+                  >
+                    <circle cx="60" cy="60" r="54" fill="#dc2626" />
+                    <circle cx="60" cy="60" r="41" fill="#e5e7eb" />
+                    <circle cx="60" cy="60" r="28" fill="#dc2626" />
+                    <circle cx="60" cy="60" r="16" fill="#1d4ed8" />
+                    <polygon points="60,46 64,56 75,56 66,62 69,73 60,66 51,73 54,62 45,56 56,56" fill="#ffffff" />
+                  </motion.svg>
+                </motion.div>
+              )}
+
+              {heroStrikeType === 'cyclops' && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: [0, 1, 0.9, 0] }}
+                  transition={{ duration: 0.85, times: [0, 0.12, 0.5, 1] }}
+                  className="absolute inset-0 z-20 pointer-events-none"
+                >
+                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_rgba(254,202,202,0.8)_0%,_rgba(239,68,68,0.55)_45%,_rgba(127,29,29,0.25)_85%)] mix-blend-screen" />
+                  <motion.div
+                    initial={{ scaleX: 0.1, opacity: 0 }}
+                    animate={{ scaleX: 1.5, opacity: [0, 1, 0.8, 0] }}
+                    transition={{ duration: 0.75, ease: 'easeOut' }}
+                    className="absolute top-1/2 -left-16 -right-16 h-7 -translate-y-1/2 -rotate-[28deg] bg-gradient-to-r from-red-500 via-white to-red-500 shadow-[0_0_35px_#ef4444,_0_0_70px_#dc2626]"
+                  />
+                  <motion.div
+                    initial={{ scaleX: 0.1, opacity: 0 }}
+                    animate={{ scaleX: 1.5, opacity: [0, 0.9, 0] }}
+                    transition={{ duration: 0.75, delay: 0.05, ease: 'easeOut' }}
+                    className="absolute top-[38%] -left-16 -right-16 h-3 -rotate-[28deg] bg-red-300 shadow-[0_0_25px_#ef4444]"
+                  />
+                </motion.div>
+              )}
+
+              {heroStrikeType === 'mystic' && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: [0, 1, 0] }}
+                  transition={{ duration: 0.8 }}
+                  className="absolute inset-0 z-20 pointer-events-none bg-[radial-gradient(circle_at_center,_rgba(167,243,208,0.85)_0%,_rgba(16,185,129,0.45)_50%,_transparent_90%)] mix-blend-screen"
+                />
+              )}
             </div>
           )}
           {/* Dec 16 Loki Multiverse Crack (Progressive Tap Stages 1 to 4 or Preview Mode) */}
