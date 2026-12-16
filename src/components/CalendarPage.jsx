@@ -890,7 +890,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             />
           )}
 
-          {/* Dec 17 Doomsday Share Button: Top-Left corner so Dr. Doom's face on Top-Right stays completely unobstructed */}
+          {/* Dec 17 Doomsday Share Button: Dr. Doom Mask icon at Top-Left so Doom's face on Top-Right stays unobstructed */}
           {isSpecialRevealed && isDec17Card && onShareSpecialCard && (
             <button
               type="button"
@@ -899,9 +899,39 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                 handleShareTap();
               }}
               title="Share Avengers: Doomsday (starts at Dec 16)"
-              className="absolute top-3.5 left-3.5 z-40 p-2 rounded-full bg-black/55 hover:bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 shadow-[0_0_16px_rgba(16,185,129,0.45)] backdrop-blur-sm transition-transform active:scale-90 cursor-pointer pointer-events-auto"
+              className="absolute top-3.5 left-3.5 z-40 p-2 rounded-full bg-black/65 hover:bg-emerald-500/25 border border-emerald-400/55 text-emerald-300 shadow-[0_0_18px_rgba(16,185,129,0.5)] backdrop-blur-sm transition-transform active:scale-90 cursor-pointer pointer-events-auto"
             >
-              <Share2 size={16} />
+              <svg viewBox="0 0 32 32" className="w-5 h-5" fill="none" xmlns="http://www.w3.org/2000/svg">
+                {/* Outer Dr. Doom Hood */}
+                <path
+                  d="M16 2C8.8 2 4.5 7.5 4.5 14.8C4.5 20.5 6.8 25.6 10.5 29.2L16 30.5L21.5 29.2C25.2 25.6 27.5 20.5 27.5 14.8C27.5 7.5 23.2 2 16 2Z"
+                  fill="#064e3b"
+                  stroke="#34d399"
+                  strokeWidth="1.4"
+                />
+                {/* Metallic Faceplate */}
+                <path
+                  d="M16 6.2C11.2 6.2 8.2 9.8 8.2 15.2C8.2 20.6 11.4 25.8 16 27.2C20.6 25.8 23.8 20.6 23.8 15.2C23.8 9.8 20.8 6.2 16 6.2Z"
+                  fill="#9ca3af"
+                  stroke="#1f2937"
+                  strokeWidth="1.1"
+                />
+                {/* Sharp Brow Ridge */}
+                <path
+                  d="M9.6 12.6L16 14.4L22.4 12.6"
+                  stroke="#111827"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                {/* Glowing Emerald Eyes */}
+                <path d="M10.4 14.2L14.5 15.2L11.2 16.4Z" fill="#34d399" />
+                <path d="M21.6 14.2L17.5 15.2L20.8 16.4Z" fill="#34d399" />
+                {/* Nose Guard & Mouth Grille Slits */}
+                <path d="M16 14.4V19.2" stroke="#374151" strokeWidth="1.2" strokeLinecap="round" />
+                <path d="M11.8 21.2H20.2M12.5 23.4H19.5" stroke="#111827" strokeWidth="1.1" strokeLinecap="round" />
+                <path d="M14 20.5V24.2M16 20.5V24.4M18 20.5V24.2" stroke="#111827" strokeWidth="1" strokeLinecap="round" />
+              </svg>
             </button>
           )}
 
