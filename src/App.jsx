@@ -574,12 +574,13 @@ function App() {
     }, 50);
   };
 
-  // Dec 16 shatter -> 50s Doomsday Tunnel VFX + Dooms Voice -> Card Shiver -> AD1/AD2/AD3 Glitch Cycle -> Green Flash Finale on AD1
+  // Dec 16 shatter -> ~3s black screen with Dooms Voice -> Sudden Flash -> Tunnel pulling past cards (~50s) -> Card Shiver -> AD1/AD2/AD3 -> Green Flash Finale on AD1
   useEffect(() => {
     if (!(isDec16Card && lokiCrackStage === 5)) return;
     let movedToCard = false;
     let shiverTimer = null;
     let finaleTimer = null;
+    let tunnelTimer = null;
 
     const enterCardShiver = () => {
       if (movedToCard) return;
@@ -594,7 +595,7 @@ function App() {
     };
 
     const startTimer = setTimeout(() => {
-      setDoomsdaySeqPhase('tunnel');
+      // Black screen + Dooms Voice plays for ~3s before the sudden flash pulls into the tunnel
       playDoomVoice();
       const audio = doomVoiceAudioRef.current;
       if (audio) {
@@ -610,6 +611,11 @@ function App() {
           }, 900);
         };
       }
+      tunnelTimer = setTimeout(() => {
+        if (!movedToCard) {
+          setDoomsdaySeqPhase('tunnel');
+        }
+      }, 3000);
     }, 850);
 
     // Fallback in case audio metadata/timeupdate stalls on restricted browsers
@@ -617,6 +623,7 @@ function App() {
 
     return () => {
       clearTimeout(startTimer);
+      if (tunnelTimer) clearTimeout(tunnelTimer);
       clearTimeout(fallback50s);
       if (shiverTimer) clearTimeout(shiverTimer);
       if (finaleTimer) clearTimeout(finaleTimer);

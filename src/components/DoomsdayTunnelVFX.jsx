@@ -1,14 +1,35 @@
 import React, { useEffect, useRef } from 'react';
 
-const DOOM_RUNES = ['◈', '⟐', '⧗', '◬', '⟁', '✦', 'ᛟ', 'ᛞ', 'ᛉ', 'ᛇ', 'ᚦ', '⚡'];
+const DOOM_RUNES = ['◈', '⟐', '⧗', '◬', '⟁', '✦', 'ᛟ', 'ᛞ', 'ᛉ', 'ᛇ', 'ᚦ', 'ᛜ', 'ᛝ'];
+
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const DAYS_OF_WEEK = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
+// Pre-build reverse chronological past cards starting from Dec 15, 2026 backwards (15, 14, 13, 12, ...)
+function buildPastCards(count = 75) {
+  const list = [];
+  const base = new Date(2026, 11, 15);
+  const target = new Date(2027, 0, 1);
+  for (let i = 0; i < count; i++) {
+    const d = new Date(base.getTime() - i * 86400000);
+    const daysLeft = Math.round((target.getTime() - d.getTime()) / 86400000);
+    list.push({
+      header: `${DAYS_OF_WEEK[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}`,
+      dayNum: d.getDate(),
+      daysLeft,
+    });
+  }
+  return list;
+}
 
 /**
  * DoomsdayTunnelVFX
  *
  * 60fps Canvas-based Avengers: Doomsday Portal Tunnel VFX:
- * - Sudden portal burst open at t=0
- * - Swirling emerald Doomsday clouds + 3D tunnel rings + camera shake
- * - Rotating Dr. Doom / Eldritch mystic mandala rings & glowing runes sparking around
+ * - Sudden portal flash pull-in at t=0
+ * - Swirling emerald Doomsday clouds + 3D tunnel + camera shake
+ * - Rotating Eldritch mystic mandala rings & glowing non-emoji runes sparking here and there
+ * - Past calendar cards (Dec 15, Dec 14, Dec 13, ...) pulled one-by-one into/through the vortex
  * - Crackling emerald lightning arcs & periodic digital glitch slice tears
  */
 export default function DoomsdayTunnelVFX({ active }) {
@@ -30,8 +51,30 @@ export default function DoomsdayTunnelVFX({ active }) {
     resize();
     window.addEventListener('resize', resize);
 
-    const rings = Array.from({ length: 20 }, (_, i) => ({
-      z: i / 20,
+    const pastCards = buildPastCards(75);
+    let nextCardIndex = 0;
+
+    // Active flying cards pulled into the tunnel one by one
+    // z goes from 1.0 (near viewer / edges) -> 0.02 (sucked deep into the center portal)
+    const flyingCards = [];
+    let nextCardSpawnAt = 0.25;
+
+    const spawnNextCard = () => {
+      const meta = pastCards[nextCardIndex % pastCards.length];
+      nextCardIndex += 1;
+      const angle = (nextCardIndex * 2.35 + (Math.random() - 0.5) * 0.6) % (Math.PI * 2);
+      flyingCards.push({
+        meta,
+        z: 1.0,
+        angle,
+        rot: (Math.random() - 0.5) * 0.5,
+        rotSpeed: (Math.random() - 0.5) * 0.018,
+        speed: 0.0048 + Math.random() * 0.0022,
+      });
+    };
+
+    const rings = Array.from({ length: 18 }, (_, i) => ({
+      z: i / 18,
       angle: (i * 0.7) % (Math.PI * 2),
       spin: (i % 2 === 0 ? 1 : -1) * (0.3 + (i % 4) * 0.1),
       lobes: 4 + (i % 3),
@@ -47,18 +90,18 @@ export default function DoomsdayTunnelVFX({ active }) {
       twinkleOffset: Math.random() * 10,
     }));
 
-    const particles = Array.from({ length: 70 }, () => ({
+    const particles = Array.from({ length: 65 }, () => ({
       angle: Math.random() * Math.PI * 2,
       radius: 0.12 + Math.random() * 0.85,
       z: Math.random(),
       speed: 0.005 + Math.random() * 0.009,
-      size: 1.2 + Math.random() * 2.5,
+      size: 1.2 + Math.random() * 2.4,
     }));
 
     let t = 0;
     let glitchTimer = 0;
     let glitchMode = 0;
-    let nextGlitchAt = 1.8;
+    let nextGlitchAt = 1.6;
 
     const drawMandala = (cx, cy, radius, rotation, alpha, hueShift = false) => {
       if (radius < 15 || alpha <= 0.02) return;
@@ -117,6 +160,61 @@ export default function DoomsdayTunnelVFX({ active }) {
       ctx.restore();
     };
 
+    const drawCalendarCard = (cx, cy, card, maxR, isGlitching) => {
+      const p = Math.pow(card.z, 1.55);
+      const dist = p * maxR * 0.72;
+      const x = cx + Math.cos(card.angle) * dist;
+      const y = cy + Math.sin(card.angle) * dist;
+      const cardW = 140 * (0.14 + p * 0.85);
+      const cardH = cardW * 1.33;
+      const alpha = Math.min(0.95, card.z * 1.45) * (card.z < 0.08 ? card.z / 0.08 : 1);
+      if (alpha <= 0.03 || cardW < 8) return;
+
+      ctx.save();
+      ctx.translate(x + (isGlitching ? (Math.random() - 0.5) * 14 : 0), y);
+      ctx.rotate(card.rot);
+      ctx.globalAlpha = alpha;
+
+      const r = Math.max(3, cardW * 0.09);
+      const hw = cardW / 2;
+      const hh = cardH / 2;
+
+      // Card body
+      ctx.fillStyle = '#0d0f0e';
+      ctx.strokeStyle = isGlitching ? 'rgba(34, 211, 238, 0.9)' : 'rgba(52, 211, 153, 0.75)';
+      ctx.lineWidth = Math.max(1, cardW * 0.015);
+      ctx.beginPath();
+      ctx.roundRect(-hw, -hh, cardW, cardH, r);
+      ctx.fill();
+      ctx.stroke();
+
+      // Top binder rings
+      const ringW = cardW * 0.14;
+      const ringH = cardH * 0.035;
+      ctx.fillStyle = '#171717';
+      ctx.fillRect(-hw * 0.65, -hh - ringH * 0.6, ringW, ringH);
+      ctx.fillRect(hw * 0.65 - ringW, -hh - ringH * 0.6, ringW, ringH);
+
+      // Header date text
+      ctx.fillStyle = 'rgba(167, 243, 208, 0.9)';
+      ctx.font = `bold ${Math.max(5, Math.round(cardW * 0.085))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(card.meta.header, 0, -hh * 0.58);
+
+      // Big countdown days number
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${Math.max(8, Math.round(cardW * 0.36))}px sans-serif`;
+      ctx.fillText(`${card.meta.daysLeft}`, 0, 0);
+
+      // Sub label
+      ctx.fillStyle = 'rgba(52, 211, 153, 0.85)';
+      ctx.font = `bold ${Math.max(4, Math.round(cardW * 0.065))}px sans-serif`;
+      ctx.fillText('TO REACH 2027', 0, hh * 0.62);
+
+      ctx.restore();
+    };
+
     const render = () => {
       t += 0.016;
       const w = window.innerWidth;
@@ -124,6 +222,12 @@ export default function DoomsdayTunnelVFX({ active }) {
       const cx = w / 2;
       const cy = h / 2;
       const maxR = Math.hypot(cx, cy) * 1.15;
+
+      // Spawn past cards one by one into the tunnel
+      if (t >= nextCardSpawnAt) {
+        spawnNextCard();
+        nextCardSpawnAt = t + 0.52;
+      }
 
       if (t >= nextGlitchAt) {
         glitchMode = Math.floor(Math.random() * 3) + 1;
@@ -145,8 +249,8 @@ export default function DoomsdayTunnelVFX({ active }) {
       ctx.fillRect(0, 0, w, h);
       ctx.translate(shakeX, shakeY);
 
-      const openProgress = Math.min(1, t / 1.3);
-      const portalScale = 0.22 + 0.78 * (1 - Math.pow(1 - openProgress, 3));
+      const openProgress = Math.min(1, t / 0.85);
+      const portalScale = 0.25 + 0.75 * (1 - Math.pow(1 - openProgress, 3));
 
       const bgGrad = ctx.createRadialGradient(cx, cy, maxR * 0.02, cx, cy, maxR);
       bgGrad.addColorStop(0, 'rgba(0, 0, 0, 1)');
@@ -194,6 +298,22 @@ export default function DoomsdayTunnelVFX({ active }) {
       drawMandala(cx, cy, Math.min(w, h) * 0.34 * portalScale, -t * 0.32, 0.32, glitchMode === 3);
       drawMandala(cx, cy, Math.min(w, h) * 0.56 * portalScale, t * 0.18, 0.22, false);
 
+      // Update & draw past calendar cards being sucked into the portal (15, 14, 13, ...)
+      for (let i = flyingCards.length - 1; i >= 0; i--) {
+        const card = flyingCards[i];
+        card.z -= card.speed * speedBoost;
+        card.rot += card.rotSpeed;
+        card.angle += 0.003;
+        if (card.z <= 0.02) {
+          flyingCards.splice(i, 1);
+        }
+      }
+      flyingCards.sort((a, b) => a.z - b.z);
+      for (const card of flyingCards) {
+        drawCalendarCard(cx, cy, card, maxR, glitchMode > 0);
+      }
+
+      // Glowing Doomsday runes sparking here and there
       for (const rn of runes) {
         rn.z += rn.speed * speedBoost;
         rn.rot += rn.rotSpeed;
@@ -251,13 +371,11 @@ export default function DoomsdayTunnelVFX({ active }) {
         drawLightning(cx, cy, maxR, glitchMode > 0 ? 0.85 : 0.45);
       }
 
-      if (t < 1.2) {
-        const ringAlpha = 1 - t / 1.2;
-        ctx.strokeStyle = `rgba(167, 243, 208, ${ringAlpha * 0.9})`;
-        ctx.lineWidth = 6 * ringAlpha;
-        ctx.beginPath();
-        ctx.arc(cx, cy, (t / 1.2) * maxR, 0, Math.PI * 2);
-        ctx.stroke();
+      // Sudden entry flash pulling into the tunnel (first 0.75s)
+      if (t < 0.75) {
+        const flashAlpha = Math.pow(1 - t / 0.75, 1.5);
+        ctx.fillStyle = `rgba(167, 243, 208, ${flashAlpha * 0.88})`;
+        ctx.fillRect(-16, -16, w + 32, h + 32);
       }
 
       if (glitchMode > 0) {
