@@ -14,7 +14,7 @@ import LokiTimelinePortal from './LokiTimelinePortal';
 import LokiMindStoneShatter from './LokiMindStoneShatter';
 import { incrementGlobalWish, isWishAllowed } from '../utils/wishesService';
 
-export default function CalendarPage({ dateText, daysRemaining, index, onTear, onEyeClick, isTop, isDarkMode, isTearLocked, isGandhiJayanti, isBirthday, onBirthdaySecret, isDiwali, forceDiwaliMode, diwaliPhase, diwaliRevealed, onCalendarReveal, diwaliPhoto, hasGandhiKey, hasCornerStar, onStarClick, shouldAnimateStarFlight, onDevTap, onDevHoldStart, onDevHoldEnd, onShareSpecialCard, globalLang, isSharedCardView, forceShowShareHint, isAyudhaPooja, isVijayadashami, onCtaReady, isDec16Blocked, lokiCrackStage = 0, onLokiCardTap, isDec16UnderlyingHidden, isDec17Card = false, isDec17Entrance = false, doomsdaySeqPhase = 'idle', activeBeams = null, beamTransforms = null, circleRadius = 98, previewAllBeams = false }) {
+export default function CalendarPage({ dateText, daysRemaining, index, onTear, onEyeClick, isTop, isDarkMode, isTearLocked, isGandhiJayanti, isBirthday, onBirthdaySecret, isDiwali, forceDiwaliMode, diwaliPhase, diwaliRevealed, onCalendarReveal, diwaliPhoto, hasGandhiKey, hasCornerStar, onStarClick, shouldAnimateStarFlight, onDevTap, onDevHoldStart, onDevHoldEnd, onShareSpecialCard, globalLang, isSharedCardView, forceShowShareHint, isAyudhaPooja, isVijayadashami, onCtaReady, isDec16Blocked, lokiCrackStage = 0, onLokiCardTap, isDec16UnderlyingHidden, isDec17Card = false, isDec17Entrance = false, doomsdaySeqPhase = 'idle', doomsdayAdIndex = 0, activeBeams = null, beamTransforms = null, circleRadius = 98, previewAllBeams = false }) {
   const [exitX, setExitX] = useState(0);
   const [exitY, setExitY] = useState(0);
   const [exitRotate, setExitRotate] = useState(0);
@@ -24,10 +24,11 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   const [glitchVariant, setGlitchVariant] = useState(0);
   const [glitchPulse, setGlitchPulse] = useState(0);
   const [dec17ZoomStarted, setDec17ZoomStarted] = useState(false);
-  const [adImageIndex, setAdImageIndex] = useState(0); // 0 -> AD1, 1 -> AD2, 2 -> AD3
   const [cardShiverOffset, setCardShiverOffset] = useState({ x: 0, y: 0, r: 0 });
-  const adImages = ['/Doomsday/AD1.jpg', '/Doomsday/AD2.jpg', '/Doomsday/AD3.jpg'];
-  const activeAdSrc = doomsdaySeqPhase === 'adCycle' ? adImages[adImageIndex % adImages.length] : '/Doomsday/AD1.jpg';
+  const adImages = ['/Doomsday/AD1.jpg', '/Doomsday/AD2.jpg', '/Doomsday/AD3.jpg', '/Doomsday/AD4.jpg', '/Doomsday/AD5.jpg'];
+  const activeAdSrc = doomsdaySeqPhase === 'adCycle'
+    ? adImages[Math.min(4, Math.max(0, doomsdayAdIndex))]
+    : '/Doomsday/DOOMSDAY.jpg';
 
   // Trigger slow zoom-in + fade-in reliably even when CalendarPage was already mounted underneath Dec 16
   useEffect(() => {
@@ -48,16 +49,12 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     }
   }, [isTop, isDec17Entrance]);
 
-  // Card shiver / shock while blackCardFlare, adCycle, and ad1RevealData phases run
+  // Card shiver / shock while adCycle and doomsdayRevealData phases run
   const isDoomsdayShaking = isTop && isDec17Card && (
-    doomsdaySeqPhase === 'blackCardFlare' ||
     doomsdaySeqPhase === 'adCycle' ||
-    doomsdaySeqPhase === 'ad1RevealData'
+    doomsdaySeqPhase === 'doomsdayRevealData'
   );
-  const hideDoomsdayCardText = isTop && isDec17Card && (
-    doomsdaySeqPhase === 'blackCardFlare' ||
-    doomsdaySeqPhase === 'adCycle'
-  );
+  const hideDoomsdayCardText = isTop && isDec17Card && doomsdaySeqPhase === 'adCycle';
 
   useEffect(() => {
     if (!isDoomsdayShaking) {
@@ -74,58 +71,20 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     return () => clearInterval(id);
   }, [isDoomsdayShaking]);
 
-  // Flash/glitch on AD1 -> AD2 -> AD3 during adCycle, and flash onto AD1 when ad1RevealData triggers
+  // Trigger sharp glitch burst whenever AD1..AD5 switches or DOOMSDAY.jpg reveals
   useEffect(() => {
     if (!isTop || !isDec17Card) return;
-    if (doomsdaySeqPhase === 'ad1RevealData') {
-      setAdImageIndex(0);
-      setGlitchVariant(7);
-      setGlitchPulse(p => p + 1);
-      const t = setTimeout(() => setGlitchVariant(0), 320);
-      return () => clearTimeout(t);
-    }
-    if (doomsdaySeqPhase !== 'adCycle') {
-      setAdImageIndex(0);
-      return;
-    }
-    let active = true;
-    let stepTimer = null;
-    let glitchOffTimer = null;
-
-    const cycleNext = () => {
-      if (!active) return;
-      const v = Math.floor(Math.random() * 13) + 1;
+    if (doomsdaySeqPhase === 'adCycle' || doomsdaySeqPhase === 'doomsdayRevealData') {
+      const v = doomsdaySeqPhase === 'doomsdayRevealData' ? 7 : (Math.floor(Math.random() * 13) + 1);
       setGlitchVariant(v);
       setGlitchPulse(p => p + 1);
-      setAdImageIndex(i => (i + 1) % 3);
-
-      glitchOffTimer = setTimeout(() => {
-        if (active) setGlitchVariant(0);
-      }, 260);
-
-      stepTimer = setTimeout(cycleNext, 1800 + Math.random() * 1000);
-    };
-
-    // Initial flash into AD1
-    setGlitchVariant(7);
-    glitchOffTimer = setTimeout(() => {
-      if (active) setGlitchVariant(0);
-    }, 260);
-    stepTimer = setTimeout(cycleNext, 1900);
-
-    return () => {
-      active = false;
-      clearTimeout(stepTimer);
-      clearTimeout(glitchOffTimer);
-    };
-  }, [isTop, isDec17Card, doomsdaySeqPhase]);
+      const t = setTimeout(() => setGlitchVariant(0), 280);
+      return () => clearTimeout(t);
+    }
+  }, [isTop, isDec17Card, doomsdaySeqPhase, doomsdayAdIndex]);
 
   useEffect(() => {
-    if (!isTop || !isDec17Card || doomsdaySeqPhase === 'blackCardFlare' || doomsdaySeqPhase === 'adCycle' || doomsdaySeqPhase === 'tunnel' || doomsdaySeqPhase === 'tunnelExplode') {
-      if (doomsdaySeqPhase !== 'adCycle' && doomsdaySeqPhase !== 'ad1RevealData') {
-        setGlitchVariant(0);
-        setGlitchPulse(0);
-      }
+    if (!isTop || !isDec17Card || doomsdaySeqPhase === 'adCycle' || doomsdaySeqPhase === 'doomsdayRevealData' || doomsdaySeqPhase === 'tunnel' || doomsdaySeqPhase === 'tunnelExplode') {
       return;
     }
     let active = true;
@@ -611,18 +570,8 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             display: isTop && isDec16Blocked && lokiCrackStage >= 5 ? 'none' : 'flex'
           }}
         >
-          {/* Dec 17 Black-to-Flare transition (before AD images appear) */}
-          {isTop && isDec17Card && doomsdaySeqPhase === 'blackCardFlare' && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: [0, 0.2, 0.9, 0.45] }}
-              transition={{ duration: 2.0, ease: 'easeInOut' }}
-              className="absolute inset-0 rounded-3xl pointer-events-none z-10 bg-[radial-gradient(circle_at_center,_rgba(167,243,208,0.85)_0%,_rgba(16,185,129,0.45)_45%,_rgba(0,0,0,0.98)_85%)]"
-            />
-          )}
-
-          {/* Dec 17 Avengers: Doomsday background image + sweeping sunlight/emerald beam (hidden during blackCardFlare) */}
-          {isDec17Card && doomsdaySeqPhase !== 'blackCardFlare' && (
+          {/* Dec 17 Avengers: Doomsday background image (AD1..AD5 -> DOOMSDAY.jpg) + sweeping sunlight/emerald beam */}
+          {isDec17Card && (
             <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none z-0">
               <img
                 src={activeAdSrc}
@@ -1101,6 +1050,44 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                     onPointerLeave={(e) => { e.stopPropagation(); if (onDevHoldEnd) onDevHoldEnd(); }}
                   >
                     <span className={`text-[9px] sm:text-[10px] font-bold tracking-[0.2em] uppercase ${pillTextOutline}`}>
+                      To reach 2027
+                    </span>
+                  </div>
+                </div>
+              </>
+            ) : isDec17Card && !hideDoomsdayCardText ? (
+              <>
+                {/* Top Date Header */}
+                <div className="pt-8 sm:pt-9 px-8 flex flex-col items-center w-full z-10 relative">
+                  <h2 className="text-base sm:text-lg font-black tracking-widest uppercase text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                    {dateText}
+                  </h2>
+                </div>
+
+                {/* Clear center spacer so DOOMSDAY.jpg artwork shows unobstructed */}
+                <div className="flex-1" />
+
+                {/* Bottom "Today 15th day" + "To reach 2027" */}
+                <div className="pb-5 sm:pb-7 px-6 flex flex-col items-center justify-end w-full z-10 relative gap-2.5">
+                  <div className="flex items-baseline gap-2 bg-black/55 backdrop-blur-sm px-4 py-1.5 rounded-2xl border border-emerald-400/40 shadow-[0_0_20px_rgba(0,0,0,0.8)]">
+                    <span className="font-bold text-[10px] sm:text-xs tracking-widest uppercase text-emerald-300">
+                      Today
+                    </span>
+                    <span className="text-3xl sm:text-4xl font-black leading-none tracking-tight text-white drop-shadow-[0_0_16px_rgba(16,185,129,0.75)]">
+                      {daysRemaining}
+                    </span>
+                    <span className="font-bold text-xs sm:text-sm italic text-emerald-200">
+                      th day
+                    </span>
+                  </div>
+                  <div
+                    className="px-6 py-2 rounded-full border-2 cursor-default select-none transition-all duration-700 bg-black/90 border-emerald-400/80 text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.45)]"
+                    onClick={(e) => { e.stopPropagation(); if (onDevTap) onDevTap(); }}
+                    onPointerDown={(e) => { e.stopPropagation(); if (onDevHoldStart) onDevHoldStart(); }}
+                    onPointerUp={(e) => { e.stopPropagation(); if (onDevHoldEnd) onDevHoldEnd(); }}
+                    onPointerLeave={(e) => { e.stopPropagation(); if (onDevHoldEnd) onDevHoldEnd(); }}
+                  >
+                    <span className="text-[10px] sm:text-xs font-bold tracking-[0.2em] uppercase text-emerald-300">
                       To reach 2027
                     </span>
                   </div>

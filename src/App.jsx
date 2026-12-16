@@ -309,7 +309,8 @@ function App() {
   const [doomsdayMediaPhase, setDoomsdayMediaPhase] = useState('idle'); // 'idle' | 'video' | 'audioOnly'
   const [dec17EntranceActive, setDec17EntranceActive] = useState(false);
   const [postShatterGlitchStage, setPostShatterGlitchStage] = useState(0);
-  const [doomsdaySeqPhase, setDoomsdaySeqPhase] = useState('idle'); // 'idle' | 'tunnel' | 'tunnelExplode' | 'blackCardFlare' | 'adCycle' | 'ad1RevealData' | 'flashFinale'
+  const [doomsdaySeqPhase, setDoomsdaySeqPhase] = useState('idle'); // 'idle' | 'tunnel' | 'tunnelExplode' | 'adCycle' | 'doomsdayRevealData' | 'flashFinale'
+  const [doomsdayAdIndex, setDoomsdayAdIndex] = useState(0); // 0..4 for AD1..AD5
   const [doomsdayNeedsUnmute, setDoomsdayNeedsUnmute] = useState(false);
   const doomsdayVideoRef = useRef(null);
   const doomsdayPrimedRef = useRef(false);
@@ -574,14 +575,15 @@ function App() {
     }, 50);
   };
 
-  // Dec 16 shatter -> ~3s black screen + Dooms Voice -> Sudden Flash -> 45s Tunnel -> 46th sec Tunnel Explode & Scatter -> Black-to-Flare Shaking Card -> AD1->AD2->AD3 -> 3s before end AD1 + Today data -> End normal glow+glitch
+  // Dec 16 shatter -> ~3s black screen + Dooms Voice -> Sudden Flash -> 14..1 images in Tunnel until 45s -> 46th sec Explode & Scatter -> AD1..AD5 paced to remaining length -> Last 3s DOOMSDAY.jpg + bottom Today data -> Audio End flash
   useEffect(() => {
     if (!(isDec16Card && lokiCrackStage === 5)) return;
     let explodedAt45 = false;
-    let revealedData = false;
+    let enteredAdCycle = false;
+    let revealedFinalDoomsday = false;
+    let adStartTime = 46.7;
     let tunnelTimer = null;
-    let toBlackCardTimer = null;
-    let toAdCycleTimer = null;
+    let toAdCardTimer = null;
     let finaleTimer = null;
 
     const trigger45sExplosion = () => {
@@ -589,16 +591,15 @@ function App() {
       explodedAt45 = true;
       setDoomsdaySeqPhase('tunnelExplode');
 
-      // After cards scatter outward (~1.8s), swap cleanly to centered shaking black-to-flare Dec 17 card
-      toBlackCardTimer = setTimeout(() => {
+      // After scatter burst (~1.7s), centered Dec 17 card appears directly on AD1 shaking
+      toAdCardTimer = setTimeout(() => {
+        enteredAdCycle = true;
+        adStartTime = doomVoiceAudioRef.current ? doomVoiceAudioRef.current.currentTime : 46.7;
+        setDoomsdayAdIndex(0);
         setCalendarDate(prev => addDays(prev, 1));
         setLokiCrackStage(0);
-        setDoomsdaySeqPhase('blackCardFlare');
-
-        toAdCycleTimer = setTimeout(() => {
-          setDoomsdaySeqPhase(prev => (prev === 'blackCardFlare' ? 'adCycle' : prev));
-        }, 2000);
-      }, 1800);
+        setDoomsdaySeqPhase('adCycle');
+      }, 1700);
     };
 
     const startTimer = setTimeout(() => {
@@ -609,15 +610,17 @@ function App() {
           if (!explodedAt45 && audio.currentTime >= 45) {
             trigger45sExplosion();
           }
-          if (
-            explodedAt45 &&
-            !revealedData &&
-            audio.duration &&
-            isFinite(audio.duration) &&
-            audio.duration - audio.currentTime <= 3.2
-          ) {
-            revealedData = true;
-            setDoomsdaySeqPhase('ad1RevealData');
+          if (enteredAdCycle && !revealedFinalDoomsday && audio.duration && isFinite(audio.duration)) {
+            const revealAt = Math.max(adStartTime + 5, audio.duration - 3.0);
+            if (audio.currentTime >= revealAt) {
+              revealedFinalDoomsday = true;
+              setDoomsdaySeqPhase('doomsdayRevealData');
+            } else {
+              const span = Math.max(1, revealAt - adStartTime);
+              const progress = Math.max(0, Math.min(0.999, (audio.currentTime - adStartTime) / span));
+              const nextIdx = Math.min(4, Math.floor(progress * 5)); // 0=AD1, 1=AD2, 2=AD3, 3=AD4, 4=AD5
+              setDoomsdayAdIndex(prev => (prev !== nextIdx ? nextIdx : prev));
+            }
           }
         };
         audio.onended = () => {
@@ -642,8 +645,7 @@ function App() {
       clearTimeout(startTimer);
       if (tunnelTimer) clearTimeout(tunnelTimer);
       clearTimeout(fallback45s);
-      if (toBlackCardTimer) clearTimeout(toBlackCardTimer);
-      if (toAdCycleTimer) clearTimeout(toAdCycleTimer);
+      if (toAdCardTimer) clearTimeout(toAdCardTimer);
       if (finaleTimer) clearTimeout(finaleTimer);
     };
   }, [isDec16Card, lokiCrackStage]);
@@ -1405,6 +1407,7 @@ function App() {
     doomsdayPhaseRef.current = 'idle';
     setDoomsdayMediaPhase('idle');
     setDoomsdaySeqPhase('idle');
+    setDoomsdayAdIndex(0);
     setDec17EntranceActive(false);
     setPostShatterGlitchStage(0);
     setDoomsdayNeedsUnmute(false);
@@ -2036,6 +2039,7 @@ function App() {
                       isDec17Card={page.isDec17Card}
                       isDec17Entrance={page.index === 0 && dec17EntranceActive}
                       doomsdaySeqPhase={page.index === 0 ? doomsdaySeqPhase : 'idle'}
+                      doomsdayAdIndex={page.index === 0 ? doomsdayAdIndex : 0}
                       onLokiCardTap={() => {
                         if (navigator.vibrate) navigator.vibrate(30);
                         // Prime Doom Voice audio inside user gesture so it plays automatically without browser UI
@@ -2216,10 +2220,11 @@ function App() {
           onClose={() => setShowLightToolbox(false)}
         />
       )}
-      {/* 45s Doomsday Emerald Cloud Tunnel VFX + 46th sec Scatter Explosion */}
+      {/* 45s Doomsday Emerald Cloud Tunnel VFX (14..1 reverse images) + 46th sec Scatter Explosion */}
       <DoomsdayTunnelVFX
         active={doomsdaySeqPhase === 'tunnel' || doomsdaySeqPhase === 'tunnelExplode'}
         exploding={doomsdaySeqPhase === 'tunnelExplode'}
+        preload={isDec16Card || doomsdaySeqPhase !== 'idle'}
       />
 
       {/* Final Green Explosion Flash when Dooms Voice finishes */}
