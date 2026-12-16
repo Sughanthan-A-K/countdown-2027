@@ -19,7 +19,7 @@ const POST_TUNNEL_IMAGE_PATHS = [
  */
 function createDownscaledCardCanvas(img) {
   try {
-    const maxDim = 300;
+    const maxDim = 720; // Sharp HD quality for mobile retina screens while staying GPU-fast
     const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
     const w = aspect >= 1 ? maxDim : Math.round(maxDim * aspect);
     const h = aspect >= 1 ? Math.round(maxDim / aspect) : maxDim;
@@ -85,6 +85,9 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       postImagesRef.current = POST_TUNNEL_IMAGE_PATHS.map((src) => {
         const img = new Image();
         img.src = src;
+        img.onload = () => {
+          img.decode?.().catch(() => {});
+        };
         return img;
       });
     }
@@ -98,8 +101,7 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
     let rafId = null;
 
     const resize = () => {
-      const isMobile = window.innerWidth < 768;
-      const dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.35);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.floor(window.innerWidth * dpr);
       canvas.height = Math.floor(window.innerHeight * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -111,9 +113,9 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
 
     let nextImageIdx = 0;
     const flyingCards = [];
-    // Real-time seconds: 14 cards over ~34s so all 14 enter from outside & glide into vortex before 45s
-    const SPAWN_INTERVAL = 2.45;
-    let nextCardSpawnAt = 0.15;
+    // Real-time seconds: 14 cards over ~42s tunnel so 1.jpg is pulling right into center at 45s explosion
+    const SPAWN_INTERVAL = 2.7;
+    let nextCardSpawnAt = 0.2;
 
     const spawnNextCard = () => {
       if (nextImageIdx >= REVERSE_IMAGE_PATHS.length) return;
@@ -126,7 +128,7 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
         angle,
         rot: (Math.random() - 0.5) * 0.24,
         rotSpeed: (Math.random() - 0.5) * 0.36, // rad/sec
-        speed: 0.17, // z-units/sec (~8.5s full glide from 1.50 -> 0.05)
+        speed: 0.165, // z-units/sec (~8.9s glide so 1.jpg is visibly pulling in right at 45s)
         glitchPhase: Math.random() * 10,
       });
     };

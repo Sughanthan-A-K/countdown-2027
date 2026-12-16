@@ -712,7 +712,10 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                     alt="Avengers: Doomsday"
                     loading="eager"
                     decoding="sync"
-                    style={isActive && topAdClip ? { clipPath: topAdClip } : undefined}
+                    style={{
+                      ...(isActive && topAdClip ? { clipPath: topAdClip } : {}),
+                      willChange: 'opacity, transform',
+                    }}
                     className={`absolute inset-0 w-full h-full object-cover ${
                       isActive ? `z-[2] opacity-100 ${glitchImgClass}` :
                       isNextBehind ? 'z-[1] opacity-100' : 'z-0 opacity-0'
