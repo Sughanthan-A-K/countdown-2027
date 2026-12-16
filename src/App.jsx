@@ -580,6 +580,7 @@ function App() {
   const dec16AudioCtxRef = useRef(null);
   const laserBeamBufferRef = useRef(null);
   const laserBeamTimersRef = useRef([]);
+  const dec16ShatterTimerRef = useRef(null);
 
   // Preload Tap 1..3 + decode Laser single beam sound into Web Audio buffer when on Dec 16
   useEffect(() => {
@@ -687,9 +688,10 @@ function App() {
     }, 50);
   };
 
-  // Toggle Pause/Play cleanly anywhere after Dec 16 card explodes
+  // Toggle Pause/Play cleanly once the tunnel starts playing (ignore Dec 16 taps / 3s initial blackout)
   const toggleDoomsdaySequencePlayPause = () => {
     if (!isDoomsdaySeqRunning) return;
+    if (doomsdaySeqPhase !== 'tunnel' && doomsdaySeqPhase !== 'tunnelExplode' && doomsdaySeqPhase !== 'adCycle') return;
     const audio = doomVoiceAudioRef.current;
     if (!audio) return;
     if (audio.paused) {
@@ -1568,6 +1570,10 @@ function App() {
   };
   const resetDoomsdayMedia = () => {
     clearLaserBeamTimers();
+    if (dec16ShatterTimerRef.current) {
+      clearTimeout(dec16ShatterTimerRef.current);
+      dec16ShatterTimerRef.current = null;
+    }
     doomsdayPhaseRef.current = 'idle';
     doomsdayShatterTriggeredRef.current = false;
     setDoomsdayRunId(0);
@@ -2216,6 +2222,8 @@ function App() {
                       doomsdayAdIndex={page.index === 0 ? doomsdayAdIndex : 0}
                       isDoomsdayPaused={page.index === 0 && isDoomsdayPaused}
                       onLokiCardTap={() => {
+                        // Strictly allow ONLY 3 taps on Dec 16; 4th+ tap must never force-shatter early
+                        if (lokiCrackStage >= 3) return;
                         if (navigator.vibrate) navigator.vibrate(30);
                         // Unlock Web Audio context + prime Doom Voice audio inside user gesture
                         if (dec16AudioCtxRef.current && dec16AudioCtxRef.current.state === 'suspended') {
@@ -2240,7 +2248,7 @@ function App() {
                           });
                         }
 
-                        const nextStage = lokiCrackStage < 3 ? lokiCrackStage + 1 : 5;
+                        const nextStage = lokiCrackStage + 1;
                         if (nextStage === 1) {
                           playDec16TapAudio(1);
                         } else if (nextStage === 2) {
@@ -2258,20 +2266,18 @@ function App() {
                             }, delayMs);
                             laserBeamTimersRef.current.push(t);
                           });
+
+                          setIsDarkMode(true);
+                          localStorage.setItem('isDarkMode', 'true');
+                          if (dec16ShatterTimerRef.current) clearTimeout(dec16ShatterTimerRef.current);
+                          // Tap 3: Card cracks/beams, then shatters naturally after 4.5s
+                          dec16ShatterTimerRef.current = setTimeout(() => {
+                            dec16ShatterTimerRef.current = null;
+                            setLokiCrackStage(5);
+                          }, 4500);
                         }
 
-                        setLokiCrackStage(prev => {
-                          const next = prev < 3 ? prev + 1 : 5;
-                          if (next === 3) {
-                            setIsDarkMode(true);
-                            localStorage.setItem('isDarkMode', 'true');
-                            // Tap 3: Card cracks/beams, then shatters after 4.5s
-                            setTimeout(() => {
-                              setLokiCrackStage(5);
-                            }, 4500);
-                          }
-                          return next;
-                        });
+                        setLokiCrackStage(prev => (prev < 3 ? prev + 1 : prev));
                       }}
                     />
                   ))
