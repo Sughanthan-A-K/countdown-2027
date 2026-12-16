@@ -34,15 +34,25 @@ function App() {
     const devStored = localStorage.getItem('devOverrideDate');
     const stored = localStorage.getItem('lastTornDate');
     const today = normalizeDate(new Date());
+    const dec17Time = new Date(2026, 11, 17).getTime();
+    const doomsdayDone = !isDev && localStorage.getItem('doomsdayEventDone_2026') === 'true';
 
-    if (isSharedDoomsdayEntry && (isDev || today.getTime() >= new Date(2026, 11, 17).getTime())) {
+    // Shared ?card=doomsday always starts on Dec 16 for anyone who hasn't completed the full flow yet
+    if (isSharedDoomsdayEntry && !doomsdayDone && (isDev || today.getTime() >= dec17Time)) {
       return new Date(2026, 11, 16);
     }
     if (isDev && devStored) {
       return normalizeDate(new Date(parseInt(devStored, 10)));
     }
-    if (isDone && stored && !isDev) {
-      return new Date(parseInt(stored, 10));
+    if ((isDone || doomsdayDone) && stored && !isDev) {
+      const parsed = normalizeDate(new Date(parseInt(stored, 10)));
+      if (doomsdayDone && parsed.getTime() < dec17Time) {
+        return new Date(2026, 11, 17);
+      }
+      return parsed;
+    }
+    if (doomsdayDone && !isDev) {
+      return new Date(2026, 11, 17);
     }
     return today;
   });
@@ -714,6 +724,18 @@ function App() {
     let finaleTimer = null;
     let pollTimer = null;
 
+    const markDoomsdayCompleted = () => {
+      try {
+        if (localStorage.getItem('isDevMode') === 'true') return;
+        localStorage.setItem('doomsdayEventDone_2026', 'true');
+        const dec17Ms = new Date(2026, 11, 17).getTime();
+        const prevTorn = parseInt(localStorage.getItem('lastTornDate') || '0', 10);
+        if (!prevTorn || isNaN(prevTorn) || prevTorn < dec17Ms) {
+          localStorage.setItem('lastTornDate', dec17Ms.toString());
+        }
+      } catch (_) {}
+    };
+
     const syncTimeline = () => {
       const audio = doomVoiceAudioRef.current;
       if (!audio) return;
@@ -748,6 +770,7 @@ function App() {
             setDoomsdaySeqPhase('idle');
             setIsDoomsdaySeqRunning(false);
             setIsDoomsdayPaused(false);
+            markDoomsdayCompleted();
           }, 550);
         } else {
           const span = Math.max(1, revealAt - adStartTime);
@@ -766,11 +789,15 @@ function App() {
         audio.onended = () => {
           setIsDoomsdaySeqRunning(false);
           setIsDoomsdayPaused(false);
-          if (finishedFinale) return;
+          if (finishedFinale) {
+            markDoomsdayCompleted();
+            return;
+          }
           finishedFinale = true;
           setDoomsdaySeqPhase('flashFinale');
           finaleTimer = setTimeout(() => {
             setDoomsdaySeqPhase('idle');
+            markDoomsdayCompleted();
           }, 550);
         };
       }
@@ -1779,6 +1806,7 @@ function App() {
                       localStorage.removeItem('ayudhaPoojaEventDone_2026');
                       localStorage.removeItem('has_seen_diwali_rocket_share_hint');
                       localStorage.removeItem('diwaliEventDone_2026');
+                      localStorage.removeItem('doomsdayEventDone_2026');
                     } catch (e) {}
 
                     // Reset Loki Multiverse crack stages & Doomsday media
