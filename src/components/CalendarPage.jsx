@@ -14,7 +14,7 @@ import LokiTimelinePortal from './LokiTimelinePortal';
 import LokiMindStoneShatter from './LokiMindStoneShatter';
 import { incrementGlobalWish, isWishAllowed } from '../utils/wishesService';
 
-export default function CalendarPage({ dateText, daysRemaining, index, onTear, onEyeClick, isTop, isDarkMode, isTearLocked, isGandhiJayanti, isBirthday, onBirthdaySecret, isDiwali, forceDiwaliMode, diwaliPhase, diwaliRevealed, onCalendarReveal, diwaliPhoto, hasGandhiKey, hasCornerStar, onStarClick, shouldAnimateStarFlight, onDevTap, onDevHoldStart, onDevHoldEnd, onShareSpecialCard, globalLang, isSharedCardView, forceShowShareHint, isAyudhaPooja, isVijayadashami, onCtaReady, isDec16Blocked, lokiCrackStage = 0, onLokiCardTap, isDec16UnderlyingHidden, isDec17Card = false, isDec17Entrance = false, doomsdaySeqPhase = 'idle', doomsdayAdIndex = 0, activeBeams = null, beamTransforms = null, circleRadius = 98, previewAllBeams = false }) {
+export default function CalendarPage({ dateText, daysRemaining, index, onTear, onEyeClick, isTop, isDarkMode, isTearLocked, isGandhiJayanti, isBirthday, onBirthdaySecret, isDiwali, forceDiwaliMode, diwaliPhase, diwaliRevealed, onCalendarReveal, diwaliPhoto, hasGandhiKey, hasCornerStar, onStarClick, shouldAnimateStarFlight, onDevTap, onDevHoldStart, onDevHoldEnd, onShareSpecialCard, globalLang, isSharedCardView, forceShowShareHint, isAyudhaPooja, isVijayadashami, onCtaReady, isDec16Blocked, lokiCrackStage = 0, onLokiCardTap, isDec16UnderlyingHidden, isDec17Card = false, isDec17Entrance = false, doomsdaySeqPhase = 'idle', doomsdayAdIndex = 0, isDoomsdayPaused = false, activeBeams = null, beamTransforms = null, circleRadius = 98, previewAllBeams = false }) {
   const [exitX, setExitX] = useState(0);
   const [exitY, setExitY] = useState(0);
   const [exitRotate, setExitRotate] = useState(0);
@@ -88,10 +88,10 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   const isDoomsdayShaking = isTop && isDec17Card && doomsdaySeqPhase === 'adCycle';
   const hideDoomsdayCardText = isTop && isDec17Card && doomsdaySeqPhase === 'adCycle';
 
-  // Continuous layered random-shape glitch during adCycle (extra rapid multi-AD1..4 chaos on AD5)
+  // Continuous layered random-shape glitch during adCycle (pauses cleanly when isDoomsdayPaused)
   useEffect(() => {
-    if (!isTop || !isDec17Card || doomsdaySeqPhase !== 'adCycle') {
-      setPeekGlitchClip(null);
+    if (!isTop || !isDec17Card || doomsdaySeqPhase !== 'adCycle' || isDoomsdayPaused) {
+      if (doomsdaySeqPhase !== 'adCycle') setPeekGlitchClip(null);
       return;
     }
     let active = true;
@@ -119,7 +119,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
       clearTimeout(t1);
       clearTimeout(t2);
     };
-  }, [isTop, isDec17Card, doomsdaySeqPhase, clampedAdIdx]);
+  }, [isTop, isDec17Card, doomsdaySeqPhase, clampedAdIdx, isDoomsdayPaused]);
 
   // Hero strike VFX on each AD transition:
   // AD1->AD2: Thor flickering yellow-orange lightning (2.5s)
@@ -535,7 +535,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             ? { duration: 2.8, ease: [0.16, 1, 0.3, 1] }
             : { duration: 0.2 }
         }
-        className={`relative pt-4 w-full flex justify-center ${isDoomsdayShaking ? 'doomsday-shake-active' : ''}`}
+        className={`relative pt-4 w-full flex justify-center ${isDoomsdayShaking && !isDoomsdayPaused ? 'doomsday-shake-active' : ''}`}
       >
         {/* Top binder rings / anchor tabs */}
         {!(isTop && isDec16Blocked && lokiCrackStage >= 5) && (
@@ -700,7 +700,8 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                     decoding="sync"
                     style={{
                       ...(isActive && topAdClip ? { clipPath: topAdClip } : {}),
-                      willChange: 'opacity, transform',
+                      visibility: (isActive || isNextBehind) ? 'visible' : 'hidden',
+                      willChange: (isActive || isNextBehind) ? 'opacity, transform' : 'auto',
                     }}
                     className={`absolute inset-0 w-full h-full object-cover ${
                       isActive ? `z-[2] opacity-100 ${glitchImgClass}` :

@@ -62,12 +62,14 @@ function createCloudPuffSprite() {
  *   before the 45s explosion regardless of device refresh/FPS rate
  * - Offscreen downscaled card sprites + baked cloud puff sprite for zero lag on mobile
  */
-export default function DoomsdayTunnelVFX({ active, exploding = false, preload = false }) {
+export default function DoomsdayTunnelVFX({ active, exploding = false, preload = false, paused = false }) {
   const canvasRef = useRef(null);
   const explodingRef = useRef(exploding);
+  const pausedRef = useRef(paused);
   const loadedCardsRef = useRef([]);
   const postImagesRef = useRef([]);
   explodingRef.current = exploding;
+  pausedRef.current = paused;
 
   useEffect(() => {
     if (!preload && !active) return;
@@ -309,7 +311,8 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
     };
 
     const render = (now) => {
-      const dt = Math.min(0.1, Math.max(0.001, (now - lastNow) / 1000));
+      const isPaused = pausedRef.current;
+      const dt = isPaused ? 0 : Math.min(0.1, Math.max(0.001, (now - lastNow) / 1000));
       lastNow = now;
       t += dt;
 
