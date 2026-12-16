@@ -313,6 +313,10 @@ function App() {
   const [doomsdayAdIndex, setDoomsdayAdIndex] = useState(0); // 0..4 for AD1..AD5
   const [doomsdayRunId, setDoomsdayRunId] = useState(0);
   const doomsdayShatterTriggeredRef = useRef(false);
+  const [showDoomsdayScrubber, setShowDoomsdayScrubber] = useState(false);
+  const [scrubberTime, setScrubberTime] = useState(0);
+  const [scrubberDuration, setScrubberDuration] = useState(120);
+  const [scrubberPlaying, setScrubberPlaying] = useState(false);
   const [doomsdayNeedsUnmute, setDoomsdayNeedsUnmute] = useState(false);
   const doomsdayVideoRef = useRef(null);
   const doomsdayPrimedRef = useRef(false);
@@ -468,10 +472,111 @@ function App() {
           return willOpen;
         });
       }
+      if (e.shiftKey && (e.key === 'D' || e.key === 'd')) {
+        e.preventDefault();
+        setShowDoomsdayScrubber(prev => !prev);
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
+
+  const ensureDoomAudio = () => {
+    if (!doomVoiceAudioRef.current) {
+      const a = new Audio(encodeURI('/Doomsday/Dooms Voice.mp3'));
+      a.preload = 'auto';
+      a.loop = false;
+      doomVoiceAudioRef.current = a;
+    }
+    return doomVoiceAudioRef.current;
+  };
+
+  const applyStageAtAudioTime = (t, durRaw) => {
+    const dur = durRaw && isFinite(durRaw) && durRaw > 10 ? durRaw : 120;
+    const adStart = 46.7;
+    const revealAt = Math.max(adStart + 5, dur - 2.0);
+    setIsDarkMode(true);
+    localStorage.setItem('isDarkMode', 'true');
+
+    if (t < 3.0) {
+      setCalendarDate(new Date(2026, 11, 16));
+      setLokiCrackStage(5);
+      setDoomsdaySeqPhase('idle');
+    } else if (t < 45.0) {
+      setCalendarDate(new Date(2026, 11, 16));
+      setLokiCrackStage(5);
+      setDoomsdaySeqPhase('tunnel');
+    } else if (t < adStart) {
+      setCalendarDate(new Date(2026, 11, 16));
+      setLokiCrackStage(5);
+      setDoomsdaySeqPhase('tunnelExplode');
+    } else if (t < revealAt) {
+      const span = Math.max(1, revealAt - adStart);
+      const progress = Math.max(0, Math.min(0.999, (t - adStart) / span));
+      const nextIdx = Math.min(4, Math.floor(progress * 5));
+      setCalendarDate(new Date(2026, 11, 17));
+      setLokiCrackStage(0);
+      setDoomsdayAdIndex(nextIdx);
+      setDoomsdaySeqPhase('adCycle');
+    } else {
+      setCalendarDate(new Date(2026, 11, 17));
+      setLokiCrackStage(0);
+      setDoomsdaySeqPhase('idle');
+    }
+  };
+
+  const scrubDoomsdayTo = (targetTime) => {
+    const audio = ensureDoomAudio();
+    const dur = audio.duration && isFinite(audio.duration) ? audio.duration : scrubberDuration;
+    const clamped = Math.max(0, Math.min(dur, targetTime));
+    try {
+      audio.currentTime = clamped;
+    } catch (_) {}
+    setScrubberTime(clamped);
+    applyStageAtAudioTime(clamped, dur);
+  };
+
+  const toggleDoomsdayPlayPause = () => {
+    const audio = ensureDoomAudio();
+    const dur = audio.duration && isFinite(audio.duration) ? audio.duration : scrubberDuration;
+    if (audio.paused) {
+      applyStageAtAudioTime(audio.currentTime || 0, dur);
+      audio.play().then(() => setScrubberPlaying(true)).catch(() => {});
+    } else {
+      audio.pause();
+      setScrubberPlaying(false);
+    }
+  };
+
+  // Sync scrubber UI & stages while Doomsday Timeline Scrubber is open + Spacebar play/pause
+  useEffect(() => {
+    if (!showDoomsdayScrubber) return;
+    const audio = ensureDoomAudio();
+    const syncUi = () => {
+      const dur = audio.duration && isFinite(audio.duration) ? audio.duration : 120;
+      setScrubberDuration(dur);
+      setScrubberTime(audio.currentTime || 0);
+      setScrubberPlaying(!audio.paused && !audio.ended);
+      if (!audio.paused && !audio.ended) {
+        applyStageAtAudioTime(audio.currentTime || 0, dur);
+      }
+    };
+    const interval = setInterval(syncUi, 120);
+    const onSpace = (e) => {
+      const tag = e.target?.tagName?.toLowerCase();
+      if (tag === 'input' && e.target.type !== 'range') return;
+      if (e.code === 'Space' || e.key === ' ') {
+        e.preventDefault();
+        toggleDoomsdayPlayPause();
+      }
+    };
+    window.addEventListener('keydown', onSpace);
+    syncUi();
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('keydown', onSpace);
+    };
+  }, [showDoomsdayScrubber]);
 
   // Ensure Loki crack stage is strictly 0 whenever we are NOT on Dec 16 (or if dev mode is off)
   // Loki Multiverse easter egg is only active when Dec 17+ has arrived (or in devMode for testing)
@@ -2377,6 +2482,79 @@ function App() {
               Tap for sound
             </button>
           )}
+        </div>
+      )}
+
+      {/* Doomsday Timeline Scrubber Toolbox (Shortcut: Shift + D | Spacebar: Play/Pause) */}
+      {showDoomsdayScrubber && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[94vw] max-w-[540px] bg-neutral-950/95 border border-emerald-500/50 rounded-2xl p-3.5 text-white z-[3000] shadow-[0_0_35px_rgba(0,0,0,0.9)] backdrop-blur-md space-y-2.5">
+          <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center gap-2">
+              <span className="font-black tracking-wider uppercase text-emerald-400">
+                Doomsday Timeline
+              </span>
+              <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 font-mono text-[10px]">
+                {scrubberTime < 3 ? 'Black' :
+                 scrubberTime < 45 ? 'Tunnel' :
+                 scrubberTime < 46.7 ? 'Explode' :
+                 scrubberTime < Math.max(51.7, scrubberDuration - 2) ? `AD${Math.min(5, Math.floor(((scrubberTime - 46.7) / Math.max(1, scrubberDuration - 2 - 46.7)) * 5) + 1)}` :
+                 'DOOMSDAY'}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-neutral-400">
+                {Math.floor(scrubberTime / 60)}:{String(Math.floor(scrubberTime % 60)).padStart(2, '0')} / {Math.floor(scrubberDuration / 60)}:{String(Math.floor(scrubberDuration % 60)).padStart(2, '0')}
+              </span>
+              <button
+                onClick={() => setShowDoomsdayScrubber(false)}
+                className="p-1 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={toggleDoomsdayPlayPause}
+              className="px-3 py-1.5 rounded-lg bg-emerald-500 text-black font-black text-[11px] uppercase tracking-wider hover:bg-emerald-400 shrink-0"
+            >
+              {scrubberPlaying ? 'Pause' : 'Play'}
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={scrubberDuration || 120}
+              step={0.1}
+              value={scrubberTime}
+              onChange={(e) => scrubDoomsdayTo(parseFloat(e.target.value))}
+              className="flex-1 accent-emerald-400 cursor-pointer"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+            {[
+              { label: '0s Black', t: 0 },
+              { label: '3s Tunnel', t: 3.1 },
+              { label: '43s End Tunnel', t: 43 },
+              { label: '45s Explode', t: 45.1 },
+              { label: 'AD1', t: 46.8 },
+              { label: 'AD2 Thor', t: 46.8 + ((Math.max(52, scrubberDuration - 2) - 46.7) * 0.21) },
+              { label: 'AD3 Cap', t: 46.8 + ((Math.max(52, scrubberDuration - 2) - 46.7) * 0.41) },
+              { label: 'AD4 Laser', t: 46.8 + ((Math.max(52, scrubberDuration - 2) - 46.7) * 0.61) },
+              { label: 'AD5 Fire', t: 46.8 + ((Math.max(52, scrubberDuration - 2) - 46.7) * 0.81) },
+              { label: 'Final', t: Math.max(0, scrubberDuration - 1.8) },
+            ].map((btn) => (
+              <button
+                key={btn.label}
+                onClick={() => scrubDoomsdayTo(btn.t)}
+                className="px-2 py-0.5 rounded bg-neutral-800 hover:bg-emerald-500/25 border border-neutral-700 hover:border-emerald-400/50 text-neutral-200 font-semibold"
+              >
+                {btn.label}
+              </button>
+            ))}
+            <span className="ml-auto text-neutral-500">Space: Play/Pause · Shift+D: Toggle</span>
+          </div>
         </div>
       )}
     </>
