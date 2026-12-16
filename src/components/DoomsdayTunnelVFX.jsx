@@ -67,22 +67,23 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
 
     let nextImageIdx = 0;
     const flyingCards = [];
-    // Spread 14 cards cleanly so they enter from just off-screen & 1.jpg stays visible up to 45s
-    const SPAWN_INTERVAL = 2.45;
+    // Spread 14 cards evenly before 45s explosion; golden-angle separation prevents cards overlapping on mobile
+    const SPAWN_INTERVAL = 2.5;
     let nextCardSpawnAt = 0.15;
 
     const spawnNextCard = () => {
       if (nextImageIdx >= REVERSE_IMAGE_PATHS.length) return;
       const imgIndex = nextImageIdx;
       nextImageIdx += 1;
-      const angle = (nextImageIdx * 2.25 + (Math.random() - 0.5) * 0.4) % (Math.PI * 2);
+      // Golden angle (~137.5 deg) places each consecutive card in an opposite quadrant so they stay well spaced apart
+      const angle = (nextImageIdx * 2.399963) % (Math.PI * 2);
       flyingCards.push({
         imgIndex,
-        z: 1.22,
+        z: 1.38, // Starts just OUTSIDE the outer screen edges and glides smoothly inward
         angle,
-        rot: (Math.random() - 0.5) * 0.22,
+        rot: (Math.random() - 0.5) * 0.24,
         rotSpeed: (Math.random() - 0.5) * 0.006,
-        speed: 0.0019,
+        speed: 0.00275,
         glitchPhase: Math.random() * 10,
       });
     };
@@ -177,9 +178,9 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
 
     const drawImageCard = (cx, cy, w, h, card, globalGlitch) => {
       const p = Math.pow(Math.max(0.01, card.z), 1.25);
-      // Elliptical bounds matched to viewport cx/cy so cards stay clearly inside mobile screen without clipping outer edges
-      const rx = cx * 0.62;
-      const ry = cy * 0.58;
+      // Starts smoothly outside screen edge (z=1.38) and glides cleanly across mobile view toward center
+      const rx = cx * 0.92;
+      const ry = cy * 0.85;
       const x = cx + Math.cos(card.angle) * p * rx;
       const y = cy + Math.sin(card.angle) * p * ry;
 
@@ -188,24 +189,25 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
 
       const img = loadedImagesRef.current[card.imgIndex];
       const mobileFit = Math.min(1, Math.min(w, h) / 430);
-      const baseScale = Math.min(1.18, 0.22 + p * 0.78) * mobileFit;
-      let cardW = 240 * baseScale;
+      const baseScale = Math.min(1.05, 0.20 + p * 0.65) * mobileFit;
+      let cardW = 195 * baseScale;
       let cardH = cardW * 1.5;
 
-      // Match exact natural image aspect ratio so NOTHING is cropped or zoomed
+      // Match exact natural image aspect ratio so NOTHING is cropped, spaced cleanly apart on mobile
       if (img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
         const aspect = img.naturalWidth / img.naturalHeight;
         if (aspect >= 1) {
-          cardW = 280 * baseScale;
+          cardW = 230 * baseScale;
           cardH = cardW / aspect;
         } else {
-          cardH = 300 * baseScale;
+          cardH = 250 * baseScale;
           cardW = cardH * aspect;
         }
       }
 
+      const fadeInEdge = Math.min(1, (1.42 - card.z) / 0.22);
       const fadeOutCenter = card.z < 0.09 ? card.z / 0.09 : 1;
-      const alpha = Math.min(0.98, card.z * 1.3) * fadeOutCenter * (isCardGlitching && Math.random() > 0.75 ? 0.55 : 1);
+      const alpha = Math.max(0, Math.min(0.98, fadeInEdge) * fadeOutCenter) * (isCardGlitching && Math.random() > 0.75 ? 0.55 : 1);
       if (alpha <= 0.03 || cardW < 10) return;
 
       const gx = isCardGlitching ? (Math.random() - 0.5) * 14 : 0;
