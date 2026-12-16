@@ -48,9 +48,19 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     }
   }, [isTop, isDec17Entrance]);
 
-  // Card shiver / shock when bare Dec 17 card reveals (cardShiver phase)
+  // Card shiver / shock while blackCardFlare, adCycle, and ad1RevealData phases run
+  const isDoomsdayShaking = isTop && isDec17Card && (
+    doomsdaySeqPhase === 'blackCardFlare' ||
+    doomsdaySeqPhase === 'adCycle' ||
+    doomsdaySeqPhase === 'ad1RevealData'
+  );
+  const hideDoomsdayCardText = isTop && isDec17Card && (
+    doomsdaySeqPhase === 'blackCardFlare' ||
+    doomsdaySeqPhase === 'adCycle'
+  );
+
   useEffect(() => {
-    if (!isTop || !isDec17Card || doomsdaySeqPhase !== 'cardShiver') {
+    if (!isDoomsdayShaking) {
       setCardShiverOffset({ x: 0, y: 0, r: 0 });
       return;
     }
@@ -58,55 +68,61 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
       setCardShiverOffset({
         x: (Math.random() - 0.5) * 14,
         y: (Math.random() - 0.5) * 10,
-        r: (Math.random() - 0.5) * 3.5,
+        r: (Math.random() - 0.5) * 3.2,
       });
     }, 55);
     return () => clearInterval(id);
-  }, [isTop, isDec17Card, doomsdaySeqPhase]);
+  }, [isDoomsdayShaking]);
 
-  // Natural AD1 -> AD2 -> AD3 shake + glitch cycle while audio continues after 50s
+  // Flash/glitch on AD1 -> AD2 -> AD3 during adCycle, and flash onto AD1 when ad1RevealData triggers
   useEffect(() => {
-    if (!isTop || !isDec17Card || doomsdaySeqPhase !== 'adCycle') {
+    if (!isTop || !isDec17Card) return;
+    if (doomsdaySeqPhase === 'ad1RevealData') {
+      setAdImageIndex(0);
+      setGlitchVariant(7);
+      setGlitchPulse(p => p + 1);
+      const t = setTimeout(() => setGlitchVariant(0), 320);
+      return () => clearTimeout(t);
+    }
+    if (doomsdaySeqPhase !== 'adCycle') {
       setAdImageIndex(0);
       return;
     }
     let active = true;
     let stepTimer = null;
-    let shakeTimer = null;
+    let glitchOffTimer = null;
 
     const cycleNext = () => {
       if (!active) return;
       const v = Math.floor(Math.random() * 13) + 1;
       setGlitchVariant(v);
       setGlitchPulse(p => p + 1);
-      setCardShiverOffset({
-        x: (Math.random() - 0.5) * 16,
-        y: (Math.random() - 0.5) * 10,
-        r: (Math.random() - 0.5) * 3,
-      });
       setAdImageIndex(i => (i + 1) % 3);
 
-      shakeTimer = setTimeout(() => {
-        if (!active) return;
-        setGlitchVariant(0);
-        setCardShiverOffset({ x: 0, y: 0, r: 0 });
-      }, 240);
+      glitchOffTimer = setTimeout(() => {
+        if (active) setGlitchVariant(0);
+      }, 260);
 
-      stepTimer = setTimeout(cycleNext, 1700 + Math.random() * 1100);
+      stepTimer = setTimeout(cycleNext, 1800 + Math.random() * 1000);
     };
 
-    stepTimer = setTimeout(cycleNext, 1400);
+    // Initial flash into AD1
+    setGlitchVariant(7);
+    glitchOffTimer = setTimeout(() => {
+      if (active) setGlitchVariant(0);
+    }, 260);
+    stepTimer = setTimeout(cycleNext, 1900);
+
     return () => {
       active = false;
       clearTimeout(stepTimer);
-      clearTimeout(shakeTimer);
-      setCardShiverOffset({ x: 0, y: 0, r: 0 });
+      clearTimeout(glitchOffTimer);
     };
   }, [isTop, isDec17Card, doomsdaySeqPhase]);
 
   useEffect(() => {
-    if (!isTop || !isDec17Card || doomsdaySeqPhase === 'cardShiver' || doomsdaySeqPhase === 'adCycle' || doomsdaySeqPhase === 'tunnel') {
-      if (doomsdaySeqPhase !== 'adCycle') {
+    if (!isTop || !isDec17Card || doomsdaySeqPhase === 'blackCardFlare' || doomsdaySeqPhase === 'adCycle' || doomsdaySeqPhase === 'tunnel' || doomsdaySeqPhase === 'tunnelExplode') {
+      if (doomsdaySeqPhase !== 'adCycle' && doomsdaySeqPhase !== 'ad1RevealData') {
         setGlitchVariant(0);
         setGlitchPulse(0);
       }
@@ -595,8 +611,18 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             display: isTop && isDec16Blocked && lokiCrackStage >= 5 ? 'none' : 'flex'
           }}
         >
-          {/* Dec 17 Avengers: Doomsday background image + sweeping sunlight/emerald beam (hidden during bare cardShiver phase) */}
-          {isDec17Card && doomsdaySeqPhase !== 'cardShiver' && (
+          {/* Dec 17 Black-to-Flare transition (before AD images appear) */}
+          {isTop && isDec17Card && doomsdaySeqPhase === 'blackCardFlare' && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: [0, 0.2, 0.9, 0.45] }}
+              transition={{ duration: 2.0, ease: 'easeInOut' }}
+              className="absolute inset-0 rounded-3xl pointer-events-none z-10 bg-[radial-gradient(circle_at_center,_rgba(167,243,208,0.85)_0%,_rgba(16,185,129,0.45)_45%,_rgba(0,0,0,0.98)_85%)]"
+            />
+          )}
+
+          {/* Dec 17 Avengers: Doomsday background image + sweeping sunlight/emerald beam (hidden during blackCardFlare) */}
+          {isDec17Card && doomsdaySeqPhase !== 'blackCardFlare' && (
             <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none z-0">
               <img
                 src={activeAdSrc}
@@ -1080,7 +1106,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                   </div>
                 </div>
               </>
-            ) : (
+            ) : !hideDoomsdayCardText ? (
               <>
                 <div className={`pt-8 sm:pt-10 px-8 flex flex-col items-center w-full z-10 relative ${isDec16Blocked && lokiCrackStage > 0 ? 'z-[60]' : ''}`}>
                   <h2 
@@ -1152,7 +1178,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                   </div>
                 </div>
               </>
-            )}
+            ) : null}
         </motion.div>
       </motion.div>
     </motion.div>

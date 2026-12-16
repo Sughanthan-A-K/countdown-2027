@@ -32,8 +32,10 @@ function buildPastCards(count = 75) {
  * - Past calendar cards (Dec 15, Dec 14, Dec 13, ...) pulled one-by-one into/through the vortex
  * - Crackling emerald lightning arcs & periodic digital glitch slice tears
  */
-export default function DoomsdayTunnelVFX({ active }) {
+export default function DoomsdayTunnelVFX({ active, exploding = false }) {
   const canvasRef = useRef(null);
+  const explodingRef = useRef(exploding);
+  explodingRef.current = exploding;
 
   useEffect(() => {
     if (!active) return;
@@ -99,6 +101,7 @@ export default function DoomsdayTunnelVFX({ active }) {
     }));
 
     let t = 0;
+    let explodeT = 0;
     let glitchTimer = 0;
     let glitchMode = 0;
     let nextGlitchAt = 1.6;
@@ -223,10 +226,13 @@ export default function DoomsdayTunnelVFX({ active }) {
       const cy = h / 2;
       const maxR = Math.hypot(cx, cy) * 1.15;
 
-      // Spawn past cards one by one into the tunnel
-      if (t >= nextCardSpawnAt) {
+      // Spawn past cards one by one into the tunnel (stop spawning once exploding)
+      const isExploding = explodingRef.current;
+      if (isExploding) {
+        explodeT += 0.016;
+      } else if (t >= nextCardSpawnAt) {
         spawnNextCard();
-        nextCardSpawnAt = t + 0.52;
+        nextCardSpawnAt = t + 0.48;
       }
 
       if (t >= nextGlitchAt) {
@@ -298,19 +304,60 @@ export default function DoomsdayTunnelVFX({ active }) {
       drawMandala(cx, cy, Math.min(w, h) * 0.34 * portalScale, -t * 0.32, 0.32, glitchMode === 3);
       drawMandala(cx, cy, Math.min(w, h) * 0.56 * portalScale, t * 0.18, 0.22, false);
 
-      // Update & draw past calendar cards being sucked into the portal (15, 14, 13, ...)
+      // Update & draw past calendar cards: sucked inward during tunnel, then explode OUTWARD toward screen at 45s!
       for (let i = flyingCards.length - 1; i >= 0; i--) {
         const card = flyingCards[i];
-        card.z -= card.speed * speedBoost;
-        card.rot += card.rotSpeed;
-        card.angle += 0.003;
-        if (card.z <= 0.02) {
-          flyingCards.splice(i, 1);
+        if (isExploding) {
+          card.z += card.speed * 5.8;
+          card.rot += card.rotSpeed * 4.0;
+          if (card.z > 1.85) {
+            flyingCards.splice(i, 1);
+          }
+        } else {
+          card.z -= card.speed * speedBoost;
+          card.rot += card.rotSpeed;
+          card.angle += 0.003;
+          if (card.z <= 0.02) {
+            flyingCards.splice(i, 1);
+          }
         }
       }
       flyingCards.sort((a, b) => a.z - b.z);
       for (const card of flyingCards) {
-        drawCalendarCard(cx, cy, card, maxR, glitchMode > 0);
+        drawCalendarCard(cx, cy, card, maxR, glitchMode > 0 || isExploding);
+      }
+
+      // Single balanced black center card emerging during explosion scatter
+      if (isExploding) {
+        const p = Math.min(1, explodeT / 1.4);
+        const cardW = Math.min(w * 0.85, 340) * (0.25 + 0.75 * (1 - Math.pow(1 - p, 3)));
+        const cardH = cardW * 1.33;
+        const jx = (Math.random() - 0.5) * 10;
+        const jy = (Math.random() - 0.5) * 8;
+        ctx.save();
+        ctx.translate(cx + jx, cy + jy);
+        ctx.fillStyle = '#050505';
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = '#10b981';
+        ctx.shadowBlur = 28;
+        ctx.beginPath();
+        ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 24);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Explosion shockwave ring & bright green/white burst in first 0.6s of 46th second
+        if (explodeT < 0.7) {
+          const ea = 1 - explodeT / 0.7;
+          ctx.fillStyle = `rgba(167, 243, 208, ${ea * 0.55})`;
+          ctx.fillRect(-16, -16, w + 32, h + 32);
+          ctx.strokeStyle = `rgba(255, 255, 255, ${ea * 0.9})`;
+          ctx.lineWidth = 8 * ea;
+          ctx.beginPath();
+          ctx.arc(cx, cy, (explodeT / 0.7) * maxR * 1.3, 0, Math.PI * 2);
+          ctx.stroke();
+        }
       }
 
       // Glowing Doomsday runes sparking here and there

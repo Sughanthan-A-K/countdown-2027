@@ -309,7 +309,7 @@ function App() {
   const [doomsdayMediaPhase, setDoomsdayMediaPhase] = useState('idle'); // 'idle' | 'video' | 'audioOnly'
   const [dec17EntranceActive, setDec17EntranceActive] = useState(false);
   const [postShatterGlitchStage, setPostShatterGlitchStage] = useState(0);
-  const [doomsdaySeqPhase, setDoomsdaySeqPhase] = useState('idle'); // 'idle' | 'tunnel' | 'cardShiver' | 'adCycle' | 'flashFinale'
+  const [doomsdaySeqPhase, setDoomsdaySeqPhase] = useState('idle'); // 'idle' | 'tunnel' | 'tunnelExplode' | 'blackCardFlare' | 'adCycle' | 'ad1RevealData' | 'flashFinale'
   const [doomsdayNeedsUnmute, setDoomsdayNeedsUnmute] = useState(false);
   const doomsdayVideoRef = useRef(null);
   const doomsdayPrimedRef = useRef(false);
@@ -574,58 +574,76 @@ function App() {
     }, 50);
   };
 
-  // Dec 16 shatter -> ~3s black screen with Dooms Voice -> Sudden Flash -> Tunnel pulling past cards (~50s) -> Card Shiver -> AD1/AD2/AD3 -> Green Flash Finale on AD1
+  // Dec 16 shatter -> ~3s black screen + Dooms Voice -> Sudden Flash -> 45s Tunnel -> 46th sec Tunnel Explode & Scatter -> Black-to-Flare Shaking Card -> AD1->AD2->AD3 -> 3s before end AD1 + Today data -> End normal glow+glitch
   useEffect(() => {
     if (!(isDec16Card && lokiCrackStage === 5)) return;
-    let movedToCard = false;
-    let shiverTimer = null;
-    let finaleTimer = null;
+    let explodedAt45 = false;
+    let revealedData = false;
     let tunnelTimer = null;
+    let toBlackCardTimer = null;
+    let toAdCycleTimer = null;
+    let finaleTimer = null;
 
-    const enterCardShiver = () => {
-      if (movedToCard) return;
-      movedToCard = true;
-      setDoomsdaySeqPhase('cardShiver');
-      setDec17EntranceActive(true);
-      setCalendarDate(prev => addDays(prev, 1));
-      setLokiCrackStage(0);
-      shiverTimer = setTimeout(() => {
-        setDoomsdaySeqPhase(prev => (prev === 'cardShiver' ? 'adCycle' : prev));
-      }, 2600);
+    const trigger45sExplosion = () => {
+      if (explodedAt45) return;
+      explodedAt45 = true;
+      setDoomsdaySeqPhase('tunnelExplode');
+
+      // After cards scatter outward (~1.8s), swap cleanly to centered shaking black-to-flare Dec 17 card
+      toBlackCardTimer = setTimeout(() => {
+        setCalendarDate(prev => addDays(prev, 1));
+        setLokiCrackStage(0);
+        setDoomsdaySeqPhase('blackCardFlare');
+
+        toAdCycleTimer = setTimeout(() => {
+          setDoomsdaySeqPhase(prev => (prev === 'blackCardFlare' ? 'adCycle' : prev));
+        }, 2000);
+      }, 1800);
     };
 
     const startTimer = setTimeout(() => {
-      // Black screen + Dooms Voice plays for ~3s before the sudden flash pulls into the tunnel
       playDoomVoice();
       const audio = doomVoiceAudioRef.current;
       if (audio) {
         audio.ontimeupdate = () => {
-          if (!movedToCard && audio.currentTime >= 50) {
-            enterCardShiver();
+          if (!explodedAt45 && audio.currentTime >= 45) {
+            trigger45sExplosion();
+          }
+          if (
+            explodedAt45 &&
+            !revealedData &&
+            audio.duration &&
+            isFinite(audio.duration) &&
+            audio.duration - audio.currentTime <= 3.2
+          ) {
+            revealedData = true;
+            setDoomsdaySeqPhase('ad1RevealData');
           }
         };
         audio.onended = () => {
           setDoomsdaySeqPhase('flashFinale');
           finaleTimer = setTimeout(() => {
             setDoomsdaySeqPhase('idle');
-          }, 900);
+          }, 850);
         };
       }
+      // After 3s black screen with audio, sudden flash pulls into tunnel
       tunnelTimer = setTimeout(() => {
-        if (!movedToCard) {
+        if (!explodedAt45) {
           setDoomsdaySeqPhase('tunnel');
         }
       }, 3000);
     }, 850);
 
-    // Fallback in case audio metadata/timeupdate stalls on restricted browsers
-    const fallback50s = setTimeout(enterCardShiver, 51000);
+    // Fallback at 46s if audio timeupdate stalls
+    const fallback45s = setTimeout(trigger45sExplosion, 46000);
 
     return () => {
       clearTimeout(startTimer);
       if (tunnelTimer) clearTimeout(tunnelTimer);
-      clearTimeout(fallback50s);
-      if (shiverTimer) clearTimeout(shiverTimer);
+      clearTimeout(fallback45s);
+      if (toBlackCardTimer) clearTimeout(toBlackCardTimer);
+      if (toAdCycleTimer) clearTimeout(toAdCycleTimer);
       if (finaleTimer) clearTimeout(finaleTimer);
     };
   }, [isDec16Card, lokiCrackStage]);
@@ -2198,8 +2216,11 @@ function App() {
           onClose={() => setShowLightToolbox(false)}
         />
       )}
-      {/* 50s Doomsday Emerald Cloud Tunnel VFX */}
-      <DoomsdayTunnelVFX active={doomsdaySeqPhase === 'tunnel'} />
+      {/* 45s Doomsday Emerald Cloud Tunnel VFX + 46th sec Scatter Explosion */}
+      <DoomsdayTunnelVFX
+        active={doomsdaySeqPhase === 'tunnel' || doomsdaySeqPhase === 'tunnelExplode'}
+        exploding={doomsdaySeqPhase === 'tunnelExplode'}
+      />
 
       {/* Final Green Explosion Flash when Dooms Voice finishes */}
       {doomsdaySeqPhase === 'flashFinale' && (
