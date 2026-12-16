@@ -564,6 +564,83 @@ function App() {
   }, [doomsdayMediaPhase]);
   const dec17EntranceTimerRef = useRef(null);
   const doomVoiceAudioRef = useRef(null);
+  const dec16TapAudiosRef = useRef([]);
+  const dec16AudioCtxRef = useRef(null);
+  const laserBeamBufferRef = useRef(null);
+  const laserBeamTimersRef = useRef([]);
+
+  // Preload Tap 1..3 + decode Laser single beam sound into Web Audio buffer when on Dec 16
+  useEffect(() => {
+    if (!isDec16Card) return;
+    if (dec16TapAudiosRef.current.length === 0) {
+      dec16TapAudiosRef.current = [
+        '/Doomsday/Tap 1.mp3',
+        '/Doomsday/Tap 2.mp3',
+        '/Doomsday/Tap 3.mp3',
+      ].map((src) => {
+        const a = new Audio(encodeURI(src));
+        a.preload = 'auto';
+        return a;
+      });
+    }
+    if (!laserBeamBufferRef.current) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        if (!dec16AudioCtxRef.current) {
+          dec16AudioCtxRef.current = new AudioCtx();
+        }
+        fetch(encodeURI('/Doomsday/Laser single beam sound.mp3'))
+          .then((res) => res.arrayBuffer())
+          .then((buf) => dec16AudioCtxRef.current.decodeAudioData(buf))
+          .then((decoded) => {
+            laserBeamBufferRef.current = decoded;
+          })
+          .catch(() => {});
+      }
+    }
+  }, [isDec16Card]);
+
+  const playDec16TapAudio = (tapNumber) => {
+    try {
+      const list = dec16TapAudiosRef.current;
+      const src = `/Doomsday/Tap ${tapNumber}.mp3`;
+      const audio = list[tapNumber - 1] || new Audio(encodeURI(src));
+      audio.currentTime = 0;
+      audio.volume = 1;
+      audio.play().catch(() => {});
+    } catch (_) {}
+  };
+
+  const playRandomPitchLaserBeam = (volume = 0.85, basePitch = 1.0) => {
+    try {
+      const ctx = dec16AudioCtxRef.current;
+      const buffer = laserBeamBufferRef.current;
+      if (ctx && buffer) {
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        const source = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        source.buffer = buffer;
+        // Slight random pitch shift (+/- 16%) around basePitch for each beam
+        const jitter = (Math.random() - 0.5) * 0.32;
+        source.playbackRate.value = Math.max(0.75, Math.min(1.4, basePitch + jitter));
+        gain.gain.value = volume;
+        source.connect(gain);
+        gain.connect(ctx.destination);
+        source.start(0);
+        return;
+      }
+      // Fallback HTMLAudio if Web Audio buffer is still decoding
+      const fallback = new Audio(encodeURI('/Doomsday/Laser single beam sound.mp3'));
+      fallback.volume = volume;
+      fallback.playbackRate = Math.max(0.75, Math.min(1.4, basePitch + (Math.random() - 0.5) * 0.3));
+      fallback.play().catch(() => {});
+    } catch (_) {}
+  };
+
+  const clearLaserBeamTimers = () => {
+    laserBeamTimersRef.current.forEach(clearTimeout);
+    laserBeamTimersRef.current = [];
+  };
 
   const playDoomVoice = () => {
     try {
@@ -1458,6 +1535,7 @@ function App() {
     return null;
   };
   const resetDoomsdayMedia = () => {
+    clearLaserBeamTimers();
     doomsdayPhaseRef.current = 'idle';
     doomsdayShatterTriggeredRef.current = false;
     setDoomsdayRunId(0);
@@ -2098,7 +2176,10 @@ function App() {
                       doomsdayAdIndex={page.index === 0 ? doomsdayAdIndex : 0}
                       onLokiCardTap={() => {
                         if (navigator.vibrate) navigator.vibrate(30);
-                        // Prime Doom Voice audio inside user gesture so it plays automatically without browser UI
+                        // Unlock Web Audio context + prime Doom Voice audio inside user gesture
+                        if (dec16AudioCtxRef.current && dec16AudioCtxRef.current.state === 'suspended') {
+                          dec16AudioCtxRef.current.resume().catch(() => {});
+                        }
                         if (!doomVoiceAudioRef.current) {
                           doomVoiceAudioRef.current = new Audio(encodeURI('/Doomsday/Dooms Voice.mp3'));
                           doomVoiceAudioRef.current.preload = 'auto';
@@ -2117,12 +2198,33 @@ function App() {
                             doomsdayPrimedRef.current = false;
                           });
                         }
+
+                        const nextStage = lokiCrackStage < 3 ? lokiCrackStage + 1 : 5;
+                        if (nextStage === 1) {
+                          playDec16TapAudio(1);
+                        } else if (nextStage === 2) {
+                          playDec16TapAudio(2);
+                        } else if (nextStage === 3) {
+                          playDec16TapAudio(3);
+                          clearLaserBeamTimers();
+                          // Exact 11 beam delays from LokiTimelineCrack.jsx (in ms) with rising intensity & random pitch!
+                          const beamDelays = [150, 700, 1150, 1500, 1800, 2050, 2250, 2420, 2560, 2680, 2780];
+                          beamDelays.forEach((delayMs, idx) => {
+                            const t = setTimeout(() => {
+                              const vol = 0.65 + (idx / (beamDelays.length - 1)) * 0.35;
+                              const basePitch = 0.92 + (idx / (beamDelays.length - 1)) * 0.22;
+                              playRandomPitchLaserBeam(vol, basePitch);
+                            }, delayMs);
+                            laserBeamTimersRef.current.push(t);
+                          });
+                        }
+
                         setLokiCrackStage(prev => {
                           const next = prev < 3 ? prev + 1 : 5;
                           if (next === 3) {
                             setIsDarkMode(true);
                             localStorage.setItem('isDarkMode', 'true');
-                            // Tap 3: Card cracks/beams, then shatters into black & Doomsday video after 4.5s
+                            // Tap 3: Card cracks/beams, then shatters after 4.5s
                             setTimeout(() => {
                               setLokiCrackStage(5);
                             }, 4500);
