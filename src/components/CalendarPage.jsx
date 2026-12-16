@@ -24,6 +24,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   const [glitchVariant, setGlitchVariant] = useState(0);
   const [glitchPulse, setGlitchPulse] = useState(0);
   const [dec17ZoomStarted, setDec17ZoomStarted] = useState(false);
+  const [dec17ShareReady, setDec17ShareReady] = useState(false);
   const [isDoomShareSpinning, setIsDoomShareSpinning] = useState(false);
   const adImages = ['/Doomsday/AD1.jpg', '/Doomsday/AD2.jpg', '/Doomsday/AD3.jpg', '/Doomsday/AD4.jpg', '/Doomsday/AD5.jpg'];
   const clampedAdIdx = Math.min(4, Math.max(0, doomsdayAdIndex));
@@ -287,7 +288,16 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   
   const isFinished = daysRemaining <= 0;
   const isDiwaliActive = isDiwali || forceDiwaliMode; 
-  const isSpecialRevealed = isTop && (isBirthday || isGandhiJayanti || isAyudhaPooja || isVijayadashami || (isDiwaliActive && diwaliRevealed) || (isDec17Card && doomsdaySeqPhase === 'idle'));
+  useEffect(() => {
+    if (!isTop || !isDec17Card || doomsdaySeqPhase !== 'idle') {
+      setDec17ShareReady(false);
+      return;
+    }
+    const t = setTimeout(() => setDec17ShareReady(true), 2500);
+    return () => clearTimeout(t);
+  }, [isTop, isDec17Card, doomsdaySeqPhase]);
+
+  const isSpecialRevealed = isTop && (isBirthday || isGandhiJayanti || isAyudhaPooja || isVijayadashami || (isDiwaliActive && diwaliRevealed) || (isDec17Card && doomsdaySeqPhase === 'idle' && dec17ShareReady));
 
   // Show intro hint & sparkle:
   // - In shared card view: Exactly when forceShowShareHint becomes true (synced with Start Countdown 2027)
@@ -877,10 +887,13 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             />
           )}
 
-          {/* Dec 17 Doomsday Share Button: Custom Share Logo Doom.png at Top-Left with 3 magical green orbital spins before share */}
+          {/* Dec 17 Doomsday Share Button: Appears smoothly ~2.5s after final card; tight subtle 3 green rings spin closely around logo on tap */}
           {isSpecialRevealed && isDec17Card && onShareSpecialCard && (
-            <button
+            <motion.button
               type="button"
+              initial={{ opacity: 0, scale: 0.7 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.6, ease: 'easeOut' }}
               onClick={(e) => {
                 e.stopPropagation();
                 if (isDoomShareSpinning) return;
@@ -891,36 +904,38 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                 }, 1350);
               }}
               title="Share Avengers: Doomsday (starts at Dec 16)"
-              className="absolute top-3 left-3 z-40 w-10 h-10 rounded-full flex items-center justify-center cursor-pointer pointer-events-auto transition-transform active:scale-90"
+              className="absolute top-3 left-3 z-40 w-9 h-9 rounded-full flex items-center justify-center cursor-pointer pointer-events-auto transition-transform active:scale-90"
             >
               {isDoomShareSpinning && (
                 <>
                   <motion.div
-                    initial={{ rotate: 0, scale: 0.85, opacity: 0 }}
-                    animate={{ rotate: 1080, scale: [0.9, 1.35, 1.05], opacity: [0, 1, 0.9, 0] }}
+                    initial={{ rotate: 0, opacity: 0 }}
+                    animate={{ rotate: 1080, opacity: [0, 0.85, 0.75, 0] }}
                     transition={{ duration: 1.35, ease: 'easeInOut' }}
-                    className="absolute -inset-2 rounded-full border-2 border-dashed border-emerald-300 shadow-[0_0_16px_#34d399]"
+                    className="absolute inset-0 rounded-full border border-dashed border-emerald-400/80 shadow-[0_0_5px_rgba(16,185,129,0.5)]"
                   />
                   <motion.div
-                    initial={{ rotate: 0, scale: 0.8, opacity: 0 }}
-                    animate={{ rotate: -1080, scale: [0.85, 1.55, 1.1], opacity: [0, 0.95, 0.8, 0] }}
+                    initial={{ rotate: 0, opacity: 0 }}
+                    animate={{ rotate: -1080, opacity: [0, 0.75, 0.65, 0] }}
                     transition={{ duration: 1.35, ease: 'easeInOut' }}
-                    className="absolute -inset-3.5 rounded-full border border-emerald-400/90 shadow-[0_0_20px_#10b981]"
+                    className="absolute -inset-1 rounded-full border border-emerald-400/65 shadow-[0_0_6px_rgba(16,185,129,0.4)]"
                   />
                   <motion.div
-                    initial={{ rotate: 0, scale: 0.75, opacity: 0 }}
-                    animate={{ rotate: 1080, scale: [0.8, 1.75, 1.15], opacity: [0, 0.85, 0.65, 0] }}
+                    initial={{ rotate: 0, opacity: 0 }}
+                    animate={{ rotate: 1080, opacity: [0, 0.6, 0.5, 0] }}
                     transition={{ duration: 1.35, ease: 'easeInOut' }}
-                    className="absolute -inset-5 rounded-full border border-dotted border-teal-200/80 shadow-[0_0_24px_#6ee7b7]"
+                    className="absolute -inset-2 rounded-full border border-dotted border-emerald-300/55"
                   />
                 </>
               )}
               <img
                 src="/Doomsday/Share Logo Doom.png"
                 alt="Share Doomsday"
-                className="relative z-10 w-8 h-8 object-contain drop-shadow-[0_0_10px_rgba(16,185,129,0.75)]"
+                loading="eager"
+                decoding="async"
+                className="relative z-10 w-8 h-8 object-contain drop-shadow-[0_0_6px_rgba(16,185,129,0.55)]"
               />
-            </button>
+            </motion.button>
           )}
 
           {/* Special Cards Hidden Share Trigger inside card */}
