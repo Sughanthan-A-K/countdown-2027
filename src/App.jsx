@@ -629,7 +629,12 @@ function App() {
         const revealAt = Math.max(adStartTime + 5, dur - 2.0);
         if (audio.currentTime >= revealAt) {
           revealedFinalDoomsday = true;
-          setDoomsdaySeqPhase('doomsdayRevealData');
+          finishedFinale = true;
+          // Immediately flash & settle directly into the normal Dec 17 card right when the last 2s begin
+          setDoomsdaySeqPhase('flashFinale');
+          finaleTimer = setTimeout(() => {
+            setDoomsdaySeqPhase('idle');
+          }, 550);
         } else {
           const span = Math.max(1, revealAt - adStartTime);
           const progress = Math.max(0, Math.min(0.999, (audio.currentTime - adStartTime) / span));

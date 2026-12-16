@@ -26,9 +26,14 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   const [dec17ZoomStarted, setDec17ZoomStarted] = useState(false);
   const [cardShiverOffset, setCardShiverOffset] = useState({ x: 0, y: 0, r: 0 });
   const adImages = ['/Doomsday/AD1.jpg', '/Doomsday/AD2.jpg', '/Doomsday/AD3.jpg', '/Doomsday/AD4.jpg', '/Doomsday/AD5.jpg'];
+  const clampedAdIdx = Math.min(4, Math.max(0, doomsdayAdIndex));
   const activeAdSrc = doomsdaySeqPhase === 'adCycle'
-    ? adImages[Math.min(4, Math.max(0, doomsdayAdIndex))]
+    ? adImages[clampedAdIdx]
     : '/Doomsday/DOOMSDAY.jpg';
+  const nextAdSrc = doomsdaySeqPhase === 'adCycle'
+    ? (clampedAdIdx < 4 ? adImages[clampedAdIdx + 1] : '/Doomsday/DOOMSDAY.jpg')
+    : null;
+  const [peekGlitchStep, setPeekGlitchStep] = useState(0); // 0 = full top AD[n], 1..5 = layered slice/mirror peek revealing AD[n+1] underneath
 
   // Trigger slow zoom-in + fade-in reliably even when CalendarPage was already mounted underneath Dec 16
   useEffect(() => {
@@ -49,16 +54,14 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     }
   }, [isTop, isDec17Entrance]);
 
-  // Card shiver / shock while adCycle and doomsdayRevealData phases run
-  const isDoomsdayShaking = isTop && isDec17Card && (
-    doomsdaySeqPhase === 'adCycle' ||
-    doomsdaySeqPhase === 'doomsdayRevealData'
-  );
+  // Card shakes ONLY during adCycle; stops immediately when last 2s settles into normal DOOMSDAY card
+  const isDoomsdayShaking = isTop && isDec17Card && doomsdaySeqPhase === 'adCycle';
   const hideDoomsdayCardText = isTop && isDec17Card && doomsdaySeqPhase === 'adCycle';
 
   useEffect(() => {
     if (!isDoomsdayShaking) {
       setCardShiverOffset({ x: 0, y: 0, r: 0 });
+      setPeekGlitchStep(0);
       return;
     }
     const id = setInterval(() => {
@@ -71,11 +74,53 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     return () => clearInterval(id);
   }, [isDoomsdayShaking]);
 
-  // Trigger sharp glitch burst whenever AD1..AD5 switches or DOOMSDAY.jpg reveals
+  // Continuous layered mirror/slice glitch during adCycle so AD[n+1] peeks through behind AD[n]
+  useEffect(() => {
+    if (!isTop || !isDec17Card || doomsdaySeqPhase !== 'adCycle') {
+      setPeekGlitchStep(0);
+      return;
+    }
+    let active = true;
+    let t1 = null;
+    let t2 = null;
+
+    const pulsePeek = () => {
+      if (!active) return;
+      const step = Math.floor(Math.random() * 5) + 1;
+      setPeekGlitchStep(step);
+      setGlitchVariant(Math.floor(Math.random() * 13) + 1);
+      setGlitchPulse(p => p + 1);
+
+      t1 = setTimeout(() => {
+        if (!active) return;
+        setPeekGlitchStep(0);
+        setGlitchVariant(0);
+        t2 = setTimeout(pulsePeek, 320 + Math.random() * 480);
+      }, 130 + Math.random() * 150);
+    };
+
+    t2 = setTimeout(pulsePeek, 280);
+    return () => {
+      active = false;
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [isTop, isDec17Card, doomsdaySeqPhase]);
+
+  const peekClipMap = {
+    1: 'polygon(0% 0%, 50% 0%, 50% 100%, 0% 100%)',          // Left half AD[n], right half peeks AD[n+1]
+    2: 'polygon(48% 0%, 100% 0%, 100% 100%, 48% 100%)',      // Right half AD[n], left half peeks AD[n+1]
+    3: 'polygon(0% 0%, 100% 0%, 100% 45%, 0% 45%)',          // Top half AD[n], bottom peeks AD[n+1]
+    4: 'polygon(0% 0%, 100% 0%, 100% 25%, 0% 25%, 0% 62%, 100% 62%, 100% 100%, 0% 100%)', // Horizontal torn strip reveals AD[n+1] across middle
+    5: 'polygon(0% 18%, 85% 18%, 85% 82%, 15% 82%)',         // Diagonal mirror tear peeking AD[n+1]
+  };
+  const topAdClip = peekGlitchStep ? peekClipMap[peekGlitchStep] : undefined;
+
+  // Trigger sharp glitch burst whenever AD1..AD5 switches or DOOMSDAY.jpg settles
   useEffect(() => {
     if (!isTop || !isDec17Card) return;
-    if (doomsdaySeqPhase === 'adCycle' || doomsdaySeqPhase === 'doomsdayRevealData') {
-      const v = doomsdaySeqPhase === 'doomsdayRevealData' ? 7 : (Math.floor(Math.random() * 13) + 1);
+    if (doomsdaySeqPhase === 'adCycle' || doomsdaySeqPhase === 'flashFinale') {
+      const v = doomsdaySeqPhase === 'flashFinale' ? 7 : (Math.floor(Math.random() * 13) + 1);
       setGlitchVariant(v);
       setGlitchPulse(p => p + 1);
       const t = setTimeout(() => setGlitchVariant(0), 280);
@@ -84,7 +129,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   }, [isTop, isDec17Card, doomsdaySeqPhase, doomsdayAdIndex]);
 
   useEffect(() => {
-    if (!isTop || !isDec17Card || doomsdaySeqPhase === 'adCycle' || doomsdaySeqPhase === 'doomsdayRevealData' || doomsdaySeqPhase === 'tunnel' || doomsdaySeqPhase === 'tunnelExplode') {
+    if (!isTop || !isDec17Card || doomsdaySeqPhase === 'adCycle' || doomsdaySeqPhase === 'tunnel' || doomsdaySeqPhase === 'tunnelExplode') {
       return;
     }
     let active = true;
@@ -577,11 +622,12 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             display: isTop && isDec16Blocked && lokiCrackStage >= 5 ? 'none' : 'flex'
           }}
         >
-          {/* Dec 17 Avengers: Doomsday background images (all 6 pre-mounted & GPU-decoded for zero-stuck instant switching) */}
+          {/* Dec 17 Avengers: Doomsday background images (all 6 pre-mounted; AD[n+1] sits underneath AD[n] and peeks through during mirror/slice glitches!) */}
           {isDec17Card && (
             <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none z-[5] bg-black">
               {[...adImages, '/Doomsday/DOOMSDAY.jpg'].map((src) => {
                 const isActive = src === activeAdSrc;
+                const isNextBehind = nextAdSrc && src === nextAdSrc;
                 return (
                   <img
                     key={src}
@@ -589,7 +635,11 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                     alt="Avengers: Doomsday"
                     loading="eager"
                     decoding="sync"
-                    className={`absolute inset-0 w-full h-full object-cover ${isActive ? 'opacity-100' : 'opacity-0'} ${isActive ? glitchImgClass : ''}`}
+                    style={isActive && topAdClip ? { clipPath: topAdClip } : undefined}
+                    className={`absolute inset-0 w-full h-full object-cover ${
+                      isActive ? `z-[2] opacity-100 ${glitchImgClass}` :
+                      isNextBehind ? 'z-[1] opacity-100' : 'z-0 opacity-0'
+                    }`}
                   />
                 );
               })}

@@ -67,8 +67,8 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
 
     let nextImageIdx = 0;
     const flyingCards = [];
-    // Spread 14 cards so 1.jpg is still big & clearly visible inside screen right before 45s explosion
-    const SPAWN_INTERVAL = 2.55;
+    // Spread 14 cards cleanly so they enter from just off-screen & 1.jpg stays visible up to 45s
+    const SPAWN_INTERVAL = 2.45;
     let nextCardSpawnAt = 0.15;
 
     const spawnNextCard = () => {
@@ -78,11 +78,11 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       const angle = (nextImageIdx * 2.25 + (Math.random() - 0.5) * 0.4) % (Math.PI * 2);
       flyingCards.push({
         imgIndex,
-        z: 1.48,
+        z: 1.32, // Just outside screen edges so cards enter promptly and glide smoothly inward
         angle,
         rot: (Math.random() - 0.5) * 0.25,
         rotSpeed: (Math.random() - 0.5) * 0.006,
-        speed: 0.00215, // Smooth pull inward so 1.jpg remains visible right up to 45s
+        speed: 0.00205,
         glitchPhase: Math.random() * 10,
       });
     };
@@ -186,18 +186,18 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       const isCardGlitching = globalGlitch || cardGlitchWave > 0.78;
 
       const img = loadedImagesRef.current[card.imgIndex];
-      const baseScale = Math.min(1.65, 0.26 + p * 1.15);
-      let cardW = 300 * baseScale;
+      const baseScale = Math.min(1.32, 0.20 + p * 0.90);
+      let cardW = 240 * baseScale;
       let cardH = cardW * 1.5;
 
-      // Match exact natural image aspect ratio so NOTHING is cropped or zoomed, larger for clear visibility
+      // Match exact natural image aspect ratio so NOTHING is cropped or zoomed, balanced mid-large size
       if (img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
         const aspect = img.naturalWidth / img.naturalHeight;
         if (aspect >= 1) {
-          cardW = 380 * baseScale;
+          cardW = 315 * baseScale;
           cardH = cardW / aspect;
         } else {
-          cardH = 400 * baseScale;
+          cardH = 335 * baseScale;
           cardW = cardH * aspect;
         }
       }
