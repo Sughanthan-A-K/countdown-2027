@@ -4,7 +4,6 @@ const DOOM_RUNES = ['◈', '⟐', '⧗', '◬', '⟁', '✦', 'ᛟ', 'ᛞ', 'ᛉ
 
 // Reverse order 14 down to 1
 const REVERSE_IMAGE_PATHS = Array.from({ length: 14 }, (_, i) => `/Doomsday/${14 - i}.jpg`);
-// Also preload AD1..AD5 & DOOMSDAY.jpg so Dec 17 card shows immediately after tunnel explodes
 const POST_TUNNEL_IMAGE_PATHS = [
   '/Doomsday/AD1.jpg',
   '/Doomsday/AD2.jpg',
@@ -15,29 +14,71 @@ const POST_TUNNEL_IMAGE_PATHS = [
 ];
 
 /**
+ * Downscales a 2000x3000 JPEG once into a lightweight offscreen canvas (~280px max side)
+ * so mobile GPUs render flying tunnel cards at 60fps with zero resampling stutter.
+ */
+function createDownscaledCardCanvas(img) {
+  try {
+    const maxDim = 300;
+    const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+    const w = aspect >= 1 ? maxDim : Math.round(maxDim * aspect);
+    const h = aspect >= 1 ? Math.round(maxDim / aspect) : maxDim;
+    const off = document.createElement('canvas');
+    off.width = w;
+    off.height = h;
+    const octx = off.getContext('2d');
+    octx.drawImage(img, 0, 0, w, h);
+    return { canvas: off, width: w, height: h };
+  } catch (_) {
+    return null;
+  }
+}
+
+/**
+ * Pre-bakes a single 128x128 soft emerald cloud puff sprite once
+ * to eliminate 120+ createRadialGradient allocations per frame on mobile.
+ */
+function createCloudPuffSprite() {
+  const size = 128;
+  const off = document.createElement('canvas');
+  off.width = size;
+  off.height = size;
+  const octx = off.getContext('2d');
+  const half = size / 2;
+  const grad = octx.createRadialGradient(half, half, 0, half, half, half);
+  grad.addColorStop(0, 'rgba(16, 185, 129, 0.45)');
+  grad.addColorStop(0.5, 'rgba(5, 120, 82, 0.22)');
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  octx.fillStyle = grad;
+  octx.fillRect(0, 0, size, size);
+  return off;
+}
+
+/**
  * DoomsdayTunnelVFX
  *
- * 60fps Canvas-based Avengers: Doomsday Portal Tunnel VFX:
- * - Preloads 14..1 + AD1..AD5 + DOOMSDAY.jpg
- * - Cards 14..1 enter slowly from OUTSIDE the screen edges and are sucked into the center portal
- * - Every card matches its image's exact aspect ratio (zero cropping, zero zoom) + per-card glitch effects
- * - Top binder tabs sit cleanly ABOVE the card border (never overlapping the image)
- * - At 45s (exploding=true), tunnel explodes and scatters cards outward toward the screen
+ * Mobile-optimized 60fps Canvas-based Avengers: Doomsday Portal Tunnel VFX:
+ * - Real wall-clock delta timing (dt) guarantees ALL 14 images (14..1) pull through cleanly
+ *   before the 45s explosion regardless of device refresh/FPS rate
+ * - Offscreen downscaled card sprites + baked cloud puff sprite for zero lag on mobile
  */
 export default function DoomsdayTunnelVFX({ active, exploding = false, preload = false }) {
   const canvasRef = useRef(null);
   const explodingRef = useRef(exploding);
-  const loadedImagesRef = useRef([]);
+  const loadedCardsRef = useRef([]);
   const postImagesRef = useRef([]);
   explodingRef.current = exploding;
 
   useEffect(() => {
     if (!preload && !active) return;
-    if (loadedImagesRef.current.length !== REVERSE_IMAGE_PATHS.length) {
-      loadedImagesRef.current = REVERSE_IMAGE_PATHS.map((src) => {
-        const img = new Image();
-        img.src = src;
-        return img;
+    if (loadedCardsRef.current.length !== REVERSE_IMAGE_PATHS.length) {
+      loadedCardsRef.current = REVERSE_IMAGE_PATHS.map((src) => {
+        const entry = { img: new Image(), sprite: null };
+        entry.img.onload = () => {
+          entry.sprite = createDownscaledCardCanvas(entry.img);
+        };
+        entry.img.src = src;
+        return entry;
       });
     }
     if (postImagesRef.current.length !== POST_TUNNEL_IMAGE_PATHS.length) {
@@ -53,11 +94,12 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
     if (!active) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: false });
     let rafId = null;
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const isMobile = window.innerWidth < 768;
+      const dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.35);
       canvas.width = Math.floor(window.innerWidth * dpr);
       canvas.height = Math.floor(window.innerHeight * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -65,52 +107,53 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
     resize();
     window.addEventListener('resize', resize);
 
+    const cloudPuffSprite = createCloudPuffSprite();
+
     let nextImageIdx = 0;
     const flyingCards = [];
-    // 14 cards across 42s tunnel (3s..45s): last card (1.jpg) spawns at ~34.6s and pulls right into vortex at 45s explosion
-    const SPAWN_INTERVAL = 2.65;
-    let nextCardSpawnAt = 0.2;
+    // Real-time seconds: 14 cards over ~34s so all 14 enter from outside & glide into vortex before 45s
+    const SPAWN_INTERVAL = 2.45;
+    let nextCardSpawnAt = 0.15;
 
     const spawnNextCard = () => {
       if (nextImageIdx >= REVERSE_IMAGE_PATHS.length) return;
       const imgIndex = nextImageIdx;
       nextImageIdx += 1;
-      // Golden angle (~137.5 deg) places each consecutive card in a separate quadrant with clean gap
       const angle = (nextImageIdx * 2.399963) % (Math.PI * 2);
       flyingCards.push({
         imgIndex,
-        z: 1.52, // Start slightly further outside screen edge before gliding smoothly in
+        z: 1.50,
         angle,
         rot: (Math.random() - 0.5) * 0.24,
-        rotSpeed: (Math.random() - 0.5) * 0.006,
-        speed: 0.00285,
+        rotSpeed: (Math.random() - 0.5) * 0.36, // rad/sec
+        speed: 0.17, // z-units/sec (~8.5s full glide from 1.50 -> 0.05)
         glitchPhase: Math.random() * 10,
       });
     };
 
-    const rings = Array.from({ length: 18 }, (_, i) => ({
-      z: i / 18,
+    const rings = Array.from({ length: 12 }, (_, i) => ({
+      z: i / 12,
       angle: (i * 0.7) % (Math.PI * 2),
-      spin: (i % 2 === 0 ? 1 : -1) * (0.3 + (i % 4) * 0.1),
+      spin: (i % 2 === 0 ? 1 : -1) * (0.35 + (i % 4) * 0.12),
       lobes: 4 + (i % 3),
     }));
 
-    const runes = Array.from({ length: 28 }, (_, i) => ({
+    const runes = Array.from({ length: 20 }, (_, i) => ({
       char: DOOM_RUNES[i % DOOM_RUNES.length],
       angle: Math.random() * Math.PI * 2,
       z: Math.random(),
-      speed: 0.0028 + Math.random() * 0.004,
+      speed: 0.18 + Math.random() * 0.22, // z-units/sec
       rot: Math.random() * Math.PI * 2,
-      rotSpeed: (Math.random() - 0.5) * 0.04,
+      rotSpeed: (Math.random() - 0.5) * 2.0,
       twinkleOffset: Math.random() * 10,
     }));
 
-    const particles = Array.from({ length: 65 }, () => ({
+    const particles = Array.from({ length: 42 }, () => ({
       angle: Math.random() * Math.PI * 2,
       radius: 0.12 + Math.random() * 0.85,
       z: Math.random(),
-      speed: 0.005 + Math.random() * 0.009,
-      size: 1.2 + Math.random() * 2.4,
+      speed: 0.32 + Math.random() * 0.48,
+      size: 1.2 + Math.random() * 2.2,
     }));
 
     let t = 0;
@@ -118,6 +161,7 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
     let glitchTimer = 0;
     let glitchMode = 0;
     let nextGlitchAt = 1.6;
+    let lastNow = performance.now();
 
     const drawMandala = (cx, cy, radius, rotation, alpha, hueShift = false) => {
       if (radius < 15 || alpha <= 0.02) return;
@@ -143,14 +187,6 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
         ctx.strokeRect(-radius * 0.55, -radius * 0.55, radius * 1.1, radius * 1.1);
         ctx.restore();
       }
-
-      for (let k = 0; k < 8; k++) {
-        const a = (k / 8) * Math.PI * 2;
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * radius * 0.78, Math.sin(a) * radius * 0.78);
-        ctx.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
-        ctx.stroke();
-      }
       ctx.restore();
     };
 
@@ -158,15 +194,13 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       ctx.save();
       ctx.strokeStyle = `rgba(167, 243, 208, ${alpha})`;
       ctx.lineWidth = 2;
-      ctx.shadowColor = '#10b981';
-      ctx.shadowBlur = 14;
       const startAngle = Math.random() * Math.PI * 2;
       let x = cx + Math.cos(startAngle) * 25;
       let y = cy + Math.sin(startAngle) * 25;
       ctx.beginPath();
       ctx.moveTo(x, y);
-      for (let step = 1; step <= 7; step++) {
-        const r = (step / 7) * maxR * 0.75;
+      for (let step = 1; step <= 6; step++) {
+        const r = (step / 6) * maxR * 0.75;
         const jitterA = startAngle + (Math.random() - 0.5) * 0.45;
         x = cx + Math.cos(jitterA) * r;
         y = cy + Math.sin(jitterA) * r;
@@ -178,7 +212,6 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
 
     const drawImageCard = (cx, cy, w, h, card, globalGlitch) => {
       const p = Math.pow(Math.max(0.01, card.z), 1.25);
-      // Balanced distance: closer to view with clean gaps between cards, still entering smoothly from outer edges
       const rx = cx * 0.78;
       const ry = cy * 0.72;
       const x = cx + Math.cos(card.angle) * p * rx;
@@ -187,15 +220,19 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       const cardGlitchWave = Math.sin(t * 9.5 + card.glitchPhase);
       const isCardGlitching = globalGlitch || cardGlitchWave > 0.78;
 
-      const img = loadedImagesRef.current[card.imgIndex];
+      const entry = loadedCardsRef.current[card.imgIndex];
+      const sprite = entry?.sprite;
+      const rawImg = entry?.img;
+      const srcW = sprite ? sprite.width : (rawImg?.naturalWidth || 0);
+      const srcH = sprite ? sprite.height : (rawImg?.naturalHeight || 0);
+
       const mobileFit = Math.min(1, Math.min(w, h) / 430);
       const baseScale = Math.min(1.12, 0.22 + p * 0.72) * mobileFit;
       let cardW = 210 * baseScale;
       let cardH = cardW * 1.5;
 
-      // Match exact natural image aspect ratio (+8-10px larger for clear visibility)
-      if (img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
-        const aspect = img.naturalWidth / img.naturalHeight;
+      if (srcW > 0 && srcH > 0) {
+        const aspect = srcW / srcH;
         if (aspect >= 1) {
           cardW = 248 * baseScale;
           cardH = cardW / aspect;
@@ -205,7 +242,7 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
         }
       }
 
-      const fadeInEdge = Math.min(1, (1.56 - card.z) / 0.25);
+      const fadeInEdge = Math.min(1, (1.54 - card.z) / 0.25);
       const fadeOutCenter = card.z < 0.09 ? card.z / 0.09 : 1;
       const alpha = Math.max(0, Math.min(0.98, fadeInEdge) * fadeOutCenter) * (isCardGlitching && Math.random() > 0.75 ? 0.55 : 1);
       if (alpha <= 0.03 || cardW < 10) return;
@@ -222,7 +259,7 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       const hw = cardW / 2;
       const hh = cardH / 2;
 
-      // Top binder tabs drawn strictly ABOVE -hh (never overlapping border or image)
+      // Top binder tabs strictly above -hh
       const ringW = cardW * 0.13;
       const ringH = Math.max(3, cardH * 0.032);
       ctx.fillStyle = '#0a0f0c';
@@ -237,7 +274,6 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       ctx.fill();
       ctx.stroke();
 
-      // Clipped rounded card with FULL uncropped image (14.jpg -> 1.jpg)
       ctx.save();
       ctx.beginPath();
       ctx.roundRect(-hw, -hh, cardW, cardH, r);
@@ -246,11 +282,12 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       ctx.fillStyle = '#050806';
       ctx.fillRect(-hw, -hh, cardW, cardH);
 
-      if (img && img.complete && img.naturalWidth > 0) {
-        ctx.drawImage(img, -hw, -hh, cardW, cardH);
+      if (sprite) {
+        ctx.drawImage(sprite.canvas, -hw, -hh, cardW, cardH);
+      } else if (rawImg && rawImg.complete && rawImg.naturalWidth > 0) {
+        ctx.drawImage(rawImg, -hw, -hh, cardW, cardH);
       }
 
-      // Per-card glitch scanline & chromatic flash inside the card
       if (isCardGlitching) {
         ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
         const barY = -hh + Math.random() * cardH * 0.8;
@@ -260,7 +297,6 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       }
       ctx.restore();
 
-      // Clean emerald glowing outer border
       ctx.strokeStyle = isCardGlitching ? 'rgba(34, 211, 238, 0.95)' : 'rgba(52, 211, 153, 0.85)';
       ctx.lineWidth = Math.max(1.2, Math.min(cardW, cardH) * 0.015);
       ctx.beginPath();
@@ -270,8 +306,11 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       ctx.restore();
     };
 
-    const render = () => {
-      t += 0.016;
+    const render = (now) => {
+      const dt = Math.min(0.1, Math.max(0.001, (now - lastNow) / 1000));
+      lastNow = now;
+      t += dt;
+
       const w = window.innerWidth;
       const h = window.innerHeight;
       const cx = w / 2;
@@ -280,10 +319,12 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
 
       const isExploding = explodingRef.current;
       if (isExploding) {
-        explodeT += 0.016;
-      } else if (t >= nextCardSpawnAt && nextImageIdx < REVERSE_IMAGE_PATHS.length) {
-        spawnNextCard();
-        nextCardSpawnAt = t + SPAWN_INTERVAL;
+        explodeT += dt;
+      } else {
+        while (t >= nextCardSpawnAt && nextImageIdx < REVERSE_IMAGE_PATHS.length) {
+          spawnNextCard();
+          nextCardSpawnAt += SPAWN_INTERVAL;
+        }
       }
 
       if (t >= nextGlitchAt) {
@@ -292,12 +333,12 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
         nextGlitchAt = t + 1.8 + Math.random() * 2.2;
       }
       if (glitchTimer > 0) {
-        glitchTimer -= 0.016;
+        glitchTimer -= dt;
         if (glitchTimer <= 0) glitchMode = 0;
       }
 
-      const speedBoost = glitchMode === 2 ? 2.1 : 1;
-      const shakeAmp = glitchMode > 0 ? 9 : 3.0;
+      const speedBoost = glitchMode === 2 ? 1.8 : 1;
+      const shakeAmp = glitchMode > 0 ? 8 : 2.8;
       const shakeX = Math.sin(t * 29) * shakeAmp + Math.cos(t * 47) * (shakeAmp * 0.6);
       const shakeY = Math.cos(t * 33) * shakeAmp + Math.sin(t * 41) * (shakeAmp * 0.5);
 
@@ -317,36 +358,30 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       ctx.fillStyle = bgGrad;
       ctx.fillRect(-16, -16, w + 32, h + 32);
 
+      // Fast pre-baked cloud puff sprite tunnel rings (zero gradient allocation per frame)
       rings.sort((a, b) => a.z - b.z);
       for (const ring of rings) {
-        ring.z += 0.0045 * speedBoost;
-        ring.angle += ring.spin * 0.015 * speedBoost;
-        if (ring.z >= 1) ring.z = 0.01;
+        ring.z += 0.27 * dt * speedBoost;
+        ring.angle += ring.spin * 0.9 * dt * speedBoost;
+        if (ring.z >= 1) ring.z -= 1;
 
         const p = Math.pow(ring.z, 1.8);
         const r = (18 + p * maxR) * portalScale;
-        const alpha = Math.sin(ring.z * Math.PI) * 0.32;
-        if (alpha <= 0.01) continue;
+        const alpha = Math.sin(ring.z * Math.PI) * 0.45;
+        if (alpha <= 0.02) continue;
 
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(ring.angle);
+        ctx.globalAlpha = alpha;
 
-        for (let k = 0; k < 7; k++) {
-          const a = (k / 7) * Math.PI * 2 + Math.sin(t * 0.9 + k) * 0.15;
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * Math.PI * 2 + Math.sin(t * 0.9 + k) * 0.15;
           const wobble = 1 + 0.15 * Math.sin(a * ring.lobes + t * 1.5);
           const px = Math.cos(a) * r * wobble;
           const py = Math.sin(a) * r * wobble;
-          const puffR = Math.max(16, r * 0.4);
-
-          const grad = ctx.createRadialGradient(px, py, 0, px, py, puffR);
-          grad.addColorStop(0, `rgba(16, 185, 129, ${alpha * 0.7})`);
-          grad.addColorStop(0.5, `rgba(5, 120, 82, ${alpha * 0.38})`);
-          grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(px, py, puffR, 0, Math.PI * 2);
-          ctx.fill();
+          const puffD = Math.max(36, r * 0.85);
+          ctx.drawImage(cloudPuffSprite, px - puffD / 2, py - puffD / 2, puffD, puffD);
         }
         ctx.restore();
       }
@@ -358,15 +393,15 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       for (let i = flyingCards.length - 1; i >= 0; i--) {
         const card = flyingCards[i];
         if (isExploding) {
-          card.z += 0.032;
-          card.rot += card.rotSpeed * 5.0;
+          card.z += 1.95 * dt;
+          card.rot += card.rotSpeed * 5.0 * dt;
           if (card.z > 2.1) {
             flyingCards.splice(i, 1);
           }
         } else {
-          card.z -= card.speed * speedBoost;
-          card.rot += card.rotSpeed;
-          card.angle += 0.002;
+          card.z -= card.speed * dt * speedBoost;
+          card.rot += card.rotSpeed * dt;
+          card.angle += 0.12 * dt;
           if (card.z <= 0.02) {
             flyingCards.splice(i, 1);
           }
@@ -392,7 +427,6 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
         ctx.clip();
         ctx.fillStyle = '#050505';
         ctx.fillRect(-cardW / 2, -cardH / 2, cardW, cardH);
-        // Immediately show AD1 inside the emerging center card so there is no empty black gap!
         const ad1Img = postImagesRef.current[0];
         if (ad1Img && ad1Img.complete && ad1Img.naturalWidth > 0) {
           ctx.drawImage(ad1Img, -cardW / 2, -cardH / 2, cardW, cardH);
@@ -400,8 +434,6 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
         ctx.restore();
         ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
         ctx.lineWidth = 2.5;
-        ctx.shadowColor = '#10b981';
-        ctx.shadowBlur = 28;
         ctx.beginPath();
         ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 24);
         ctx.stroke();
@@ -420,10 +452,10 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       }
 
       for (const rn of runes) {
-        rn.z += rn.speed * speedBoost;
-        rn.rot += rn.rotSpeed;
+        rn.z += rn.speed * dt * speedBoost;
+        rn.rot += rn.rotSpeed * dt;
         if (rn.z >= 1) {
-          rn.z = 0.03;
+          rn.z -= 0.97;
           rn.angle = Math.random() * Math.PI * 2;
         }
         const p = Math.pow(rn.z, 1.65);
@@ -441,18 +473,16 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
         ctx.font = `bold ${fontSize}px serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.shadowColor = glitchMode === 1 ? '#22d3ee' : '#10b981';
-        ctx.shadowBlur = 14;
         ctx.fillStyle = sparkle > 0.8 ? `rgba(209, 250, 229, ${alpha})` : `rgba(52, 211, 153, ${alpha})`;
         ctx.fillText(rn.char, 0, 0);
         ctx.restore();
       }
 
       for (const pt of particles) {
-        pt.z += pt.speed * speedBoost;
-        pt.angle += 0.004;
+        pt.z += pt.speed * dt * speedBoost;
+        pt.angle += 0.24 * dt;
         if (pt.z >= 1) {
-          pt.z = 0.02;
+          pt.z -= 0.98;
           pt.angle = Math.random() * Math.PI * 2;
         }
         const p = Math.pow(pt.z, 2.0);
