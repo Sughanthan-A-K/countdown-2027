@@ -27,8 +27,10 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   const [dec17ShareReady, setDec17ShareReady] = useState(false);
   const [isDoomShareSpinning, setIsDoomShareSpinning] = useState(false);
   const adImages = ['/Doomsday/AD1.jpg', '/Doomsday/AD2.jpg', '/Doomsday/AD3.jpg', '/Doomsday/AD4.jpg', '/Doomsday/AD5.jpg'];
+  const godDoomSrc = encodeURI('/Doomsday/GOD DOOM.png');
   const clampedAdIdx = Math.min(4, Math.max(0, doomsdayAdIndex));
   const [peekGlitchClip, setPeekGlitchClip] = useState(null);
+  const [isGodDoomPeeking, setIsGodDoomPeeking] = useState(false);
   const [heroStrikeType, setHeroStrikeType] = useState('none'); // 'none' | 'thor' | 'cap' | 'cyclops' | 'torch'
   const prevAdIndexRef = useRef(0);
 
@@ -61,10 +63,10 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
         ? adImages[ad5RandomMap[glitchPulse % ad5RandomMap.length]]
         : adImages[clampedAdIdx])
     : '/Doomsday/DOOMSDAY.jpg';
-  // On AD1..AD4, next sequential image sits behind; on AD5, random AD1..AD4 peeks behind (never DOOMSDAY.jpg)
+  // On AD1..AD4, next sequential image sits behind; on AD5, random AD1..AD4 peeks behind; on settled final card, GOD DOOM peeks behind every 10-14s
   const nextAdSrc = doomsdaySeqPhase === 'adCycle'
     ? (clampedAdIdx < 4 ? adImages[clampedAdIdx + 1] : adImages[ad5RandomMap[(glitchPulse + 1) % ad5RandomMap.length]])
-    : null;
+    : (isGodDoomPeeking ? godDoomSrc : null);
 
   // Trigger slow zoom-in + fade-in reliably even when CalendarPage was already mounted underneath Dec 16
   useEffect(() => {
@@ -163,18 +165,23 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     }
   }, [isTop, isDec17Card, doomsdaySeqPhase, doomsdayAdIndex]);
 
-  // Continuous random glitch effects on the settled final Dec 17 DOOMSDAY card so it never looks plain
+  // Continuous random glitch effects on the settled final Dec 17 DOOMSDAY card + 10-14s GOD DOOM background peek glitch
   useEffect(() => {
     if (!isTop || !isDec17Card || doomsdaySeqPhase !== 'idle') {
+      setIsGodDoomPeeking(false);
       return;
     }
     let active = true;
+    let isGodDoomBurst = false;
     let endTimer = null;
     let nextTimer = null;
     let subTimer = null;
+    let godDoomTimer = null;
+    let godDoomStepTimer = null;
+    const godDoomVariants = [1, 2, 3, 5, 6, 9, 11, 12, 13];
 
     const triggerRandomGlitch = () => {
-      if (!active) return;
+      if (!active || isGodDoomBurst) return;
       const variant = Math.floor(Math.random() * 14) + 1;
       setGlitchVariant(variant);
       setPeekGlitchClip(Math.random() > 0.4 ? generateRandomGlitchClip() : null);
@@ -183,7 +190,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
       if (variant === 14) {
         let step = 0;
         const stepRun = () => {
-          if (!active) return;
+          if (!active || isGodDoomBurst) return;
           step += 1;
           if (step > 5) {
             setGlitchVariant(0);
@@ -199,7 +206,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
       } else {
         const dur = variant === 4 ? 95 : 150 + Math.random() * 180;
         endTimer = setTimeout(() => {
-          if (!active) return;
+          if (!active || isGodDoomBurst) return;
           setGlitchVariant(0);
           setPeekGlitchClip(null);
           scheduleNext();
@@ -208,18 +215,62 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     };
 
     const scheduleNext = () => {
+      clearTimeout(nextTimer);
       const delay = 1100 + Math.random() * 1400;
       nextTimer = setTimeout(triggerRandomGlitch, delay);
     };
 
-    // Start random glitches quickly on the settled final card
-    nextTimer = setTimeout(triggerRandomGlitch, 450);
-
-    return () => {
-      active = false;
+    const triggerGodDoomGlitch = () => {
+      if (!active) return;
+      isGodDoomBurst = true;
       clearTimeout(endTimer);
       clearTimeout(nextTimer);
       clearTimeout(subTimer);
+      setIsGodDoomPeeking(true);
+
+      let pulseStep = 0;
+      const maxSteps = 4;
+      const runPulse = () => {
+        if (!active) return;
+        pulseStep += 1;
+        if (pulseStep > maxSteps) {
+          isGodDoomBurst = false;
+          setIsGodDoomPeeking(false);
+          setGlitchVariant(0);
+          setPeekGlitchClip(null);
+          scheduleGodDoom();
+          scheduleNext();
+          return;
+        }
+        const v = godDoomVariants[Math.floor(Math.random() * godDoomVariants.length)];
+        setGlitchVariant(v);
+        setPeekGlitchClip(generateRandomGlitchClip());
+        setGlitchPulse(p => p + 1);
+        godDoomStepTimer = setTimeout(runPulse, 85 + Math.random() * 35);
+      };
+      runPulse();
+    };
+
+    const scheduleGodDoom = () => {
+      clearTimeout(godDoomTimer);
+      // Randomly every 10 to 14 seconds
+      const delay = 10000 + Math.random() * 4000;
+      godDoomTimer = setTimeout(triggerGodDoomGlitch, delay);
+    };
+
+    // Start random glitches quickly on the settled final card, and schedule GOD DOOM peek every 10-14s
+    nextTimer = setTimeout(triggerRandomGlitch, 450);
+    scheduleGodDoom();
+
+    return () => {
+      active = false;
+      isGodDoomBurst = false;
+      clearTimeout(endTimer);
+      clearTimeout(nextTimer);
+      clearTimeout(subTimer);
+      clearTimeout(godDoomTimer);
+      clearTimeout(godDoomStepTimer);
+      setIsGodDoomPeeking(false);
       setPeekGlitchClip(null);
     };
   }, [isTop, isDec17Card, doomsdaySeqPhase]);
@@ -698,7 +749,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
           {/* Dec 17 Avengers: Doomsday background images (all 6 pre-mounted; AD[n+1] sits underneath AD[n] and peeks through during mirror/slice glitches!) */}
           {isDec17Card && (
             <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none z-[5] bg-black">
-              {[...adImages, '/Doomsday/DOOMSDAY.jpg'].map((src) => {
+              {[...adImages, '/Doomsday/DOOMSDAY.jpg', ...(doomsdaySeqPhase === 'idle' ? [godDoomSrc] : [])].map((src) => {
                 const isActive = src === activeAdSrc;
                 const isNextBehind = nextAdSrc && src === nextAdSrc;
                 return (
@@ -707,7 +758,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                     src={src}
                     alt="Avengers: Doomsday"
                     loading="eager"
-                    decoding="sync"
+                    decoding={src === godDoomSrc ? 'async' : 'sync'}
                     style={{
                       ...(isActive && topAdClip ? { clipPath: topAdClip } : {}),
                       visibility: (isActive || isNextBehind) ? 'visible' : 'hidden',
