@@ -35,8 +35,10 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   const prevAdIndexRef = useRef(0);
 
   // Generates a completely fresh, non-repeating random jagged glitch polygon every single time
-  const generateRandomGlitchClip = () => {
-    const bandCount = 5 + Math.floor(Math.random() * 5); // 5 to 9 irregular horizontal slices
+  const generateRandomGlitchClip = (subtleSlices = false) => {
+    const bandCount = subtleSlices
+      ? (9 + Math.floor(Math.random() * 5)) // 9 to 13 finer razor bands so background peeks subliminally
+      : (5 + Math.floor(Math.random() * 5)); // 5 to 9 irregular horizontal slices
     const ys = [0];
     for (let i = 1; i < bandCount; i++) {
       ys.push(Math.round((i / bandCount) * 100 + (Math.random() - 0.5) * 9));
@@ -48,8 +50,12 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     for (let i = 0; i < bandCount; i++) {
       const y1 = Math.max(0, Math.min(100, ys[i]));
       const y2 = Math.max(y1 + 2, Math.min(100, ys[i + 1]));
-      const cutLeft = Math.random() > 0.35 ? Math.round(Math.random() * 48) : 0;
-      const cutRight = Math.random() > 0.35 ? Math.round(52 + Math.random() * 48) : 100;
+      const cutLeft = subtleSlices
+        ? (Math.random() > 0.65 ? Math.round(12 + Math.random() * 34) : 0)
+        : (Math.random() > 0.35 ? Math.round(Math.random() * 48) : 0);
+      const cutRight = subtleSlices
+        ? (Math.random() > 0.65 ? Math.round(54 + Math.random() * 34) : 100)
+        : (Math.random() > 0.35 ? Math.round(52 + Math.random() * 48) : 100);
       leftPts.push(`${cutLeft}% ${y1}%`, `${cutLeft}% ${y2}%`);
       rightPts.unshift(`${cutRight}% ${y1}%`, `${cutRight}% ${y2}%`);
     }
@@ -178,7 +184,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     let subTimer = null;
     let godDoomTimer = null;
     let godDoomStepTimer = null;
-    const godDoomVariants = [1, 2, 3, 5, 6, 9, 11, 12, 13];
+    const godDoomVariants = [1, 2, 3, 5, 6, 7, 9, 10, 11, 12, 13];
 
     const triggerRandomGlitch = () => {
       if (!active || isGodDoomBurst) return;
@@ -229,7 +235,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
       setIsGodDoomPeeking(true);
 
       let pulseStep = 0;
-      const maxSteps = 4;
+      const maxSteps = 7;
       const runPulse = () => {
         if (!active) return;
         pulseStep += 1;
@@ -244,9 +250,9 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
         }
         const v = godDoomVariants[Math.floor(Math.random() * godDoomVariants.length)];
         setGlitchVariant(v);
-        setPeekGlitchClip(generateRandomGlitchClip());
+        setPeekGlitchClip(generateRandomGlitchClip(true));
         setGlitchPulse(p => p + 1);
-        godDoomStepTimer = setTimeout(runPulse, 85 + Math.random() * 35);
+        godDoomStepTimer = setTimeout(runPulse, 48 + Math.random() * 34);
       };
       runPulse();
     };
@@ -766,7 +772,11 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                     }}
                     className={`absolute inset-0 w-full h-full object-cover ${
                       isActive ? `z-[2] opacity-100 ${glitchImgClass}` :
-                      isNextBehind ? 'z-[1] opacity-100' : 'z-0 opacity-0'
+                      isNextBehind ? (
+                        isGodDoomPeeking
+                          ? `z-[1] ${glitchPulse % 2 === 0 ? 'opacity-70 contrast-125' : 'opacity-40 brightness-90'}`
+                          : 'z-[1] opacity-100'
+                      ) : 'z-0 opacity-0'
                     }`}
                   />
                 );
@@ -808,6 +818,30 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                       className="absolute left-0 right-0 h-10 bg-white/30 blur-[1px] mix-blend-screen"
                       style={{ top: `${(glitchPulse * 29) % 80}%` }}
                     />
+                  )}
+                  {/* Extra intense static + subliminal RGB ghost tear during 10-14s GOD DOOM peek */}
+                  {isGodDoomPeeking && (
+                    <>
+                      <img
+                        src={godDoomSrc}
+                        alt=""
+                        className="absolute inset-0 z-[3] w-full h-full object-cover opacity-30 mix-blend-screen -translate-x-2 translate-y-1 hue-rotate-60 contrast-150"
+                      />
+                      <div
+                        className="absolute inset-0 z-[4] opacity-80 mix-blend-screen"
+                        style={{
+                          backgroundImage: 'repeating-linear-gradient(0deg, rgba(16,185,129,0.45) 0px, rgba(16,185,129,0.45) 2px, transparent 2px, transparent 4px, rgba(34,211,238,0.4) 4px, rgba(34,211,238,0.4) 6px, transparent 6px, transparent 10px)',
+                        }}
+                      />
+                      <div
+                        className="absolute left-0 right-0 z-[4] h-5 bg-emerald-300/35 -translate-x-4 mix-blend-screen"
+                        style={{ top: `${(glitchPulse * 37) % 85}%` }}
+                      />
+                      <div
+                        className="absolute left-0 right-0 z-[4] h-3 bg-cyan-400/35 translate-x-5 mix-blend-screen"
+                        style={{ top: `${(glitchPulse * 53 + 22) % 88}%` }}
+                      />
+                    </>
                   )}
                 </>
               )}
@@ -977,6 +1011,30 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                     transition={{ duration: 1.35, ease: 'easeInOut' }}
                     className="absolute -inset-2 rounded-full border border-dotted border-emerald-300/55"
                   />
+                  {/* Extra intense static + subliminal RGB ghost tear during 10-14s GOD DOOM peek */}
+                  {isGodDoomPeeking && (
+                    <>
+                      <img
+                        src={godDoomSrc}
+                        alt=""
+                        className="absolute inset-0 z-[3] w-full h-full object-cover opacity-30 mix-blend-screen -translate-x-2 translate-y-1 hue-rotate-60 contrast-150"
+                      />
+                      <div
+                        className="absolute inset-0 z-[4] opacity-80 mix-blend-screen"
+                        style={{
+                          backgroundImage: 'repeating-linear-gradient(0deg, rgba(16,185,129,0.45) 0px, rgba(16,185,129,0.45) 2px, transparent 2px, transparent 4px, rgba(34,211,238,0.4) 4px, rgba(34,211,238,0.4) 6px, transparent 6px, transparent 10px)',
+                        }}
+                      />
+                      <div
+                        className="absolute left-0 right-0 z-[4] h-5 bg-emerald-300/35 -translate-x-4 mix-blend-screen"
+                        style={{ top: `${(glitchPulse * 37) % 85}%` }}
+                      />
+                      <div
+                        className="absolute left-0 right-0 z-[4] h-3 bg-cyan-400/35 translate-x-5 mix-blend-screen"
+                        style={{ top: `${(glitchPulse * 53 + 22) % 88}%` }}
+                      />
+                    </>
+                  )}
                 </>
               )}
               <img
