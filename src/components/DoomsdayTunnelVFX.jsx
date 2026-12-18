@@ -35,8 +35,8 @@ function createDownscaledCardCanvas(img) {
 }
 
 /**
- * Pre-bakes a single 128x128 soft emerald cloud puff sprite once
- * to eliminate 120+ createRadialGradient allocations per frame on mobile.
+ * Pre-bakes a single 128x128 soft emerald cloud & arcane mist sprite once
+ * to eliminate per-frame radialGradient allocations on mobile.
  */
 function createCloudPuffSprite() {
   const size = 128;
@@ -46,8 +46,30 @@ function createCloudPuffSprite() {
   const octx = off.getContext('2d');
   const half = size / 2;
   const grad = octx.createRadialGradient(half, half, 0, half, half, half);
-  grad.addColorStop(0, 'rgba(16, 185, 129, 0.45)');
-  grad.addColorStop(0.5, 'rgba(5, 120, 82, 0.22)');
+  grad.addColorStop(0, 'rgba(16, 185, 129, 0.42)');
+  grad.addColorStop(0.42, 'rgba(6, 95, 70, 0.22)');
+  grad.addColorStop(0.75, 'rgba(20, 184, 166, 0.08)');
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  octx.fillStyle = grad;
+  octx.fillRect(0, 0, size, size);
+  return off;
+}
+
+/**
+ * Pre-bakes a 256x256 luminous Doom Singularity aura sprite once for 60fps core glow.
+ */
+function createCoreGlowSprite() {
+  const size = 256;
+  const off = document.createElement('canvas');
+  off.width = size;
+  off.height = size;
+  const octx = off.getContext('2d');
+  const half = size / 2;
+  const grad = octx.createRadialGradient(half, half, half * 0.14, half, half, half);
+  grad.addColorStop(0, 'rgba(0, 0, 0, 1)');
+  grad.addColorStop(0.26, 'rgba(16, 185, 129, 0.72)');
+  grad.addColorStop(0.45, 'rgba(52, 211, 153, 0.28)');
+  grad.addColorStop(0.72, 'rgba(250, 204, 21, 0.09)');
   grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
   octx.fillStyle = grad;
   octx.fillRect(0, 0, size, size);
@@ -112,6 +134,7 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
     window.addEventListener('resize', resize);
 
     const cloudPuffSprite = createCloudPuffSprite();
+    const coreGlowSprite = createCoreGlowSprite();
 
     let nextImageIdx = 0;
     const flyingCards = [];
@@ -135,10 +158,11 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       });
     };
 
-    const rings = Array.from({ length: 12 }, (_, i) => ({
-      z: i / 12,
-      angle: (i * 0.7) % (Math.PI * 2),
-      spin: (i % 2 === 0 ? 1 : -1) * (0.35 + (i % 4) * 0.12),
+    const rings = Array.from({ length: 14 }, (_, i) => ({
+      z: i / 14,
+      angle: (i * 0.45) % (Math.PI * 2),
+      spin: (i % 2 === 0 ? 1 : -1) * (0.42 + (i % 4) * 0.14),
+      sides: i % 2 === 0 ? 6 : 8, // Alternating hex & octagon arcane warp gates
       lobes: 4 + (i % 3),
     }));
 
@@ -167,30 +191,63 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
     let nextGlitchAt = 1.6;
     let lastNow = performance.now();
 
-    const drawMandala = (cx, cy, radius, rotation, alpha, hueShift = false) => {
+    // Intricate Doctor Doom Astrolabe / Sacred Multiverse Mandala
+    const drawMandala = (cx, cy, radius, rotation, alpha, hueShift = false, goldAccent = false) => {
       if (radius < 15 || alpha <= 0.02) return;
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(rotation);
-      ctx.strokeStyle = hueShift
-        ? `rgba(34, 211, 238, ${alpha})`
-        : `rgba(52, 211, 153, ${alpha})`;
-      ctx.lineWidth = Math.max(1, radius * 0.012);
+      const baseRgb = hueShift ? '34, 211, 238' : (goldAccent ? '250, 204, 21' : '52, 211, 153');
+      ctx.strokeStyle = `rgba(${baseRgb}, ${alpha})`;
+      ctx.lineWidth = Math.max(1, radius * 0.011);
 
+      // Outer segmented astrolabe ring
       ctx.beginPath();
       ctx.arc(0, 0, radius, 0, Math.PI * 2);
       ctx.stroke();
 
+      ctx.save();
+      ctx.setLineDash([radius * 0.14, radius * 0.09]);
       ctx.beginPath();
-      ctx.arc(0, 0, radius * 0.78, 0, Math.PI * 2);
+      ctx.arc(0, 0, radius * 0.88, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.restore();
 
-      for (let s = 0; s < 2; s++) {
+      // Interlocking twin triangles (arcane hexagram seal)
+      for (let tri = 0; tri < 2; tri++) {
         ctx.save();
-        ctx.rotate((s * Math.PI) / 4);
-        ctx.strokeRect(-radius * 0.55, -radius * 0.55, radius * 1.1, radius * 1.1);
+        ctx.rotate(tri * Math.PI);
+        ctx.beginPath();
+        for (let v = 0; v < 3; v++) {
+          const a = (v / 3) * Math.PI * 2 - Math.PI / 2;
+          const vx = Math.cos(a) * radius * 0.82;
+          const vy = Math.sin(a) * radius * 0.82;
+          if (v === 0) ctx.moveTo(vx, vy);
+          else ctx.lineTo(vx, vy);
+        }
+        ctx.closePath();
+        ctx.stroke();
         ctx.restore();
       }
+
+      // Inner clockwork tick marks & glowing vertex nodes
+      const ticks = 12;
+      ctx.fillStyle = `rgba(167, 243, 208, ${Math.min(1, alpha * 1.4)})`;
+      for (let k = 0; k < ticks; k++) {
+        const a = (k / ticks) * Math.PI * 2;
+        const r1 = radius * 0.64;
+        const r2 = radius * (k % 3 === 0 ? 0.78 : 0.71);
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+        ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
+        ctx.stroke();
+        if (k % 2 === 0) {
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * radius * 0.88, Math.sin(a) * radius * 0.88, Math.max(1.5, radius * 0.018), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
       ctx.restore();
     };
 
@@ -199,18 +256,34 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       ctx.strokeStyle = `rgba(167, 243, 208, ${alpha})`;
       ctx.lineWidth = 2;
       const startAngle = Math.random() * Math.PI * 2;
-      let x = cx + Math.cos(startAngle) * 25;
-      let y = cy + Math.sin(startAngle) * 25;
+      let x = cx + Math.cos(startAngle) * 24;
+      let y = cy + Math.sin(startAngle) * 24;
       ctx.beginPath();
       ctx.moveTo(x, y);
-      for (let step = 1; step <= 6; step++) {
-        const r = (step / 6) * maxR * 0.75;
-        const jitterA = startAngle + (Math.random() - 0.5) * 0.45;
+      let branchPt = null;
+      for (let step = 1; step <= 7; step++) {
+        const r = (step / 7) * maxR * 0.82;
+        const jitterA = startAngle + (Math.random() - 0.5) * 0.42;
         x = cx + Math.cos(jitterA) * r;
         y = cy + Math.sin(jitterA) * r;
         ctx.lineTo(x, y);
+        if (step === 3) branchPt = { x, y, angle: jitterA + (Math.random() > 0.5 ? 0.4 : -0.4), r };
       }
       ctx.stroke();
+
+      // Forked secondary arc
+      if (branchPt) {
+        ctx.strokeStyle = `rgba(52, 211, 153, ${alpha * 0.75})`;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(branchPt.x, branchPt.y);
+        for (let b = 1; b <= 3; b++) {
+          const br = branchPt.r + b * maxR * 0.11;
+          const ba = branchPt.angle + (Math.random() - 0.5) * 0.35;
+          ctx.lineTo(cx + Math.cos(ba) * br, cy + Math.sin(ba) * br);
+        }
+        ctx.stroke();
+      }
       ctx.restore();
     };
 
@@ -355,45 +428,100 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       const openProgress = Math.min(1, t / 0.85);
       const portalScale = 0.25 + 0.75 * (1 - Math.pow(1 - openProgress, 3));
 
+      // Deep void backdrop + glowing emerald/cyan event horizon aura
       const bgGrad = ctx.createRadialGradient(cx, cy, maxR * 0.02, cx, cy, maxR);
       bgGrad.addColorStop(0, 'rgba(0, 0, 0, 1)');
-      bgGrad.addColorStop(0.2, 'rgba(6, 78, 59, 0.5)');
-      bgGrad.addColorStop(0.55, glitchMode === 1 ? 'rgba(34, 211, 238, 0.22)' : 'rgba(16, 185, 129, 0.18)');
-      bgGrad.addColorStop(1, 'rgba(1, 10, 6, 0.96)');
+      bgGrad.addColorStop(0.18, 'rgba(4, 47, 46, 0.72)');
+      bgGrad.addColorStop(0.48, glitchMode === 1 ? 'rgba(34, 211, 238, 0.24)' : 'rgba(6, 95, 70, 0.28)');
+      bgGrad.addColorStop(0.78, 'rgba(2, 24, 18, 0.85)');
+      bgGrad.addColorStop(1, 'rgba(1, 6, 4, 1)');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(-16, -16, w + 32, h + 32);
 
-      // Fast pre-baked cloud puff sprite tunnel rings (zero gradient allocation per frame)
+      // Spiraling helical Sacred Timeline / Multiverse Energy Ribbons receding into the core
+      const ribbonCount = 8;
+      for (let rb = 0; rb < ribbonCount; rb++) {
+        const baseA = (rb / ribbonCount) * Math.PI * 2 + t * 0.35;
+        const isGoldBranch = rb % 4 === 0;
+        ctx.strokeStyle = isGoldBranch
+          ? `rgba(250, 204, 21, ${0.18 + 0.08 * Math.sin(t * 3 + rb)})`
+          : (glitchMode === 1
+              ? 'rgba(34, 211, 238, 0.26)'
+              : `rgba(16, 185, 129, ${0.22 + 0.1 * Math.sin(t * 2.5 + rb)})`);
+        ctx.lineWidth = isGoldBranch ? 1.4 : 1.8;
+        ctx.beginPath();
+        for (let seg = 0; seg <= 14; seg++) {
+          const f = seg / 14;
+          const r = (18 + Math.pow(f, 1.55) * maxR) * portalScale;
+          const twist = baseA + (1 - f) * 1.45 + Math.sin(t * 2.2 + f * 5 + rb) * 0.08;
+          const rx = cx + Math.cos(twist) * r;
+          const ry = cy + Math.sin(twist) * r;
+          if (seg === 0) ctx.moveTo(rx, ry);
+          else ctx.lineTo(rx, ry);
+        }
+        ctx.stroke();
+      }
+
+      // Geometric Hex/Octagon Warp Gates + Emerald Nebula Mist Rings
       rings.sort((a, b) => a.z - b.z);
       for (const ring of rings) {
-        ring.z += 0.27 * dt * speedBoost;
-        ring.angle += ring.spin * 0.9 * dt * speedBoost;
+        ring.z += 0.28 * dt * speedBoost;
+        ring.angle += ring.spin * 0.85 * dt * speedBoost;
         if (ring.z >= 1) ring.z -= 1;
 
-        const p = Math.pow(ring.z, 1.8);
-        const r = (18 + p * maxR) * portalScale;
-        const alpha = Math.sin(ring.z * Math.PI) * 0.45;
+        const p = Math.pow(ring.z, 1.85);
+        const r = (22 + p * maxR) * portalScale;
+        const alpha = Math.sin(ring.z * Math.PI) * 0.55;
         if (alpha <= 0.02) continue;
 
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(ring.angle);
-        ctx.globalAlpha = alpha;
 
-        for (let k = 0; k < 6; k++) {
-          const a = (k / 6) * Math.PI * 2 + Math.sin(t * 0.9 + k) * 0.15;
-          const wobble = 1 + 0.15 * Math.sin(a * ring.lobes + t * 1.5);
+        // Soft volumetric nebula clouds along vertices
+        ctx.globalAlpha = alpha * 0.72;
+        for (let k = 0; k < 5; k++) {
+          const a = (k / 5) * Math.PI * 2 + Math.sin(t * 0.9 + k) * 0.14;
+          const wobble = 1 + 0.12 * Math.sin(a * ring.lobes + t * 1.6);
           const px = Math.cos(a) * r * wobble;
           const py = Math.sin(a) * r * wobble;
-          const puffD = Math.max(36, r * 0.85);
+          const puffD = Math.max(32, r * 0.78);
           ctx.drawImage(cloudPuffSprite, px - puffD / 2, py - puffD / 2, puffD, puffD);
+        }
+
+        // Sharp wireframe Hexagonal / Octagonal Warp Gate Frame
+        ctx.globalAlpha = alpha * 0.9;
+        ctx.strokeStyle = glitchMode === 1
+          ? 'rgba(34, 211, 238, 0.85)'
+          : (ring.sides === 6 ? 'rgba(52, 211, 153, 0.78)' : 'rgba(110, 231, 183, 0.55)');
+        ctx.lineWidth = Math.max(0.8, 0.8 + p * 2.2);
+        ctx.beginPath();
+        for (let s = 0; s <= ring.sides; s++) {
+          const sa = (s / ring.sides) * Math.PI * 2;
+          const vx = Math.cos(sa) * r * 1.04;
+          const vy = Math.sin(sa) * r * 1.04;
+          if (s === 0) ctx.moveTo(vx, vy);
+          else ctx.lineTo(vx, vy);
+        }
+        ctx.stroke();
+
+        // Corner beacon sparks on warp vertices
+        if (p > 0.25) {
+          ctx.fillStyle = ring.sides === 6 ? 'rgba(167, 243, 208, 0.9)' : 'rgba(250, 204, 21, 0.75)';
+          const dotR = Math.max(1.2, p * 2.8);
+          for (let s = 0; s < ring.sides; s++) {
+            const sa = (s / ring.sides) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.arc(Math.cos(sa) * r * 1.04, Math.sin(sa) * r * 1.04, dotR, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
         ctx.restore();
       }
 
-      drawMandala(cx, cy, Math.min(w, h) * 0.18 * portalScale, t * 0.45, 0.42, glitchMode === 1);
-      drawMandala(cx, cy, Math.min(w, h) * 0.34 * portalScale, -t * 0.32, 0.3, glitchMode === 3);
-      drawMandala(cx, cy, Math.min(w, h) * 0.56 * portalScale, t * 0.18, 0.2, false);
+      drawMandala(cx, cy, Math.min(w, h) * 0.19 * portalScale, t * 0.52, 0.5, glitchMode === 1, false);
+      drawMandala(cx, cy, Math.min(w, h) * 0.36 * portalScale, -t * 0.34, 0.32, glitchMode === 3, true);
+      drawMandala(cx, cy, Math.min(w, h) * 0.58 * portalScale, t * 0.18, 0.22, false, false);
 
       for (let i = flyingCards.length - 1; i >= 0; i--) {
         const card = flyingCards[i];
@@ -528,14 +656,8 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
         }
       }
 
-      const coreGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, Math.min(w, h) * 0.14);
-      coreGrad.addColorStop(0, 'rgba(0, 0, 0, 0.98)');
-      coreGrad.addColorStop(0.6, 'rgba(2, 24, 16, 0.7)');
-      coreGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = coreGrad;
-      ctx.beginPath();
-      ctx.arc(cx, cy, Math.min(w, h) * 0.14, 0, Math.PI * 2);
-      ctx.fill();
+      const coreSize = Math.min(w, h) * 0.42 * portalScale * (1 + 0.06 * Math.sin(t * 4));
+      ctx.drawImage(coreGlowSprite, cx - coreSize / 2, cy - coreSize / 2, coreSize, coreSize);
 
       ctx.restore();
       rafId = requestAnimationFrame(render);
