@@ -35,10 +35,10 @@ function createDownscaledCardCanvas(img) {
 }
 
 /**
- * Pre-bakes a single 128x128 soft emerald cloud & arcane mist sprite once
+ * Pre-bakes a 128x128 soft nebula puff sprite in Red or Blue once
  * to eliminate per-frame radialGradient allocations on mobile.
  */
-function createCloudPuffSprite() {
+function createCloudPuffSprite(variant = 'red') {
   const size = 128;
   const off = document.createElement('canvas');
   off.width = size;
@@ -46,9 +46,15 @@ function createCloudPuffSprite() {
   const octx = off.getContext('2d');
   const half = size / 2;
   const grad = octx.createRadialGradient(half, half, 0, half, half, half);
-  grad.addColorStop(0, 'rgba(16, 185, 129, 0.42)');
-  grad.addColorStop(0.42, 'rgba(6, 95, 70, 0.22)');
-  grad.addColorStop(0.75, 'rgba(20, 184, 166, 0.08)');
+  if (variant === 'blue') {
+    grad.addColorStop(0, 'rgba(59, 130, 246, 0.44)');
+    grad.addColorStop(0.42, 'rgba(29, 78, 216, 0.24)');
+    grad.addColorStop(0.75, 'rgba(37, 99, 235, 0.08)');
+  } else {
+    grad.addColorStop(0, 'rgba(239, 68, 68, 0.44)');
+    grad.addColorStop(0.42, 'rgba(185, 28, 28, 0.24)');
+    grad.addColorStop(0.75, 'rgba(220, 38, 38, 0.08)');
+  }
   grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
   octx.fillStyle = grad;
   octx.fillRect(0, 0, size, size);
@@ -56,7 +62,7 @@ function createCloudPuffSprite() {
 }
 
 /**
- * Pre-bakes a 256x256 luminous Doom Singularity aura sprite once for 60fps core glow.
+ * Pre-bakes a 256x256 Red & Blue Singularity aura sprite once for 60fps core glow.
  */
 function createCoreGlowSprite() {
   const size = 256;
@@ -67,9 +73,9 @@ function createCoreGlowSprite() {
   const half = size / 2;
   const grad = octx.createRadialGradient(half, half, half * 0.14, half, half, half);
   grad.addColorStop(0, 'rgba(0, 0, 0, 1)');
-  grad.addColorStop(0.26, 'rgba(16, 185, 129, 0.72)');
-  grad.addColorStop(0.45, 'rgba(52, 211, 153, 0.28)');
-  grad.addColorStop(0.72, 'rgba(250, 204, 21, 0.09)');
+  grad.addColorStop(0.26, 'rgba(59, 130, 246, 0.78)');
+  grad.addColorStop(0.48, 'rgba(239, 68, 68, 0.38)');
+  grad.addColorStop(0.75, 'rgba(37, 99, 235, 0.12)');
   grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
   octx.fillStyle = grad;
   octx.fillRect(0, 0, size, size);
@@ -133,7 +139,8 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
     resize();
     window.addEventListener('resize', resize);
 
-    const cloudPuffSprite = createCloudPuffSprite();
+    const redPuffSprite = createCloudPuffSprite('red');
+    const bluePuffSprite = createCloudPuffSprite('blue');
     const coreGlowSprite = createCoreGlowSprite();
 
     let nextImageIdx = 0;
@@ -191,13 +198,14 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
     let nextGlitchAt = 1.6;
     let lastNow = performance.now();
 
-    // Intricate Doctor Doom Astrolabe / Sacred Multiverse Mandala
-    const drawMandala = (cx, cy, radius, rotation, alpha, hueShift = false, goldAccent = false) => {
+    // Intricate Red & Blue Astrolabe / Sacred Multiverse Mandala
+    const drawMandala = (cx, cy, radius, rotation, alpha, isRedPrimary = true, glitchSwap = false) => {
       if (radius < 15 || alpha <= 0.02) return;
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(rotation);
-      const baseRgb = hueShift ? '34, 211, 238' : (goldAccent ? '250, 204, 21' : '52, 211, 153');
+      const useRed = glitchSwap ? !isRedPrimary : isRedPrimary;
+      const baseRgb = useRed ? '239, 68, 68' : '59, 130, 246';
       ctx.strokeStyle = `rgba(${baseRgb}, ${alpha})`;
       ctx.lineWidth = Math.max(1, radius * 0.011);
 
@@ -230,9 +238,11 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
         ctx.restore();
       }
 
-      // Inner clockwork tick marks & glowing vertex nodes
+      // Inner clockwork tick marks & glowing vertex nodes in contrasting Red/Blue
       const ticks = 12;
-      ctx.fillStyle = `rgba(167, 243, 208, ${Math.min(1, alpha * 1.4)})`;
+      ctx.fillStyle = useRed
+        ? `rgba(147, 197, 253, ${Math.min(1, alpha * 1.4)})`
+        : `rgba(252, 165, 165, ${Math.min(1, alpha * 1.4)})`;
       for (let k = 0; k < ticks; k++) {
         const a = (k / ticks) * Math.PI * 2;
         const r1 = radius * 0.64;
@@ -253,7 +263,10 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
 
     const drawLightning = (cx, cy, maxR, alpha) => {
       ctx.save();
-      ctx.strokeStyle = `rgba(167, 243, 208, ${alpha})`;
+      const useBlueMain = Math.random() > 0.5;
+      ctx.strokeStyle = useBlueMain
+        ? `rgba(147, 197, 253, ${alpha})`
+        : `rgba(252, 165, 165, ${alpha})`;
       ctx.lineWidth = 2;
       const startAngle = Math.random() * Math.PI * 2;
       let x = cx + Math.cos(startAngle) * 24;
@@ -271,10 +284,12 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       }
       ctx.stroke();
 
-      // Forked secondary arc
+      // Forked secondary arc in complementary Red/Blue
       if (branchPt) {
-        ctx.strokeStyle = `rgba(52, 211, 153, ${alpha * 0.75})`;
-        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = useBlueMain
+          ? `rgba(239, 68, 68, ${alpha * 0.85})`
+          : `rgba(59, 130, 246, ${alpha * 0.85})`;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(branchPt.x, branchPt.y);
         for (let b = 1; b <= 3; b++) {
@@ -337,10 +352,13 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       const hh = cardH / 2;
 
       // Top binder tabs strictly above -hh
+      const isBlueCard = card.imgIndex % 2 === 0;
       const ringW = cardW * 0.13;
       const ringH = Math.max(3, cardH * 0.032);
-      ctx.fillStyle = '#0a0f0c';
-      ctx.strokeStyle = isCardGlitching ? 'rgba(34, 211, 238, 0.9)' : 'rgba(52, 211, 153, 0.8)';
+      ctx.fillStyle = '#070810';
+      ctx.strokeStyle = isCardGlitching
+        ? (isBlueCard ? 'rgba(239, 68, 68, 0.95)' : 'rgba(96, 165, 250, 0.95)')
+        : (isBlueCard ? 'rgba(59, 130, 246, 0.85)' : 'rgba(239, 68, 68, 0.85)');
       ctx.lineWidth = Math.max(1, Math.min(cardW, cardH) * 0.012);
       ctx.beginPath();
       ctx.roundRect(-hw * 0.65, -hh - ringH, ringW, ringH, [3, 3, 0, 0]);
@@ -356,7 +374,7 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       ctx.roundRect(-hw, -hh, cardW, cardH, r);
       ctx.clip();
 
-      ctx.fillStyle = '#050806';
+      ctx.fillStyle = '#05050a';
       ctx.fillRect(-hw, -hh, cardW, cardH);
 
       if (sprite) {
@@ -366,15 +384,17 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       }
 
       if (isCardGlitching) {
-        ctx.fillStyle = 'rgba(34, 211, 238, 0.22)';
+        ctx.fillStyle = 'rgba(59, 130, 246, 0.24)';
         const barY = -hh + Math.random() * cardH * 0.8;
         ctx.fillRect(-hw, barY, cardW, Math.max(3, cardH * 0.1));
-        ctx.fillStyle = 'rgba(16, 185, 129, 0.18)';
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';
         ctx.fillRect(-hw, -hh, cardW, cardH);
       }
       ctx.restore();
 
-      ctx.strokeStyle = isCardGlitching ? 'rgba(34, 211, 238, 0.95)' : 'rgba(52, 211, 153, 0.85)';
+      ctx.strokeStyle = isCardGlitching
+        ? (isBlueCard ? 'rgba(248, 113, 113, 0.95)' : 'rgba(147, 197, 253, 0.95)')
+        : (isBlueCard ? 'rgba(59, 130, 246, 0.88)' : 'rgba(239, 68, 68, 0.88)');
       ctx.lineWidth = Math.max(1.2, Math.min(cardW, cardH) * 0.015);
       ctx.beginPath();
       ctx.roundRect(-hw, -hh, cardW, cardH, r);
@@ -421,34 +441,32 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
       const shakeY = Math.cos(t * 33) * shakeAmp + Math.sin(t * 41) * (shakeAmp * 0.5);
 
       ctx.save();
-      ctx.fillStyle = '#020503';
+      ctx.fillStyle = '#030207';
       ctx.fillRect(0, 0, w, h);
       ctx.translate(shakeX, shakeY);
 
       const openProgress = Math.min(1, t / 0.85);
       const portalScale = 0.25 + 0.75 * (1 - Math.pow(1 - openProgress, 3));
 
-      // Deep void backdrop + glowing emerald/cyan event horizon aura
+      // Deep void backdrop + glowing Red & Blue event horizon aura
       const bgGrad = ctx.createRadialGradient(cx, cy, maxR * 0.02, cx, cy, maxR);
       bgGrad.addColorStop(0, 'rgba(0, 0, 0, 1)');
-      bgGrad.addColorStop(0.18, 'rgba(4, 47, 46, 0.72)');
-      bgGrad.addColorStop(0.48, glitchMode === 1 ? 'rgba(34, 211, 238, 0.24)' : 'rgba(6, 95, 70, 0.28)');
-      bgGrad.addColorStop(0.78, 'rgba(2, 24, 18, 0.85)');
-      bgGrad.addColorStop(1, 'rgba(1, 6, 4, 1)');
+      bgGrad.addColorStop(0.2, 'rgba(30, 58, 138, 0.65)');
+      bgGrad.addColorStop(0.5, glitchMode === 1 ? 'rgba(59, 130, 246, 0.34)' : 'rgba(220, 38, 38, 0.28)');
+      bgGrad.addColorStop(0.8, 'rgba(69, 10, 10, 0.55)');
+      bgGrad.addColorStop(1, 'rgba(3, 2, 8, 1)');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(-16, -16, w + 32, h + 32);
 
-      // Spiraling helical Sacred Timeline / Multiverse Energy Ribbons receding into the core
+      // Spiraling helical Red & Blue Multiverse Energy Ribbons receding into the core
       const ribbonCount = 8;
       for (let rb = 0; rb < ribbonCount; rb++) {
         const baseA = (rb / ribbonCount) * Math.PI * 2 + t * 0.35;
-        const isGoldBranch = rb % 4 === 0;
-        ctx.strokeStyle = isGoldBranch
-          ? `rgba(250, 204, 21, ${0.18 + 0.08 * Math.sin(t * 3 + rb)})`
-          : (glitchMode === 1
-              ? 'rgba(34, 211, 238, 0.26)'
-              : `rgba(16, 185, 129, ${0.22 + 0.1 * Math.sin(t * 2.5 + rb)})`);
-        ctx.lineWidth = isGoldBranch ? 1.4 : 1.8;
+        const isBlueRibbon = rb % 2 === 0;
+        ctx.strokeStyle = isBlueRibbon
+          ? `rgba(96, 165, 250, ${0.24 + 0.1 * Math.sin(t * 2.8 + rb)})`
+          : `rgba(248, 113, 113, ${0.24 + 0.1 * Math.sin(t * 2.8 + rb)})`;
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         for (let seg = 0; seg <= 14; seg++) {
           const f = seg / 14;
@@ -462,7 +480,7 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
         ctx.stroke();
       }
 
-      // Geometric Hex/Octagon Warp Gates + Emerald Nebula Mist Rings
+      // Geometric Hex/Octagon Warp Gates + Red/Blue Nebula Mist Rings
       rings.sort((a, b) => a.z - b.z);
       for (const ring of rings) {
         ring.z += 0.28 * dt * speedBoost;
@@ -478,22 +496,23 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
         ctx.translate(cx, cy);
         ctx.rotate(ring.angle);
 
-        // Soft volumetric nebula clouds along vertices
-        ctx.globalAlpha = alpha * 0.72;
+        // Soft volumetric nebula clouds along vertices (alternating Red & Blue per gate)
+        const puffSprite = ring.sides === 6 ? redPuffSprite : bluePuffSprite;
+        ctx.globalAlpha = alpha * 0.75;
         for (let k = 0; k < 5; k++) {
           const a = (k / 5) * Math.PI * 2 + Math.sin(t * 0.9 + k) * 0.14;
           const wobble = 1 + 0.12 * Math.sin(a * ring.lobes + t * 1.6);
           const px = Math.cos(a) * r * wobble;
           const py = Math.sin(a) * r * wobble;
           const puffD = Math.max(32, r * 0.78);
-          ctx.drawImage(cloudPuffSprite, px - puffD / 2, py - puffD / 2, puffD, puffD);
+          ctx.drawImage(puffSprite, px - puffD / 2, py - puffD / 2, puffD, puffD);
         }
 
-        // Sharp wireframe Hexagonal / Octagonal Warp Gate Frame
-        ctx.globalAlpha = alpha * 0.9;
+        // Sharp wireframe Hexagonal (Red) / Octagonal (Blue) Warp Gate Frame
+        ctx.globalAlpha = alpha * 0.92;
         ctx.strokeStyle = glitchMode === 1
-          ? 'rgba(34, 211, 238, 0.85)'
-          : (ring.sides === 6 ? 'rgba(52, 211, 153, 0.78)' : 'rgba(110, 231, 183, 0.55)');
+          ? (ring.sides === 6 ? 'rgba(96, 165, 250, 0.9)' : 'rgba(248, 113, 113, 0.9)')
+          : (ring.sides === 6 ? 'rgba(239, 68, 68, 0.82)' : 'rgba(59, 130, 246, 0.78)');
         ctx.lineWidth = Math.max(0.8, 0.8 + p * 2.2);
         ctx.beginPath();
         for (let s = 0; s <= ring.sides; s++) {
@@ -505,9 +524,9 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
         }
         ctx.stroke();
 
-        // Corner beacon sparks on warp vertices
+        // Corner beacon sparks in contrasting Red/Blue on warp vertices
         if (p > 0.25) {
-          ctx.fillStyle = ring.sides === 6 ? 'rgba(167, 243, 208, 0.9)' : 'rgba(250, 204, 21, 0.75)';
+          ctx.fillStyle = ring.sides === 6 ? 'rgba(147, 197, 253, 0.92)' : 'rgba(252, 165, 165, 0.92)';
           const dotR = Math.max(1.2, p * 2.8);
           for (let s = 0; s < ring.sides; s++) {
             const sa = (s / ring.sides) * Math.PI * 2;
@@ -519,9 +538,9 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
         ctx.restore();
       }
 
-      drawMandala(cx, cy, Math.min(w, h) * 0.19 * portalScale, t * 0.52, 0.5, glitchMode === 1, false);
-      drawMandala(cx, cy, Math.min(w, h) * 0.36 * portalScale, -t * 0.34, 0.32, glitchMode === 3, true);
-      drawMandala(cx, cy, Math.min(w, h) * 0.58 * portalScale, t * 0.18, 0.22, false, false);
+      drawMandala(cx, cy, Math.min(w, h) * 0.19 * portalScale, t * 0.52, 0.52, false, glitchMode === 1);
+      drawMandala(cx, cy, Math.min(w, h) * 0.36 * portalScale, -t * 0.34, 0.36, true, glitchMode === 3);
+      drawMandala(cx, cy, Math.min(w, h) * 0.58 * portalScale, t * 0.18, 0.24, false, false);
 
       for (let i = flyingCards.length - 1; i >= 0; i--) {
         const card = flyingCards[i];
@@ -565,7 +584,7 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
           ctx.drawImage(ad1Img, -cardW / 2, -cardH / 2, cardW, cardH);
         }
         ctx.restore();
-        ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
+        ctx.strokeStyle = 'rgba(96, 165, 250, 0.9)';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.roundRect(-cardW / 2, -cardH / 2, cardW, cardH, 24);
@@ -574,9 +593,9 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
 
         if (explodeT < 0.7) {
           const ea = 1 - explodeT / 0.7;
-          ctx.fillStyle = `rgba(167, 243, 208, ${ea * 0.6})`;
+          ctx.fillStyle = `rgba(147, 197, 253, ${ea * 0.45})`;
           ctx.fillRect(-16, -16, w + 32, h + 32);
-          ctx.strokeStyle = `rgba(255, 255, 255, ${ea * 0.9})`;
+          ctx.strokeStyle = `rgba(248, 113, 113, ${ea * 0.92})`;
           ctx.lineWidth = 8 * ea;
           ctx.beginPath();
           ctx.arc(cx, cy, (explodeT / 0.7) * maxR * 1.3, 0, Math.PI * 2);
@@ -584,7 +603,7 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
         }
       }
 
-      for (const rn of runes) {
+      for (const [rnIdx, rn] of runes.entries()) {
         rn.z += rn.speed * dt * speedBoost;
         rn.rot += rn.rotSpeed * dt;
         if (rn.z >= 1) {
@@ -606,12 +625,14 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
         ctx.font = `bold ${fontSize}px serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = sparkle > 0.8 ? `rgba(209, 250, 229, ${alpha})` : `rgba(52, 211, 153, ${alpha})`;
+        ctx.fillStyle = rnIdx % 2 === 0
+          ? (sparkle > 0.8 ? `rgba(254, 202, 202, ${alpha})` : `rgba(239, 68, 68, ${alpha})`)
+          : (sparkle > 0.8 ? `rgba(191, 219, 254, ${alpha})` : `rgba(59, 130, 246, ${alpha})`);
         ctx.fillText(rn.char, 0, 0);
         ctx.restore();
       }
 
-      for (const pt of particles) {
+      for (const [ptIdx, pt] of particles.entries()) {
         pt.z += pt.speed * dt * speedBoost;
         pt.angle += 0.24 * dt;
         if (pt.z >= 1) {
@@ -627,7 +648,7 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
         const py = cy + Math.sin(pt.angle) * prevR;
         const alpha = Math.sin(pt.z * Math.PI) * 0.72;
 
-        ctx.strokeStyle = `rgba(110, 231, 183, ${alpha})`;
+        ctx.strokeStyle = ptIdx % 2 === 0 ? `rgba(248, 113, 113, ${alpha})` : `rgba(96, 165, 250, ${alpha})`;
         ctx.lineWidth = pt.size * (0.5 + p * 1.2);
         ctx.beginPath();
         ctx.moveTo(px, py);
@@ -641,7 +662,7 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
 
       if (t < 0.75) {
         const flashAlpha = Math.pow(1 - t / 0.75, 1.5);
-        ctx.fillStyle = `rgba(167, 243, 208, ${flashAlpha * 0.88})`;
+        ctx.fillStyle = `rgba(147, 197, 253, ${flashAlpha * 0.85})`;
         ctx.fillRect(-16, -16, w + 32, h + 32);
       }
 
@@ -649,9 +670,9 @@ export default function DoomsdayTunnelVFX({ active, exploding = false, preload =
         for (let b = 0; b < 5; b++) {
           const by = Math.random() * h;
           const bh = 4 + Math.random() * 18;
-          ctx.fillStyle = glitchMode === 1
-            ? 'rgba(34, 211, 238, 0.22)'
-            : 'rgba(16, 185, 129, 0.25)';
+          ctx.fillStyle = b % 2 === 0
+            ? 'rgba(59, 130, 246, 0.25)'
+            : 'rgba(239, 68, 68, 0.25)';
           ctx.fillRect(0, by, w, bh);
         }
       }
