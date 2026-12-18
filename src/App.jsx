@@ -1243,6 +1243,12 @@ function App() {
         }, 1000);
       }
     } else if (tutorialState === -1) {
+      const isOnDec17Date = calendarDate.getFullYear() === 2026 && calendarDate.getMonth() === 11 && calendarDate.getDate() === 17;
+      if (isSharedDoomsdayEntry || isDec16Card || isOnDec17Date || doomsdaySeqPhase !== 'idle') {
+        if (nagSequence) setNagSequence(null);
+        setShowBubble(false);
+        return;
+      }
       const missedDays = getDiffDays(actualToday, calendarDate);
       // Only nag if they missed MORE than 1 day. 
       // 1 day missed is normal (it means they are opening the app to tear yesterday's page).
@@ -2116,7 +2122,7 @@ function App() {
             )}
           </AnimatePresence>
 
-          {!isSharedCardView && (
+          {!isSharedCardView && !isSharedDoomsdayEntry && !isDec16Card && !isDec17Active && doomsdaySeqPhase === 'idle' && (
             <SpeechBubble 
               text={bubbleText} 
               show={showBubble && bubblePosition !== 'top'} 
