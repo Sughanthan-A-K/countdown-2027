@@ -28,6 +28,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   const [dec17ShareReady, setDec17ShareReady] = useState(false);
   const [isDoomShareSpinning, setIsDoomShareSpinning] = useState(false);
   const [xmasDaylight, setXmasDaylight] = useState(0);
+  const [xmasSnowLevel, setXmasSnowLevel] = useState(0);
   const [xmasTitleReady, setXmasTitleReady] = useState(false);
   const adImages = ['/Doomsday/AD1.jpg', '/Doomsday/AD2.jpg', '/Doomsday/AD3.jpg', '/Doomsday/AD4.jpg', '/Doomsday/AD5.jpg'];
   const godDoomSrc = encodeURI('/Doomsday/GOD DOOM.png');
@@ -1216,6 +1217,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                   isDevMode={isDevMode}
                   onShareCard={onShareSpecialCard}
                   onDaylightChange={setXmasDaylight}
+                  onSnowLevelChange={setXmasSnowLevel}
                   onFirstCycleComplete={onCtaReady}
                   onHeaderTitleReady={() => setXmasTitleReady(true)}
                 />
@@ -1281,11 +1283,58 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                 <div className="flex-1 w-full relative z-10 pointer-events-none" />
 
                 <div className="pb-4 sm:pb-5 flex flex-col items-center justify-center w-full z-30 relative gap-0 pointer-events-none">
-                  <div className="flex items-baseline gap-1">
-                    <h1 className="text-5xl sm:text-6xl font-black leading-none tracking-tighter text-center bg-gradient-to-b from-red-400 via-red-500 to-red-700 bg-clip-text text-transparent drop-shadow-[0_2px_10px_rgba(251,191,36,0.6)]">
-                      {daysRemaining}
-                    </h1>
-                    <span className="font-bold text-sm sm:text-base italic text-amber-300 drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
+                  <div className="flex items-baseline gap-1 relative">
+                    {(() => {
+                      // Starts completely clear for first-time viewers; snow softly builds around & atop the "7" over time!
+                      const snowProg = Math.max(0, Math.min(1, (xmasSnowLevel - 0.12) / 0.88));
+                      return (
+                        <div className="relative inline-flex items-center justify-center">
+                          <h1 className="text-5xl sm:text-6xl font-black leading-none tracking-tighter text-center bg-gradient-to-b from-red-400 via-red-500 to-red-700 bg-clip-text text-transparent drop-shadow-[0_2px_10px_rgba(251,191,36,0.6)] relative z-10">
+                            {daysRemaining}
+                          </h1>
+
+                          {/* Gradual soft snow cap resting naturally on the top edge of "7" */}
+                          {snowProg > 0.01 && (
+                            <svg
+                              viewBox="0 0 60 22"
+                              preserveAspectRatio="none"
+                              style={{
+                                opacity: Math.min(0.95, snowProg * 1.1),
+                                transform: `scaleY(${(0.35 + snowProg * 0.68).toFixed(2)})`,
+                                transformOrigin: 'bottom center',
+                                transition: 'opacity 1.6s ease-out, transform 1.6s ease-out',
+                                filter: 'drop-shadow(0 2px 3px rgba(15,23,42,0.45))',
+                              }}
+                              className="absolute -top-0.5 -left-1 -right-1 w-[calc(100%+8px)] h-4 z-20 pointer-events-none"
+                            >
+                              <path
+                                d="M4,15 Q10,4 22,8 Q33,2 44,9 Q53,5 56,15 Q52,20 44,17 Q33,22 21,17 Q10,20 4,15 Z"
+                                fill="#f8fafc"
+                              />
+                              <path
+                                d="M8,13 Q18,8 28,11 Q39,7 50,13"
+                                fill="none"
+                                stroke="#e0f2fe"
+                                strokeWidth="1.2"
+                                strokeLinecap="round"
+                              />
+                            </svg>
+                          )}
+
+                          {/* Subtle snowy halo/powder drift gathering softly around the base of "7" */}
+                          {snowProg > 0.15 && (
+                            <div
+                              style={{
+                                opacity: Math.min(0.75, (snowProg - 0.15) * 0.9),
+                                transition: 'opacity 1.6s ease-out',
+                              }}
+                              className="absolute -bottom-1 -left-2 -right-2 h-2.5 rounded-full bg-gradient-to-t from-slate-100/90 via-white/70 to-transparent blur-[1.2px] z-20 pointer-events-none"
+                            />
+                          )}
+                        </div>
+                      );
+                    })()}
+                    <span className="font-bold text-sm sm:text-base italic text-amber-300 drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)] relative z-10">
                       th day
                     </span>
                   </div>

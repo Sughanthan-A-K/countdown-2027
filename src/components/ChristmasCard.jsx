@@ -65,6 +65,7 @@ export default function ChristmasCard({
   isDevMode = false,
   onShareCard,
   onDaylightChange,
+  onSnowLevelChange,
   onFirstCycleComplete,
   onHeaderTitleReady,
 }) {
@@ -126,6 +127,11 @@ export default function ChristmasCard({
   useEffect(() => {
     if (onDaylightChange) onDaylightChange(sky.daylight);
   }, [sky.daylight, onDaylightChange]);
+
+  // Share gradual snow level with CalendarPage so snow slowly gathers around/on top of the big "7"
+  useEffect(() => {
+    if (onSnowLevelChange) onSnowLevelChange(snowLevel);
+  }, [snowLevel, onSnowLevelChange]);
 
   // Toggle 24-hour Time Preview Tool via Shift + C anywhere on Dec 25
   useEffect(() => {
