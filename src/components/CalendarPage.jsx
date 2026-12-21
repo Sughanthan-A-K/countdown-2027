@@ -1210,17 +1210,17 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             ) : isChristmas ? (
               <>
                 <ChristmasCard isTop={isTop} />
-                <div className="pt-5 sm:pt-6 px-8 flex flex-col items-center w-full z-30 relative pointer-events-none">
-                  <h2 className="text-lg sm:text-xl font-black tracking-widest uppercase text-amber-200 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
+                <div className="pt-4 sm:pt-5 px-8 flex flex-col items-center w-full z-30 relative pointer-events-none">
+                  <h2 className="text-base sm:text-lg font-black tracking-[0.18em] uppercase text-slate-100 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
                     {dateText}
                   </h2>
                   <motion.h3
-                    initial={{ opacity: 0.85 }}
+                    initial={{ opacity: 0.9 }}
                     animate={{ opacity: 1 }}
-                    transition={{ repeat: Infinity, duration: 2, repeatType: 'reverse' }}
-                    className="text-red-300 font-bold text-xs sm:text-sm tracking-wider mt-1 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)] text-center"
+                    transition={{ repeat: Infinity, duration: 2.2, repeatType: 'reverse' }}
+                    className="bg-gradient-to-r from-amber-100 via-yellow-200 to-amber-100 bg-clip-text text-transparent font-extrabold text-sm sm:text-base tracking-wider mt-0.5 drop-shadow-[0_2px_10px_rgba(251,191,36,0.45)] text-center"
                   >
-                    Merry Christmas! 🎄✨
+                    Merry Christmas ✨
                   </motion.h3>
                 </div>
 
