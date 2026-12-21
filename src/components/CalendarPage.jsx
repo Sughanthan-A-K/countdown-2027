@@ -28,6 +28,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   const [dec17ShareReady, setDec17ShareReady] = useState(false);
   const [isDoomShareSpinning, setIsDoomShareSpinning] = useState(false);
   const [xmasDaylight, setXmasDaylight] = useState(0);
+  const [xmasSkyTopColor, setXmasSkyTopColor] = useState('#030916');
   const [xmasSnowLevel, setXmasSnowLevel] = useState(0);
   const [xmasTitleReady, setXmasTitleReady] = useState(false);
   const adImages = ['/Doomsday/AD1.jpg', '/Doomsday/AD2.jpg', '/Doomsday/AD3.jpg', '/Doomsday/AD4.jpg', '/Doomsday/AD5.jpg'];
@@ -627,20 +628,42 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
         {/* Top binder rings / anchor tabs */}
         {!(isTop && isDec16Blocked && lokiCrackStage >= 5) && (
           <>
-            <div className={`absolute top-1 left-[15%] ${diwaliPhase === 1 ? 'opacity-0' : 'opacity-100 transition-opacity duration-1000'} w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 z-10 transition-colors duration-500 ${
-              isDec17Card ? 'border-emerald-400/80 bg-neutral-950 shadow-[0_-2px_12px_rgba(16,185,129,0.5)]' :
-              isDec16Blocked && lokiCrackStage >= 3 ? 'border-emerald-400 bg-neutral-900 shadow-[0_-2px_14px_rgba(16,185,129,0.75)]' :
-              (isDec16Blocked && lokiCrackStage === 2 ? 'border-emerald-500/80 bg-neutral-900 shadow-[0_-2px_8px_rgba(16,185,129,0.45)]' :
-              (isDec16Blocked && lokiCrackStage === 1 ? 'border-emerald-600/60 bg-neutral-900 shadow-[0_-1px_5px_rgba(16,185,129,0.3)]' :
-              `${cardBg} ${cardBorder}`))
-            }`} />
-            <div className={`absolute top-1 right-[15%] ${diwaliPhase === 1 ? 'opacity-0' : 'opacity-100 transition-opacity duration-1000'} w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 z-10 transition-colors duration-500 ${
-              isDec17Card ? 'border-emerald-400/80 bg-neutral-950 shadow-[0_-2px_12px_rgba(16,185,129,0.5)]' :
-              isDec16Blocked && lokiCrackStage >= 3 ? 'border-emerald-400 bg-neutral-900 shadow-[0_-2px_14px_rgba(16,185,129,0.75)]' :
-              (isDec16Blocked && lokiCrackStage === 2 ? 'border-emerald-500/80 bg-neutral-900 shadow-[0_-2px_8px_rgba(16,185,129,0.45)]' :
-              (isDec16Blocked && lokiCrackStage === 1 ? 'border-emerald-600/60 bg-neutral-900 shadow-[0_-1px_5px_rgba(16,185,129,0.3)]' :
-              `${cardBg} ${cardBorder}`))
-            }`} />
+            <div
+              style={
+                isChristmas
+                  ? {
+                      backgroundColor: xmasSkyTopColor,
+                      borderColor: xmasDaylight > 0.5 ? 'rgba(226,232,240,0.75)' : 'rgba(148,163,184,0.45)',
+                    }
+                  : undefined
+              }
+              className={`absolute top-1 left-[15%] ${diwaliPhase === 1 ? 'opacity-0' : 'opacity-100 transition-opacity duration-1000'} w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 z-10 transition-colors duration-500 ${
+                isChristmas ? 'shadow-[0_-2px_10px_rgba(3,9,22,0.35)]' :
+                isDec17Card ? 'border-emerald-400/80 bg-neutral-950 shadow-[0_-2px_12px_rgba(16,185,129,0.5)]' :
+                isDec16Blocked && lokiCrackStage >= 3 ? 'border-emerald-400 bg-neutral-900 shadow-[0_-2px_14px_rgba(16,185,129,0.75)]' :
+                (isDec16Blocked && lokiCrackStage === 2 ? 'border-emerald-500/80 bg-neutral-900 shadow-[0_-2px_8px_rgba(16,185,129,0.45)]' :
+                (isDec16Blocked && lokiCrackStage === 1 ? 'border-emerald-600/60 bg-neutral-900 shadow-[0_-1px_5px_rgba(16,185,129,0.3)]' :
+                `${cardBg} ${cardBorder}`))
+              }`}
+            />
+            <div
+              style={
+                isChristmas
+                  ? {
+                      backgroundColor: xmasSkyTopColor,
+                      borderColor: xmasDaylight > 0.5 ? 'rgba(226,232,240,0.75)' : 'rgba(148,163,184,0.45)',
+                    }
+                  : undefined
+              }
+              className={`absolute top-1 right-[15%] ${diwaliPhase === 1 ? 'opacity-0' : 'opacity-100 transition-opacity duration-1000'} w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 z-10 transition-colors duration-500 ${
+                isChristmas ? 'shadow-[0_-2px_10px_rgba(3,9,22,0.35)]' :
+                isDec17Card ? 'border-emerald-400/80 bg-neutral-950 shadow-[0_-2px_12px_rgba(16,185,129,0.5)]' :
+                isDec16Blocked && lokiCrackStage >= 3 ? 'border-emerald-400 bg-neutral-900 shadow-[0_-2px_14px_rgba(16,185,129,0.75)]' :
+                (isDec16Blocked && lokiCrackStage === 2 ? 'border-emerald-500/80 bg-neutral-900 shadow-[0_-2px_8px_rgba(16,185,129,0.45)]' :
+                (isDec16Blocked && lokiCrackStage === 1 ? 'border-emerald-600/60 bg-neutral-900 shadow-[0_-1px_5px_rgba(16,185,129,0.3)]' :
+                `${cardBg} ${cardBorder}`))
+              }`}
+            />
           </>
         )}
         
@@ -1217,6 +1240,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                   isDevMode={isDevMode}
                   onShareCard={onShareSpecialCard}
                   onDaylightChange={setXmasDaylight}
+                  onSkyTopColorChange={setXmasSkyTopColor}
                   onSnowLevelChange={setXmasSnowLevel}
                   onFirstCycleComplete={onCtaReady}
                   onHeaderTitleReady={() => setXmasTitleReady(true)}

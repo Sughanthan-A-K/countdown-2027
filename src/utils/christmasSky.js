@@ -90,6 +90,7 @@ export function getChristmasSkyTheme(rawHour) {
   return {
     hour,
     phaseLabel,
+    skyTopColor: s0,
     skyGradient: `linear-gradient(180deg, ${s0} 0%, ${s1} 34%, ${s2} 64%, ${s3} 100%)`,
     hillBack: lerpColor(a.hillBack, b.hillBack, t),
     hillFront: lerpColor(a.hillFront, b.hillFront, t),

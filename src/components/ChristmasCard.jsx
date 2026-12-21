@@ -65,6 +65,7 @@ export default function ChristmasCard({
   isDevMode = false,
   onShareCard,
   onDaylightChange,
+  onSkyTopColorChange,
   onSnowLevelChange,
   onFirstCycleComplete,
   onHeaderTitleReady,
@@ -123,10 +124,11 @@ export default function ChristmasCard({
     return () => clearInterval(id);
   }, []);
 
-  // Notify parent header/footer contrast whenever daylight changes
+  // Notify parent header/footer contrast & anchor tab sky color whenever time changes
   useEffect(() => {
     if (onDaylightChange) onDaylightChange(sky.daylight);
-  }, [sky.daylight, onDaylightChange]);
+    if (onSkyTopColorChange) onSkyTopColorChange(sky.skyTopColor);
+  }, [sky.daylight, sky.skyTopColor, onDaylightChange, onSkyTopColorChange]);
 
   // Toggle 24-hour Time Preview Tool via Shift + C anywhere on Dec 25
   useEffect(() => {
