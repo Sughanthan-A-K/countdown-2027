@@ -4,6 +4,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 export default function ChristmasCard({ isTop }) {
   const [sparkleBurst, setSparkleBurst] = useState(0);
   const [isLit, setIsLit] = useState(false);
+  const [activeEvent, setActiveEvent] = useState(null); // null | 'sleigh' | 'santaPeekLeft' | 'santaPeekRight' | 'reindeerPeek' | 'giftDrop'
+  const [eventTick, setEventTick] = useState(0);
+  const [extraGifts, setExtraGifts] = useState(0); // max 3 extra dropped gifts around tree
 
   // Persist gradual snow accumulation per day so it builds up naturally and lasts the whole day
   const snowStorageKey = useMemo(() => {
@@ -36,6 +39,57 @@ export default function ChristmasCard({ isTop }) {
     }, 2000);
     return () => clearInterval(timer);
   }, [isTop, snowLevel >= 1, snowStorageKey]);
+
+  // Random playful Santa & Reindeer events every 6-10 seconds
+  useEffect(() => {
+    if (!isTop) {
+      setActiveEvent(null);
+      return;
+    }
+    const events = ['sleigh', 'santaPeekLeft', 'santaPeekRight', 'reindeerPeek', 'giftDrop'];
+    let active = true;
+    let nextTimer = null;
+    let endTimer = null;
+
+    const scheduleNext = (initialDelay = null) => {
+      const delay = initialDelay ?? (5500 + Math.random() * 4500);
+      nextTimer = setTimeout(() => {
+        if (!active) return;
+        const pick = events[Math.floor(Math.random() * events.length)];
+        setActiveEvent(pick);
+        setEventTick((t) => t + 1);
+
+        if (pick === 'giftDrop') {
+          setTimeout(() => {
+            if (!active) return;
+            setExtraGifts((g) => (g < 3 ? g + 1 : 3));
+          }, 950);
+        }
+
+        const durMap = {
+          sleigh: 5200,
+          santaPeekLeft: 2800,
+          santaPeekRight: 2800,
+          reindeerPeek: 3000,
+          giftDrop: 2600,
+        };
+        endTimer = setTimeout(() => {
+          if (!active) return;
+          setActiveEvent(null);
+          scheduleNext();
+        }, durMap[pick] || 3000);
+      }, delay);
+    };
+
+    // Trigger first surprise quickly so user immediately sees it
+    scheduleNext(2600);
+
+    return () => {
+      active = false;
+      clearTimeout(nextTimer);
+      clearTimeout(endTimer);
+    };
+  }, [isTop]);
 
   // Precompute snowflakes once so zero jitter across re-renders
   const snowflakes = useMemo(
@@ -99,6 +153,53 @@ export default function ChristmasCard({ isTop }) {
           'radial-gradient(circle at 50% 42%, #134e3e 0%, #0a2920 55%, #05130f 100%)',
       }}
     >
+      {/* Soft Full Moon in night sky behind tree */}
+      <div
+        className="absolute top-[15%] right-[13%] w-14 h-14 rounded-full pointer-events-none z-[2]"
+        style={{
+          background:
+            'radial-gradient(circle at 38% 35%, #fffef2 0%, #fde68a 58%, rgba(253,230,138,0.18) 100%)',
+          boxShadow: '0 0 28px rgba(254,240,138,0.45), 0 0 60px rgba(254,240,138,0.18)',
+        }}
+      />
+
+      {/* Distant Santa Sleigh Flyby behind the tree */}
+      <AnimatePresence>
+        {activeEvent === 'sleigh' && (
+          <motion.div
+            key={`sleigh-${eventTick}`}
+            initial={{ x: '-35%', y: 8, opacity: 0 }}
+            animate={{ x: '135%', y: -12, opacity: [0, 0.92, 0.92, 0] }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 5.0, ease: 'linear' }}
+            className="absolute top-[24%] left-0 pointer-events-none z-[4] flex flex-col items-center"
+          >
+            <span className="text-[9px] font-bold tracking-wider text-amber-200/90 drop-shadow mb-0.5 whitespace-nowrap">
+              Ho! Ho! Ho!
+            </span>
+            <svg viewBox="0 0 110 28" className="w-24 h-7 fill-neutral-950/90 drop-shadow-[0_0_6px_rgba(254,240,138,0.55)]">
+              {/* Sleigh */}
+              <path d="M6 20 Q12 25 28 24 L36 22 Q40 21 38 17 L34 17 L32 20 L16 20 L14 14 L8 14 Z" />
+              <circle cx="20" cy="11" r="3.5" />
+              <polygon points="18,8 22,8 20,4" fill="#dc2626" />
+              {/* Harness line */}
+              <line x1="36" y1="16" x2="92" y2="16" stroke="rgba(253,230,138,0.75)" strokeWidth="0.9" />
+              {/* Two tiny reindeer silhouettes */}
+              <ellipse cx="64" cy="16" rx="6" ry="3.2" />
+              <line x1="60" y1="19" x2="59" y2="24" stroke="#09090b" strokeWidth="1.4" />
+              <line x1="67" y1="19" x2="68" y2="24" stroke="#09090b" strokeWidth="1.4" />
+              <circle cx="71" cy="12" r="2.2" />
+              <ellipse cx="86" cy="15" rx="6" ry="3.2" />
+              <line x1="82" y1="18" x2="81" y2="23" stroke="#09090b" strokeWidth="1.4" />
+              <line x1="89" y1="18" x2="90" y2="23" stroke="#09090b" strokeWidth="1.4" />
+              <circle cx="93" cy="11" r="2.2" />
+              {/* Rudolph glowing red nose */}
+              <circle cx="96" cy="11.5" r="1.4" fill="#ef4444" style={{ filter: 'drop-shadow(0 0 3px #ef4444)' }} />
+            </svg>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Subtle warm ambient halo behind the tree */}
       <motion.div
         animate={{
@@ -369,8 +470,135 @@ export default function ChristmasCard({ isTop }) {
             fill={`rgba(248,250,252,${(snowLevel * 0.8).toFixed(2)})`}
             style={{ transition: 'all 1.6s ease-out' }}
           />
+
+          {/* Extra gifts dropped randomly by Santa */}
+          {extraGifts >= 1 && (
+            <g>
+              <rect x="44" y="193" width="14" height="12" rx="1.8" fill="#2563eb" />
+              <rect x="49.5" y="193" width="3" height="12" fill="#fde047" />
+            </g>
+          )}
+          {extraGifts >= 2 && (
+            <g>
+              <rect x="142" y="194" width="15" height="11" rx="1.8" fill="#16a34a" />
+              <rect x="148" y="194" width="3" height="11" fill="#f87171" />
+            </g>
+          )}
+          {extraGifts >= 3 && (
+            <g>
+              <rect x="88" y="195" width="13" height="10" rx="1.8" fill="#9333ea" />
+              <rect x="93" y="195" width="3" height="10" fill="#fef08a" />
+            </g>
+          )}
         </motion.svg>
       </div>
+
+      {/* Santa Peeking from Left Edge */}
+      <AnimatePresence>
+        {activeEvent === 'santaPeekLeft' && (
+          <motion.div
+            key={`santaL-${eventTick}`}
+            initial={{ x: -56, rotate: -12 }}
+            animate={{ x: [-56, -6, -6, -56], rotate: [-12, 8, 4, -12] }}
+            exit={{ x: -56 }}
+            transition={{ duration: 2.6, times: [0, 0.28, 0.72, 1], ease: 'easeInOut' }}
+            className="absolute left-0 top-[56%] pointer-events-none z-25"
+          >
+            <svg viewBox="0 0 60 64" className="w-14 h-16 drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)]">
+              <circle cx="28" cy="36" r="15" fill="#fde6d2" />
+              <path d="M13 38 Q28 58 43 38 Q36 44 28 42 Q20 44 13 38 Z" fill="#f8fafc" />
+              <circle cx="23" cy="32" r="1.8" fill="#1f2937" />
+              <circle cx="33" cy="32" r="1.8" fill="#1f2937" />
+              <circle cx="28" cy="37" r="2.6" fill="#f87171" />
+              <path d="M13 26 Q26 4 45 22 Z" fill="#dc2626" />
+              <rect x="11" y="24" width="34" height="6" rx="3" fill="#f8fafc" />
+              <circle cx="46" cy="22" r="4" fill="#f8fafc" />
+            </svg>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Santa Peeking from Right Edge */}
+      <AnimatePresence>
+        {activeEvent === 'santaPeekRight' && (
+          <motion.div
+            key={`santaR-${eventTick}`}
+            initial={{ x: 56, rotate: 12 }}
+            animate={{ x: [56, 6, 6, 56], rotate: [12, -8, -4, 12] }}
+            exit={{ x: 56 }}
+            transition={{ duration: 2.6, times: [0, 0.28, 0.72, 1], ease: 'easeInOut' }}
+            className="absolute right-0 top-[52%] pointer-events-none z-25"
+          >
+            <svg viewBox="0 0 60 64" className="w-14 h-16 -scale-x-100 drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)]">
+              <circle cx="28" cy="36" r="15" fill="#fde6d2" />
+              <path d="M13 38 Q28 58 43 38 Q36 44 28 42 Q20 44 13 38 Z" fill="#f8fafc" />
+              <circle cx="23" cy="32" r="1.8" fill="#1f2937" />
+              <circle cx="33" cy="32" r="1.8" fill="#1f2937" />
+              <circle cx="28" cy="37" r="2.6" fill="#f87171" />
+              <path d="M13 26 Q26 4 45 22 Z" fill="#dc2626" />
+              <rect x="11" y="24" width="34" height="6" rx="3" fill="#f8fafc" />
+              <circle cx="46" cy="22" r="4" fill="#f8fafc" />
+            </svg>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Rudolph Reindeer Peeking from Right Edge with Glowing Red Nose */}
+      <AnimatePresence>
+        {activeEvent === 'reindeerPeek' && (
+          <motion.div
+            key={`deer-${eventTick}`}
+            initial={{ x: 64, rotate: 10 }}
+            animate={{ x: [64, 4, 4, 64], rotate: [10, -6, -4, 10] }}
+            exit={{ x: 64 }}
+            transition={{ duration: 2.8, times: [0, 0.28, 0.72, 1], ease: 'easeInOut' }}
+            className="absolute right-0 top-[62%] pointer-events-none z-25"
+          >
+            <svg viewBox="0 0 64 64" className="w-15 h-15 drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)]">
+              {/* Antlers */}
+              <path d="M26 20 L20 6 M22 12 L15 10 M38 20 L44 6 M42 12 L49 10" stroke="#78350f" strokeWidth="3" strokeLinecap="round" fill="none" />
+              {/* Head */}
+              <ellipse cx="32" cy="36" rx="14" ry="16" fill="#92400e" />
+              <ellipse cx="26" cy="40" rx="8" ry="6" fill="#b45309" />
+              {/* Eye */}
+              <circle cx="28" cy="30" r="2.2" fill="#09090b" />
+              {/* Glowing Red Nose */}
+              <motion.circle
+                cx="18"
+                cy="40"
+                r="4.2"
+                fill="#ef4444"
+                animate={{ opacity: [0.85, 1, 0.85], scale: [1, 1.2, 1] }}
+                transition={{ duration: 0.6, repeat: Infinity }}
+                style={{ transformOrigin: '18px 40px', filter: 'drop-shadow(0 0 8px #ef4444)' }}
+              />
+            </svg>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Quick Santa Gift Drop Darting Across Bottom */}
+      <AnimatePresence>
+        {activeEvent === 'giftDrop' && (
+          <motion.div
+            key={`drop-${eventTick}`}
+            initial={{ x: '-30%', opacity: 0 }}
+            animate={{ x: ['0%', '48%', '120%'], opacity: [0, 1, 1, 0] }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 2.4, times: [0, 0.42, 0.58, 1], ease: 'easeInOut' }}
+            className="absolute bottom-[18%] left-0 pointer-events-none z-25 flex items-end gap-1"
+          >
+            <svg viewBox="0 0 40 44" className="w-10 h-11 drop-shadow-[0_4px_8px_rgba(0,0,0,0.65)]">
+              <circle cx="20" cy="14" r="8" fill="#fde6d2" />
+              <path d="M12 10 Q20 -2 29 10 Z" fill="#dc2626" />
+              <rect x="11" y="9" width="18" height="3.5" rx="1.8" fill="#f8fafc" />
+              <rect x="10" y="21" width="20" height="17" rx="5" fill="#dc2626" />
+              <rect x="18" y="21" width="4" height="17" fill="#fbbf24" />
+            </svg>
+            <span className="text-[10px] font-bold text-amber-200 drop-shadow mb-4">🎁</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Tap Sparkle Burst Feedback */}
       <AnimatePresence>
