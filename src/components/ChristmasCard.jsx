@@ -9,7 +9,7 @@ const GIFT_IMAGES = [
   '/Christmas/gift_box_purple.png', // 4: Royal Plum + Champagne Gold Bow
 ];
 
-// Matching held-gift Santa images so Santa ALWAYS drops the exact color gift he holds!
+// Exact matching Santa holding each gift color
 const SANTA_GIFT_IMAGES = [
   '/Christmas/santa_gift.png',        // 0: Red + Gold
   '/Christmas/santa_gift_blue.png',   // 1: Blue + Silver
@@ -18,12 +18,23 @@ const SANTA_GIFT_IMAGES = [
   '/Christmas/santa_gift_purple.png', // 4: Purple + Gold
 ];
 
-// Max 4 roomy grounded slots resting firmly ON the snowy ground mound (2 left, 2 right)
+// Alternating Left -> Right -> Left -> Right neat grounded slots (max 4, never cluttered!)
 const GIFT_SLOTS = [
   { slot: 0, side: 'left',  left: '14%', bottom: '17%',   size: 36, rotate: -4 },
   { slot: 1, side: 'right', left: '72%', bottom: '17%',   size: 37, rotate: 5 },
   { slot: 2, side: 'left',  left: '26%', bottom: '15.2%', size: 32, rotate: 3 },
   { slot: 3, side: 'right', left: '61%', bottom: '15.2%', size: 33, rotate: -3 },
+];
+
+// Delicate star sparkle trail offsets behind the sleigh
+const TRAIL_STARS = [
+  { dx: -10, dy: 28, size: 7, delay: 0.0, dur: 0.9 },
+  { dx: -24, dy: 34, size: 5, delay: 0.15, dur: 1.0 },
+  { dx: -38, dy: 26, size: 6, delay: 0.3, dur: 0.85 },
+  { dx: -52, dy: 36, size: 4.5, delay: 0.45, dur: 1.1 },
+  { dx: -68, dy: 30, size: 5.5, delay: 0.6, dur: 0.95 },
+  { dx: -84, dy: 38, size: 4, delay: 0.75, dur: 1.05 },
+  { dx: -100, dy: 32, size: 3.5, delay: 0.9, dur: 0.9 },
 ];
 
 export default function ChristmasCard({ isTop }) {
@@ -32,12 +43,9 @@ export default function ChristmasCard({ isTop }) {
   const [isLit, setIsLit] = useState(false);
   const [activeEvent, setActiveEvent] = useState(null); // null | { id, type, side, dir, slot, imgIdx }
   const eventIdRef = useRef(0);
-  const lastEventTypeRef = useRef(null);
-  const lastSleighDirRef = useRef('ltr');
-  const lastPeekSideRef = useRef('left');
   const audioCtxRef = useRef(null);
 
-  // Daily storage keys so snow accumulation persists across the whole day
+  // Daily snow key persists gradual frost across the whole day
   const dateKey = useMemo(() => {
     const d = new Date();
     const y = d.getFullYear();
@@ -47,32 +55,27 @@ export default function ChristmasCard({ isTop }) {
   }, []);
 
   const snowStorageKey = `christmasSnow_${dateKey}`;
-  const giftsStorageKey = `christmasGiftsV3_${dateKey}`;
 
   const [snowLevel, setSnowLevel] = useState(() => {
     try {
       const saved = parseFloat(localStorage.getItem(snowStorageKey));
       if (!isNaN(saved) && saved >= 0 && saved <= 1) return saved;
     } catch (_) {}
-    return 0.08;
+    return 0.06;
   });
 
-  // Start clean so the opening intro drops the very first gift right before your eyes!
-  const [giftState, setGiftState] = useState(() => {
-    try {
-      const raw = localStorage.getItem(giftsStorageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.items)) return parsed;
-      }
-    } catch (_) {}
-    return { items: [], nextSlot: 0, nextColorIdx: 0, nextUid: 1 };
+  // Always start with 0 gifts on card open so Santa visibly delivers Gift 1, 2, 3, 4 live!
+  const [giftState, setGiftState] = useState({
+    items: [],
+    nextSlot: 0,
+    nextColorIdx: 0,
+    nextUid: 1,
   });
 
   const giftStateRef = useRef(giftState);
   giftStateRef.current = giftState;
 
-  // Natural micro-snow crystal positions scattered lightly across pine boughs
+  // Natural micro-snow crystal positions resting lightly on pine boughs
   const treeFrostSpecs = useMemo(() => {
     const specs = [];
     for (let i = 0; i < 42; i++) {
@@ -108,7 +111,7 @@ export default function ChristmasCard({ isTop }) {
     }
   };
 
-  // Gentle synthesized sleigh bells + warm low 3-pulse "Ho-Ho-Ho" cadence
+  // Temporary soft sleigh bell chime + warm Ho-Ho-Ho synth (ready to replace with user's MP3s later!)
   const playSleighAndHoHoHo = () => {
     const ctx = audioCtxRef.current;
     if (!ctx || ctx.state !== 'running') return;
@@ -152,7 +155,7 @@ export default function ChristmasCard({ isTop }) {
     } catch (_) {}
   };
 
-  // Gradual natural snow settling onto the Christmas tree across the whole day
+  // Gradual natural snow settling onto the tree across the whole day
   useEffect(() => {
     if (!isTop || snowLevel >= 1) return;
     const timer = setInterval(() => {
@@ -168,7 +171,7 @@ export default function ChristmasCard({ isTop }) {
     return () => clearInterval(timer);
   }, [isTop, snowLevel >= 1, snowStorageKey]);
 
-  // Preload all realistic 3D assets cleanly
+  // Preload realistic 3D assets cleanly
   useEffect(() => {
     [
       '/Christmas/christmas_tree.png',
@@ -183,7 +186,13 @@ export default function ChristmasCard({ isTop }) {
     });
   }, []);
 
-  // Choreographed Opening Intro + Natural Random Story Loop
+  // EXACT Story Circle:
+  // Smooth Tree Arrival -> Slow Lights ON ->
+  // Repeat Cycle (starts LEFT, alternates RIGHT -> LEFT -> RIGHT...):
+  //   1) Sneaky Gift Drop on SIDE (exact matching box color in hand!)
+  //   2) Santa peeks from SAME SIDE edge (zero gap!) saying "Merry Christmas!"
+  //   3) Rudolph peeks from SAME SIDE edge (zero gap!)
+  //   4) Sleigh flies SMOOTHLY & CONTINUOUSLY from SIDE -> opposite side past the moon with trailing stars + "Ho! Ho! Ho!"
   useEffect(() => {
     if (!isTop) {
       setActiveEvent(null);
@@ -200,142 +209,77 @@ export default function ChristmasCard({ isTop }) {
       return t;
     };
 
-    const dropGiftNow = (onDone) => {
+    const runCycle = () => {
+      if (cancelled) return;
       const slot = giftStateRef.current.nextSlot % GIFT_SLOTS.length;
       const imgIdx = giftStateRef.current.nextColorIdx % GIFT_IMAGES.length;
       const slotCfg = GIFT_SLOTS[slot];
-      eventIdRef.current += 1;
-      setActiveEvent({
-        id: eventIdRef.current,
-        type: 'drop-gift',
-        side: slotCfg.side,
-        slot,
-        imgIdx,
-      });
+      const side = slotCfg.side; // 'left' (slot 0,2) or 'right' (slot 1,3)
+      const sleighDir = side === 'left' ? 'ltr' : 'rtl';
 
-      // Place the EXACT matching color gift box onto the EXACT same side slot mid-visit!
+      // Step 1: Sneaky Gift Drop on `side`
+      eventIdRef.current += 1;
+      setActiveEvent({ id: eventIdRef.current, type: 'drop-gift', side, slot, imgIdx });
+
       after(2150, () => {
         setGiftState((prev) => {
           const uid = prev.nextUid;
           const filtered = prev.items.filter((it) => it.slot !== slot);
-          const nextState = {
+          return {
             items: [...filtered, { slot, imgIdx, uid }],
             nextSlot: (slot + 1) % GIFT_SLOTS.length,
             nextColorIdx: (imgIdx + 1) % GIFT_IMAGES.length,
             nextUid: uid + 1,
           };
-          try {
-            localStorage.setItem(giftsStorageKey, JSON.stringify(nextState));
-          } catch (_) {}
-          return nextState;
         });
       });
 
-      after(4700, () => {
+      // Step 2: Santa peeks from the SAME `side` saying "Merry Christmas!"
+      after(5100, () => {
+        eventIdRef.current += 1;
+        setActiveEvent({ id: eventIdRef.current, type: 'santa-peek', side });
+      });
+
+      // Step 3: Rudolph peeks from the SAME `side`
+      after(8900, () => {
+        eventIdRef.current += 1;
+        setActiveEvent({ id: eventIdRef.current, type: 'reindeer-peek', side });
+      });
+
+      // Step 4: Smooth continuous sleigh flight from `side` -> opposite side past moon!
+      after(12000, () => {
+        eventIdRef.current += 1;
+        setActiveEvent({ id: eventIdRef.current, type: 'sleigh', dir: sleighDir });
+        playSleighAndHoHoHo();
+      });
+
+      // Step 5: Brief peaceful winter pause, then repeat cycle on opposite side!
+      after(20500, () => {
         setActiveEvent(null);
-        if (onDone) onDone();
+        after(1200 + Math.random() * 1400, runCycle);
       });
     };
 
-    const santaPeekNow = (side, onDone) => {
-      lastPeekSideRef.current = side;
-      eventIdRef.current += 1;
-      setActiveEvent({ id: eventIdRef.current, type: 'santa-peek', side });
-      after(3300, () => {
-        setActiveEvent(null);
-        if (onDone) onDone();
-      });
-    };
-
-    const reindeerPeekNow = (side, onDone) => {
-      eventIdRef.current += 1;
-      setActiveEvent({ id: eventIdRef.current, type: 'reindeer-peek', side });
-      after(2700, () => {
-        setActiveEvent(null);
-        if (onDone) onDone();
-      });
-    };
-
-    const sleighFlyNow = (dir, onDone) => {
-      lastSleighDirRef.current = dir;
-      eventIdRef.current += 1;
-      setActiveEvent({ id: eventIdRef.current, type: 'sleigh', dir });
-      playSleighAndHoHoHo();
-      after(6400, () => {
-        setActiveEvent(null);
-        if (onDone) onDone();
-      });
-    };
-
-    const scheduleRandomNext = () => {
-      const delay = 5200 + Math.random() * 4800;
-      after(delay, runRandomEvent);
-    };
-
-    const runRandomEvent = () => {
-      const pool = ['drop-gift', 'santa-peek', 'reindeer-peek', 'santa-then-reindeer', 'sleigh'];
-      const candidates = pool.filter((p) => p !== lastEventTypeRef.current);
-      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
-      lastEventTypeRef.current = chosen;
-
-      if (chosen === 'drop-gift') {
-        dropGiftNow(scheduleRandomNext);
-      } else if (chosen === 'santa-peek') {
-        const side = Math.random() > 0.5 ? 'left' : 'right';
-        santaPeekNow(side, scheduleRandomNext);
-      } else if (chosen === 'reindeer-peek') {
-        // Reindeer naturally pops up on the OPPOSITE side from where Santa last peeked!
-        const oppositeSide = lastPeekSideRef.current === 'left' ? 'right' : 'left';
-        reindeerPeekNow(oppositeSide, scheduleRandomNext);
-      } else if (chosen === 'santa-then-reindeer') {
-        const santaSide = Math.random() > 0.5 ? 'left' : 'right';
-        const deerSide = santaSide === 'left' ? 'right' : 'left';
-        santaPeekNow(santaSide, () => {
-          after(350, () => {
-            reindeerPeekNow(deerSide, scheduleRandomNext);
-          });
-        });
-      } else if (chosen === 'sleigh') {
-        // Alternate Left->Right and Right->Left naturally across the moon behind the tree!
-        const nextDir = lastSleighDirRef.current === 'ltr' ? 'rtl' : 'ltr';
-        sleighFlyNow(nextDir, scheduleRandomNext);
-      }
-    };
-
-    // === OPENING CINEMATIC INTRO ===
-    // 1. Tree appears gracefully onto the snowy hill (lights dim)
+    // === SMOOTH OPENING INTRO ===
+    setGiftState({ items: [], nextSlot: 0, nextColorIdx: 0, nextUid: 1 });
     setTreeVisible(false);
     setIsLit(false);
-    after(250, () => setTreeVisible(true));
-    // 2. Warm fairy lights flick ON with golden glow!
-    after(1200, () => {
+
+    // Gentle tree rise/fade (2.2s smooth curve)
+    after(180, () => setTreeVisible(true));
+    // Warm lights gradually bloom ON (2.6s slow transition)
+    after(2100, () => {
       setIsLit(true);
       setSparkleBurst((c) => c + 1);
     });
-    // 3. Santa sneaks in quietly & drops the first gift -> peeks back saying "Merry Christmas!" ->
-    //    Rudolph peeks from the OPPOSITE side -> Santa flies his sleigh Left->Right behind the tree!
-    after(2100, () => {
-      lastEventTypeRef.current = 'drop-gift';
-      dropGiftNow(() => {
-        after(350, () => {
-          santaPeekNow('left', () => {
-            after(350, () => {
-              reindeerPeekNow('right', () => {
-                after(450, () => {
-                  sleighFlyNow('ltr', scheduleRandomNext);
-                });
-              });
-            });
-          });
-        });
-      });
-    });
+    // Start Story Cycle 1 on LEFT side after lights gently illuminate!
+    after(4600, runCycle);
 
     return () => {
       cancelled = true;
       timers.forEach(clearTimeout);
     };
-  }, [isTop, giftsStorageKey]);
+  }, [isTop]);
 
   const stars = useMemo(
     () =>
@@ -450,53 +394,76 @@ export default function ChristmasCard({ isTop }) {
         />
       </svg>
 
-      {/* Small Distant Santa Sleigh flying strictly INSIDE the card, BEHIND the Christmas tree, crossing Left->Right OR Right->Left! */}
+      {/* Silky-Smooth Continuous Santa Sleigh Flight INSIDE Card, BEHIND Tree, Past Moon with Twinkling Star Trail! */}
       <AnimatePresence>
         {activeEvent?.type === 'sleigh' && (
           <motion.div
             key={`sleigh-card-${activeEvent.id}`}
             initial={{
-              left: activeEvent.dir === 'ltr' ? '-38%' : '105%',
-              top: activeEvent.dir === 'ltr' ? '31%' : '25%',
-              scale: 0.72,
-              opacity: 0,
+              x: activeEvent.dir === 'ltr' ? '-145px' : '380px',
+              y: activeEvent.dir === 'ltr' ? 128 : 102,
             }}
             animate={{
-              left:
-                activeEvent.dir === 'ltr'
-                  ? ['-38%', '12%', '52%', '108%']
-                  : ['108%', '56%', '12%', '-38%'],
-              top:
-                activeEvent.dir === 'ltr'
-                  ? ['32%', '24%', '18%', '22%']
-                  : ['24%', '19%', '23%', '30%'],
-              scale: [0.68, 0.85, 0.82, 0.65],
-              opacity: [0, 1, 1, 0],
+              x: activeEvent.dir === 'ltr' ? '390px' : '-145px',
+              y: activeEvent.dir === 'ltr' ? [128, 92, 114] : [102, 86, 124],
             }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 6.2, times: [0, 0.25, 0.72, 1], ease: 'easeInOut' }}
-            className="absolute z-[6] pointer-events-none flex items-center"
+            transition={{
+              x: { duration: 7.4, ease: 'linear' }, // Constant continuous motion — zero pausing!
+              y: { duration: 7.4, ease: 'easeInOut' },
+            }}
+            className="absolute top-0 left-0 z-[6] pointer-events-none"
           >
-            <div className="relative">
-              {/* Soft un-mirrored Ho! Ho! Ho! sparkle above distant sleigh */}
+            <div className="relative flex items-center">
+              {/* Twinkling Golden Star Sparkle Trail fading behind sleigh runners */}
+              <div
+                className="pointer-events-none absolute top-0 left-0"
+                style={{
+                  transform: activeEvent.dir === 'rtl' ? 'scaleX(-1) translateX(-96px)' : 'none',
+                }}
+              >
+                {TRAIL_STARS.map((st, idx) => (
+                  <motion.div
+                    key={idx}
+                    animate={{
+                      opacity: [0.15, 0.95, 0.15],
+                      scale: [0.65, 1.25, 0.65],
+                    }}
+                    transition={{
+                      duration: st.dur,
+                      delay: st.delay,
+                      repeat: Infinity,
+                      ease: 'easeInOut',
+                    }}
+                    style={{
+                      left: st.dx,
+                      top: st.dy,
+                      width: st.size,
+                      height: st.size,
+                    }}
+                    className="absolute rounded-full bg-amber-200 shadow-[0_0_8px_rgba(251,191,36,0.95)]"
+                  />
+                ))}
+                {/* Soft glowing comet ribbon behind trail */}
+                <div
+                  className="absolute -left-[92px] top-[31px] w-[96px] h-[2px] rounded-full opacity-70 blur-[0.8px]"
+                  style={{
+                    background:
+                      'linear-gradient(90deg, transparent 0%, rgba(251,191,36,0.25) 45%, rgba(254,240,138,0.9) 100%)',
+                  }}
+                />
+              </div>
+
+              {/* Un-mirrored soft "Ho! Ho! Ho!" sparkle text drifting above sleigh */}
               <motion.span
-                initial={{ opacity: 0, y: 3 }}
-                animate={{ opacity: [0, 0.95, 0.95, 0], y: [3, -4, -8, -12] }}
-                transition={{ duration: 3.6, delay: 0.8, ease: 'easeOut' }}
+                initial={{ opacity: 0, y: 2 }}
+                animate={{ opacity: [0, 0.95, 0.95, 0], y: [2, -5, -10, -15] }}
+                transition={{ duration: 4.5, delay: 0.9, ease: 'easeOut' }}
                 className="absolute -top-4 left-2 text-[9px] font-bold tracking-wider italic text-amber-200 whitespace-nowrap drop-shadow-[0_0_6px_rgba(251,191,36,0.9)]"
               >
                 Ho! Ho! Ho!
               </motion.span>
-              {/* Soft golden stardust trail */}
-              <div
-                className={`absolute top-[56%] w-20 h-[2.5px] rounded-full opacity-75 blur-[0.8px] ${
-                  activeEvent.dir === 'ltr' ? 'right-[82%]' : 'left-[82%] rotate-180'
-                }`}
-                style={{
-                  background:
-                    'linear-gradient(90deg, transparent 0%, rgba(251,191,36,0.35) 50%, rgba(254,240,138,0.95) 100%)',
-                }}
-              />
+
               <img
                 src="/Christmas/santa_sleigh.png"
                 alt="Santa Sleigh"
@@ -505,14 +472,14 @@ export default function ChristmasCard({ isTop }) {
                 style={{
                   transform: activeEvent.dir === 'rtl' ? 'scaleX(-1)' : 'none',
                 }}
-                className="w-[92px] sm:w-[98px] h-auto object-contain drop-shadow-[0_0_8px_rgba(254,240,138,0.3)]"
+                className="w-[92px] sm:w-[96px] h-auto object-contain drop-shadow-[0_0_8px_rgba(254,240,138,0.3)]"
               />
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Outdoor Snowy Ground Hills (moonlit snowy ridge where tree/gifts/Santa firmly stand + deep dark bottom for ultra-crisp text!) */}
+      {/* Outdoor Snowy Ground Hills */}
       <svg
         viewBox="0 0 340 120"
         preserveAspectRatio="none"
@@ -540,13 +507,13 @@ export default function ChristmasCard({ isTop }) {
         />
       </svg>
 
-      {/* Warm Ambient Halo Behind the Tree */}
+      {/* Warm Ambient Halo slowly blooming behind the tree */}
       <motion.div
         animate={{
-          opacity: isLit ? [0.58, 0.88, 0.58] : [0.08, 0.14, 0.08],
-          scale: isLit ? [1, 1.1, 1] : [0.95, 1, 0.95],
+          opacity: isLit ? 0.72 : 0.05,
+          scale: isLit ? 1.06 : 0.9,
         }}
-        transition={{ duration: isLit ? 1.8 : 3.2, repeat: Infinity, ease: 'easeInOut' }}
+        transition={{ duration: 2.6, ease: 'easeInOut' }}
         className="absolute left-1/2 top-[56%] -translate-x-1/2 -translate-y-1/2 w-52 h-56 rounded-full pointer-events-none z-[11]"
         style={{
           background:
@@ -554,16 +521,16 @@ export default function ChristmasCard({ isTop }) {
         }}
       />
 
-      {/* Realistic 3D Outdoor Pine Christmas Tree (pops up in intro, then warm lights flick ON!) */}
+      {/* Realistic 3D Outdoor Pine Christmas Tree (smooth gentle 2.2s rise + slow 2.6s light bloom!) */}
       <div className="absolute inset-0 flex items-end justify-center pb-[16.5%] pointer-events-none z-[14]">
         <motion.div
-          initial={{ opacity: 0, scale: 0.9, y: 18 }}
+          initial={{ opacity: 0, scale: 0.93, y: 12 }}
           animate={{
             opacity: treeVisible ? 1 : 0,
-            scale: treeVisible ? (sparkleBurst > 0 ? [1, 1.03, 1] : 1) : 0.9,
-            y: treeVisible ? 0 : 18,
+            scale: treeVisible ? 1 : 0.93,
+            y: treeVisible ? 0 : 12,
           }}
-          transition={{ duration: treeVisible && sparkleBurst === 0 ? 0.85 : 0.45, ease: 'easeOut' }}
+          transition={{ duration: 2.2, ease: [0.22, 1, 0.36, 1] }}
           className="relative flex items-center justify-center"
         >
           <img
@@ -571,20 +538,22 @@ export default function ChristmasCard({ isTop }) {
             alt="Christmas Tree"
             loading="eager"
             decoding="async"
-            className={`w-[162px] sm:w-[172px] h-auto object-contain transition-all duration-1000 ${
-              isLit
-                ? 'brightness-110 contrast-105 drop-shadow-[0_0_20px_rgba(251,191,36,0.38)]'
-                : 'brightness-75 contrast-95 saturate-75 drop-shadow-[0_10px_20px_rgba(0,0,0,0.75)]'
-            }`}
+            style={{
+              filter: isLit
+                ? 'brightness(1.1) contrast(1.04) drop-shadow(0 0 20px rgba(251,191,36,0.36))'
+                : 'brightness(0.58) contrast(0.95) saturate(0.7) drop-shadow(0 10px 20px rgba(0,0,0,0.75))',
+              transition: 'filter 2.6s ease-in-out',
+            }}
+            className="w-[162px] sm:w-[172px] h-auto object-contain"
           />
 
-          {/* Star topper halo glows bright once lights turn ON */}
+          {/* Star topper halo glows ON slowly */}
           <motion.div
             animate={{
-              opacity: isLit ? [0.65, 1, 0.65] : 0,
-              scale: isLit ? [0.92, 1.22, 0.92] : 0.7,
+              opacity: isLit ? 0.92 : 0,
+              scale: isLit ? 1.08 : 0.72,
             }}
-            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
+            transition={{ duration: 2.6, ease: 'easeInOut' }}
             className="absolute top-[2%] left-1/2 -translate-x-1/2 w-11 h-11 rounded-full pointer-events-none"
             style={{
               background:
@@ -592,7 +561,7 @@ export default function ChristmasCard({ isTop }) {
             }}
           />
 
-          {/* Natural micro-crystalline snow flecks gradually resting on pine tips over the whole day */}
+          {/* Natural micro-crystalline snow flecks gradually resting on pine tips */}
           <div className="absolute inset-0 pointer-events-none">
             {treeFrostSpecs.map((sp) => {
               const visible = snowLevel >= sp.threshold;
@@ -616,7 +585,7 @@ export default function ChristmasCard({ isTop }) {
         </motion.div>
       </div>
 
-      {/* Neat Grounded 4-Slot Gift Boxes (resting firmly ON the snow ground above the lower dark ridge!) */}
+      {/* Neat Grounded 4-Slot Gift Boxes (starts empty on open; delivered one by one!) */}
       <div className="absolute inset-0 pointer-events-none z-[23]">
         <AnimatePresence>
           {giftState.items.map((item) => {
@@ -625,10 +594,10 @@ export default function ChristmasCard({ isTop }) {
             return (
               <motion.div
                 key={`gift-${item.slot}-${item.uid}`}
-                initial={{ scale: 0.2, y: -8, opacity: 0 }}
+                initial={{ scale: 0.2, y: -6, opacity: 0 }}
                 animate={{ scale: 1, y: 0, opacity: 1 }}
                 exit={{ scale: 0.4, opacity: 0 }}
-                transition={{ type: 'spring', stiffness: 260, damping: 18 }}
+                transition={{ type: 'spring', stiffness: 250, damping: 18 }}
                 style={{
                   left: slotCfg.left,
                   bottom: slotCfg.bottom,
@@ -642,7 +611,6 @@ export default function ChristmasCard({ isTop }) {
                   alt="Christmas Gift"
                   className="w-full h-auto object-contain relative z-[2] drop-shadow-[0_3px_5px_rgba(0,0,0,0.6)]"
                 />
-                {/* Crisp snow-ground contact shadow directly under box base */}
                 <div className="w-[88%] h-2 -mt-1.5 rounded-full bg-black/55 blur-[2px] relative z-[1]" />
               </motion.div>
             );
@@ -650,7 +618,7 @@ export default function ChristmasCard({ isTop }) {
         </AnimatePresence>
       </div>
 
-      {/* Random Action: Full-body Santa Sneaks In on the EXACT side of the gift slot holding the EXACT matching colored gift box! */}
+      {/* Sneaky Santa walking in from exact gift side holding EXACT matching colored gift box */}
       <AnimatePresence>
         {activeEvent?.type === 'drop-gift' && activeDropSlot && (
           <motion.img
@@ -706,7 +674,7 @@ export default function ChristmasCard({ isTop }) {
         ))}
       </div>
 
-      {/* Playful Tilted Santa Peeking from Card Edge (tucked behind front snowdrift lip so ZERO cut-off edge shows!) + "Merry Christmas!" */}
+      {/* Playful Tilted Santa Peeking FLUSH to Card Edge (ZERO gap on left OR right! Speech bubble positioned absolutely!) */}
       <AnimatePresence>
         {activeEvent?.type === 'santa-peek' && (
           <motion.div
@@ -715,16 +683,16 @@ export default function ChristmasCard({ isTop }) {
             animate={{
               x:
                 activeEvent.side === 'left'
-                  ? ['-100%', '-4%', '-2%', '-6%', '-100%']
-                  : ['100%', '4%', '2%', '6%', '100%'],
+                  ? ['-100%', '0%', '0%', '-100%']
+                  : ['100%', '0%', '0%', '100%'],
             }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 3.15, times: [0, 0.24, 0.56, 0.78, 1], ease: 'easeInOut' }}
+            transition={{ duration: 3.15, times: [0, 0.24, 0.72, 1], ease: 'easeInOut' }}
             className={`absolute bottom-[10.5%] ${
               activeEvent.side === 'left' ? 'left-0' : 'right-0'
-            } z-[21] pointer-events-none flex flex-col`}
+            } w-[126px] z-[21] pointer-events-none`}
           >
-            {/* Un-mirrored festive "Merry Christmas!" bubble right beside Santa's smile */}
+            {/* Absolute positioned speech bubble so it NEVER pushes Santa away from the card border! */}
             <motion.div
               initial={{ opacity: 0, scale: 0.65, y: 6 }}
               animate={{
@@ -733,9 +701,9 @@ export default function ChristmasCard({ isTop }) {
                 y: [6, 6, 0, 0, 4],
               }}
               transition={{ duration: 3.05, times: [0, 0.18, 0.28, 0.72, 0.88], ease: 'easeOut' }}
-              className={`mb-1 px-2.5 py-1 rounded-xl bg-white/95 text-red-700 text-[10px] font-extrabold tracking-wide shadow-[0_4px_12px_rgba(0,0,0,0.45)] border border-amber-300/80 whitespace-nowrap relative ${
-                activeEvent.side === 'left' ? 'ml-8 self-start' : 'mr-8 self-end'
-              }`}
+              className={`absolute -top-8 ${
+                activeEvent.side === 'left' ? 'left-8' : 'right-8'
+              } px-2.5 py-1 rounded-xl bg-white/95 text-red-700 text-[10px] font-extrabold tracking-wide shadow-[0_4px_12px_rgba(0,0,0,0.45)] border border-amber-300/80 whitespace-nowrap`}
             >
               Merry Christmas! 🎄
               <span
@@ -753,13 +721,13 @@ export default function ChristmasCard({ isTop }) {
               style={{
                 transform: activeEvent.side === 'right' ? 'scaleX(-1)' : 'none',
               }}
-              className="w-[126px] h-auto object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.75)]"
+              className="w-[126px] h-auto object-contain block drop-shadow-[0_10px_18px_rgba(0,0,0,0.75)]"
             />
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Soft Foreground Snowdrift Lip on bottom edges so peeking Santa seamlessly emerges from behind snow (ZERO cut-off!) */}
+      {/* Soft Foreground Snowdrift Lip on bottom edges so peeking Santa seamlessly emerges from behind snow */}
       <svg
         viewBox="0 0 340 80"
         preserveAspectRatio="none"
@@ -772,12 +740,10 @@ export default function ChristmasCard({ isTop }) {
             <stop offset="100%" stopColor="#050c17" stopOpacity="1" />
           </linearGradient>
         </defs>
-        {/* Higher snowbank lip on outer corners hides peeking Santa's bottom edge; dips cleanly in center for gifts & boots */}
         <path
           d="M0 4 Q 44 0 88 18 Q 170 30 252 18 Q 296 0 340 4 L 340 80 L 0 80 Z"
           fill="url(#frontDriftGrad)"
         />
-        {/* Crisp pale moonlight snow highlight rim */}
         <path
           d="M0 4 Q 44 0 88 18 Q 170 30 252 18 Q 296 0 340 4"
           fill="none"
@@ -786,48 +752,48 @@ export default function ChristmasCard({ isTop }) {
         />
       </svg>
 
-      {/* Rudolph Peeking Playfully from the OPPOSITE side edge */}
+      {/* Rudolph Peeking Playfully FLUSH to the SAME edge as Santa! */}
       <AnimatePresence>
         {activeEvent?.type === 'reindeer-peek' && (
           <motion.div
             key={`reindeer-peek-${activeEvent.id}`}
-            initial={
-              activeEvent.side === 'right'
-                ? { x: '98%', rotate: 6 }
-                : { x: '-98%', rotate: -6, scaleX: -1 }
-            }
-            animate={
-              activeEvent.side === 'right'
-                ? { x: ['98%', '4%', '1%', '6%', '98%'], rotate: [6, -2, 0, -3, 6] }
-                : { x: ['-98%', '-4%', '-1%', '-6%', '-98%'], rotate: [-6, 2, 0, 3, -6], scaleX: -1 }
-            }
+            initial={{ x: activeEvent.side === 'right' ? '100%' : '-100%' }}
+            animate={{
+              x:
+                activeEvent.side === 'right'
+                  ? ['100%', '0%', '0%', '100%']
+                  : ['-100%', '0%', '0%', '-100%'],
+            }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 2.6, times: [0, 0.25, 0.54, 0.78, 1], ease: 'easeInOut' }}
+            transition={{ duration: 2.55, times: [0, 0.25, 0.72, 1], ease: 'easeInOut' }}
             className={`absolute bottom-[25%] ${
               activeEvent.side === 'right' ? 'right-0' : 'left-0'
-            } z-[23] pointer-events-none`}
+            } w-[120px] z-[23] pointer-events-none`}
           >
             <img
               src="/Christmas/reindeer_peek.png"
               alt="Rudolph Peeking"
               loading="eager"
               decoding="async"
-              className="w-[120px] h-auto object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.75)]"
+              style={{
+                transform: activeEvent.side === 'left' ? 'scaleX(-1)' : 'none',
+              }}
+              className="w-[120px] h-auto object-contain block drop-shadow-[0_10px_18px_rgba(0,0,0,0.75)]"
             />
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Tap Sparkle Ripple Feedback */}
+      {/* Subtle Golden Ripple Feedback when lights turn ON / card tapped */}
       <AnimatePresence>
         {sparkleBurst > 0 && (
           <motion.div
             key={sparkleBurst}
-            initial={{ opacity: 0.9, scale: 0.4 }}
+            initial={{ opacity: 0.75, scale: 0.4 }}
             animate={{ opacity: 0, scale: 1.5 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.65, ease: 'easeOut' }}
-            className="absolute left-1/2 top-[55%] -translate-x-1/2 -translate-y-1/2 w-40 h-40 rounded-full border-2 border-amber-300/70 pointer-events-none z-[24]"
+            transition={{ duration: 1.1, ease: 'easeOut' }}
+            className="absolute left-1/2 top-[55%] -translate-x-1/2 -translate-y-1/2 w-40 h-40 rounded-full border-2 border-amber-300/60 pointer-events-none z-[24]"
           />
         )}
       </AnimatePresence>
