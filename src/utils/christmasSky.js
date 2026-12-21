@@ -61,25 +61,23 @@ export function getChristmasSkyTheme(rawHour) {
     else sunOpacity = 1;
   }
 
-  // Moon arc: rises 18:00 -> reaches iconic right-[10%] top-[20%] at ~21:30–23:15 -> sets/fades out right at 00:00 midnight!
+  // Moon arc: glides smoothly in a continuous natural curve from left edge (18:00) ->
+  // passes iconic upper-right spot (~22:15) -> exits cleanly off the RIGHT card edge at 00:00 midnight (NO vertical drop!)
   let moonOpacity = 0;
-  let moonX = 82;
-  let moonY = 21;
+  let moonX = -14;
+  let moonY = 46;
   if (hour >= 18.0 && hour < 24.0) {
     const mu = (hour - 18.0) / 6.0; // 0 at 18:00 -> 1 at 00:00
-    moonX = lerp(22, 84, Math.min(1, mu / 0.65)); // arrives at right side (~84%) around 21:54
-    moonY = 52 - Math.sin(Math.min(1, mu * 1.15) * Math.PI * 0.68) * 32; // settles near ~20% height
-    if (hour < 19.0) {
-      moonOpacity = clamp01((hour - 18.0) / 1.0);
-    } else if (hour > 23.45) {
-      // Smoothly disappears right as midnight 12:00 AM arrives
-      moonOpacity = clamp01((24.0 - hour) / 0.55);
-      moonY = lerp(moonY, 56, clamp01((hour - 23.45) / 0.55));
+    moonX = lerp(8, 114, mu); // smooth continuous horizontal sweep off right edge at 00:00
+    moonY = 46 - Math.sin(mu * Math.PI * 0.88) * 27; // gentle graceful arch (~19% peak height)
+    if (hour < 18.85) {
+      moonOpacity = clamp01((hour - 18.0) / 0.85);
+    } else if (hour > 23.7) {
+      moonOpacity = clamp01((24.0 - hour) / 0.3);
     } else {
       moonOpacity = 1;
     }
-  } else if (hour >= 0.0 && hour <= 0.15) {
-    // Gracefully gone right after 12:00 AM midnight
+  } else {
     moonOpacity = 0;
   }
 

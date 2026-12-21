@@ -67,13 +67,20 @@ export default function ChristmasCard({
   const [isLit, setIsLit] = useState(false);
   const [activeEvent, setActiveEvent] = useState(null);
   const [pixieTrail, setPixieTrail] = useState([]);
-  const [hoHoPopup, setHoHoPopup] = useState(null); // null | { id, x, y, dir }
+  const [hoHoWords, setHoHoWords] = useState([]); // [{ id, x, y, text }] spawned sequentially as Santa laughs!
   const [shareReady, setShareReady] = useState(false);
 
-  // Hidden Surprise Gift Modal (unlimited random gifts from 100 items!)
+  // Santa swaps from holding-gift sprite -> empty-handed waving sprite right after placing gift down!
+  const [santaHandsEmpty, setSantaHandsEmpty] = useState(false);
+
+  // Single-gift unwrap modal + gentle fade-out when closed
   const [openedGift, setOpenedGift] = useState(null);
+  const [openedGiftTarget, setOpenedGiftTarget] = useState(null); // { slot, uid }
+  const [unwrappingGiftUid, setUnwrappingGiftUid] = useState(null);
   const [openedGiftPulse, setOpenedGiftPulse] = useState(0);
   const lastGiftIdRef = useRef(null);
+  const hoWordIdRef = useRef(0);
+  const hoPeaksRef = useRef([0.05, 0.48, 0.94]); // Auto-tuned from decoded MP3 energy peaks!
 
   // Live 24-hour local sky cycle + optional Dev / Shift+C time preview slider
   const [liveHour, setLiveHour] = useState(getCurrentHourDecimal);
@@ -199,6 +206,36 @@ export default function ChristmasCard({
         }
       }
       santaVoiceSplitRef.current = bestSample / sr;
+
+      // Auto-detect exact 3 "Ho" burst peaks inside [0, split] so the 3 floating "Ho!" words sync to the real voice!
+      const splitSec = bestSample / sr;
+      const numBins = Math.floor(splitSec / 0.04);
+      const energies = [];
+      for (let b = 0; b < numBins; b++) {
+        const s0 = Math.floor(b * 0.04 * sr);
+        const s1 = Math.min(ch.length, Math.floor((b + 1) * 0.04 * sr));
+        let eSum = 0;
+        for (let k = s0; k < s1; k++) eSum += ch[k] * ch[k];
+        energies.push({ t: b * 0.04, e: eSum / Math.max(1, s1 - s0) });
+      }
+      const peaks = [];
+      for (let b = 1; b < energies.length - 1; b++) {
+        if (energies[b].e > energies[b - 1].e && energies[b].e >= energies[b + 1].e) {
+          peaks.push(energies[b]);
+        }
+      }
+      peaks.sort((a, b) => b.e - a.e);
+      const chosen = [];
+      for (const pk of peaks) {
+        if (chosen.every((c) => Math.abs(c.t - pk.t) >= 0.24)) {
+          chosen.push(pk);
+          if (chosen.length === 3) break;
+        }
+      }
+      if (chosen.length === 3) {
+        chosen.sort((a, b) => a.t - b.t);
+        hoPeaksRef.current = chosen.map((c) => c.t);
+      }
     } catch (_) {
     } finally {
       santaVoiceLoadingRef.current = false;
@@ -383,13 +420,30 @@ export default function ChristmasCard({
     return chosen;
   };
 
-  const handleGiftBoxTap = (e) => {
+  const handleGiftBoxTap = (e, item) => {
     e.stopPropagation();
-    if (!isTop) return;
+    if (!isTop || openedGift || unwrappingGiftUid === item.uid) return;
     unlockAudio();
     playGiftUnwrapChime();
+    setOpenedGiftTarget({ slot: item.slot, uid: item.uid });
     setOpenedGift(pickRandomSurpriseGift());
     setOpenedGiftPulse((c) => c + 1);
+  };
+
+  const handleCloseGiftModal = () => {
+    const target = openedGiftTarget;
+    setOpenedGift(null);
+    setOpenedGiftTarget(null);
+    if (!target) return;
+    // Animate that exact tapped gift popping open & softly fading away, then remove it!
+    setUnwrappingGiftUid(target.uid);
+    setTimeout(() => {
+      setGiftState((prev) => ({
+        ...prev,
+        items: prev.items.filter((it) => it.uid !== target.uid),
+      }));
+      setUnwrappingGiftUid((cur) => (cur === target.uid ? null : cur));
+    }, 850);
   };
 
   // Gradual natural snow settling onto the tree across the whole day
@@ -414,6 +468,7 @@ export default function ChristmasCard({
       '/Christmas/christmas_tree.png',
       '/Christmas/santa_sleigh.png',
       '/Christmas/santa_peek.png',
+      '/Christmas/santa_peek_full.png',
       '/Christmas/reindeer_peek.png',
       ...GIFT_IMAGES,
       ...SANTA_GIFT_IMAGES,
@@ -450,9 +505,12 @@ export default function ChristmasCard({
 
       // Step 1: Sneaky Gift Drop on `side`
       eventIdRef.current += 1;
+      setSantaHandsEmpty(false);
       setActiveEvent({ id: eventIdRef.current, type: 'drop-gift', side, slot, imgIdx });
 
       after(2150, () => {
+        // Place the exact gift box on snow AND switch Santa to empty-handed waving pose!
+        setSantaHandsEmpty(true);
         setGiftState((prev) => {
           const uid = prev.nextUid;
           const filtered = prev.items.filter((it) => it.slot !== slot);
@@ -467,6 +525,7 @@ export default function ChristmasCard({
 
       // Step 2: Santa peeks from the SAME `side` saying "Merry Christmas!"
       after(5100, () => {
+        setSantaHandsEmpty(false);
         eventIdRef.current += 1;
         setActiveEvent({ id: eventIdRef.current, type: 'santa-peek', side });
         after(620, () => {
@@ -480,22 +539,34 @@ export default function ChristmasCard({
         setActiveEvent({ id: eventIdRef.current, type: 'reindeer-peek', side });
       });
 
-      // Step 4: Smooth continuous sleigh flight from `side` -> opposite side past moon/sun
+      // Step 4: Smooth continuous sleigh flight — drop 3 sequential "Ho!" words left behind in the sky!
       after(12000, () => {
         eventIdRef.current += 1;
         setActiveEvent({ id: eventIdRef.current, type: 'sleigh', dir: sleighDir });
-        after(2500, () => {
+        after(2350, () => {
           playSleighAndHoHoHo();
-          let hx = 148;
-          let hy = 104;
-          if (cardRef.current && sleighImgRef.current) {
-            const cRect = cardRef.current.getBoundingClientRect();
-            const sRect = sleighImgRef.current.getBoundingClientRect();
-            hx = Math.max(46, Math.min(cRect.width - 78, sRect.left - cRect.left + sRect.width * 0.25));
-            hy = Math.max(96, sRect.top - cRect.top - 18);
-          }
-          setHoHoPopup({ id: eventIdRef.current, x: hx, y: hy, dir: sleighDir });
-          after(2100, () => setHoHoPopup(null));
+          const peaks = hoPeaksRef.current;
+          const baseT = peaks[0] || 0;
+          peaks.forEach((pt, idx) => {
+            const delayMs = Math.max(0, Math.round((pt - baseT) * 1000));
+            after(delayMs, () => {
+              let hx = 120 + idx * 36;
+              let hy = 112;
+              if (cardRef.current && sleighImgRef.current) {
+                const cRect = cardRef.current.getBoundingClientRect();
+                const sRect = sleighImgRef.current.getBoundingClientRect();
+                const centerSleighX = sRect.left - cRect.left + sRect.width * 0.34;
+                hx = Math.max(24, Math.min(cRect.width - 52, centerSleighX));
+                hy = Math.max(96, sRect.top - cRect.top - 12);
+              }
+              hoWordIdRef.current += 1;
+              const wid = hoWordIdRef.current;
+              setHoHoWords((prev) => [...prev, { id: wid, x: hx, y: hy, text: 'Ho!' }]);
+              after(1750, () => {
+                setHoHoWords((prev) => prev.filter((w) => w.id !== wid));
+              });
+            });
+          });
         });
       });
 
@@ -621,9 +692,7 @@ export default function ChristmasCard({
   const activeDropSlot =
     activeEvent?.type === 'drop-gift' ? GIFT_SLOTS[activeEvent.slot] || GIFT_SLOTS[0] : null;
 
-  const needsStrongHoHoContrast = hoHoPopup?.dir === 'rtl' || sky.daylight > 0.32;
-
-  // Secret Gift Surprise Popup Portal
+  // Secret Single-Gift Surprise Popup Portal (closes -> tapped box opens & softly fades away!)
   const giftPopupPortal =
     typeof document !== 'undefined'
       ? createPortal(
@@ -634,7 +703,7 @@ export default function ChristmasCard({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                onClick={() => setOpenedGift(null)}
+                onClick={handleCloseGiftModal}
                 className="fixed inset-0 z-[320] bg-black/65 backdrop-blur-sm flex items-center justify-center p-5"
               >
                 <motion.div
@@ -644,11 +713,11 @@ export default function ChristmasCard({
                   exit={{ opacity: 0, scale: 0.8, y: 16 }}
                   transition={{ type: 'spring', stiffness: 300, damping: 22 }}
                   onClick={(e) => e.stopPropagation()}
-                  className="relative w-full max-w-[310px] rounded-3xl overflow-hidden bg-gradient-to-b from-slate-900 via-slate-950 to-black border border-amber-300/50 shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_32px_rgba(251,191,36,0.25)] p-6 text-center text-white"
+                  className="relative w-full max-w-[300px] rounded-3xl overflow-hidden bg-gradient-to-b from-slate-900 via-slate-950 to-black border border-amber-300/50 shadow-[0_24px_60px_rgba(0,0,0,0.75),0_0_32px_rgba(251,191,36,0.25)] p-6 text-center text-white"
                 >
                   <button
                     type="button"
-                    onClick={() => setOpenedGift(null)}
+                    onClick={handleCloseGiftModal}
                     className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/80 cursor-pointer transition"
                     aria-label="Close gift"
                   >
@@ -681,27 +750,13 @@ export default function ChristmasCard({
                     {openedGift.note}
                   </p>
 
-                  <div className="flex items-center justify-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        playGiftUnwrapChime();
-                        setOpenedGift(pickRandomSurpriseGift());
-                        setOpenedGiftPulse((c) => c + 1);
-                      }}
-                      className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white text-xs font-extrabold tracking-wide shadow-lg cursor-pointer transition active:scale-95"
-                    >
-                      Open Another Gift
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setOpenedGift(null)}
-                      className="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-bold cursor-pointer transition"
-                    >
-                      Close
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCloseGiftModal}
+                    className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white text-xs font-extrabold tracking-wide shadow-lg cursor-pointer transition active:scale-95"
+                  >
+                    Awesome! Close
+                  </button>
                 </motion.div>
               </motion.div>
             )}
@@ -977,25 +1032,26 @@ export default function ChristmasCard({
           </AnimatePresence>
         </div>
 
-        {/* Floating "Ho! Ho! Ho!" popup — adaptive contrast for RTL over bright moon & daytime sky! */}
+        {/* 3 Sequential Plain-Text "Ho!" -> "Ho!" -> "Ho!" words left behind in the sky (NO pill badge!) */}
         <AnimatePresence>
-          {hoHoPopup && (
+          {hoHoWords.map((w) => (
             <motion.span
-              key={`hoho-popup-${hoHoPopup.id}`}
-              initial={{ opacity: 0, scale: 0.75, y: 4 }}
-              animate={{ opacity: [0, 1, 1, 0], scale: [0.75, 1.08, 1, 0.92], y: [4, -4, -12, -20] }}
+              key={`ho-word-${w.id}`}
+              initial={{ opacity: 0, scale: 0.72, y: 4 }}
+              animate={{ opacity: [0, 1, 0.95, 0], scale: [0.72, 1.12, 1.0, 0.9], y: [4, -4, -14, -24] }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 2.0, times: [0, 0.18, 0.7, 1], ease: 'easeOut' }}
-              style={{ left: hoHoPopup.x, top: hoHoPopup.y }}
-              className={`absolute z-[15] pointer-events-none text-[11px] font-extrabold tracking-wider italic whitespace-nowrap ${
-                needsStrongHoHoContrast
-                  ? 'px-2 py-0.5 rounded-full bg-red-900/80 text-white border border-amber-200/80 backdrop-blur-[2px] shadow-[0_2px_10px_rgba(0,0,0,0.65)]'
-                  : 'text-amber-200 drop-shadow-[0_0_8px_rgba(251,191,36,0.95)]'
-              }`}
+              transition={{ duration: 1.75, times: [0, 0.16, 0.62, 1], ease: 'easeOut' }}
+              style={{
+                left: w.x,
+                top: w.y,
+                textShadow:
+                  '0 1px 3px rgba(15,23,42,0.95), 0 0 8px rgba(185,28,28,0.85), 0 0 2px rgba(0,0,0,0.95)',
+              }}
+              className="absolute z-[15] pointer-events-none text-[12px] font-black tracking-wide italic text-white whitespace-nowrap"
             >
-              Ho! Ho! Ho!
+              {w.text}
             </motion.span>
-          )}
+          ))}
         </AnimatePresence>
 
         {/* Silky-Smooth Continuous Santa Sleigh Flight INSIDE Card, BEHIND Tree */}
@@ -1145,31 +1201,40 @@ export default function ChristmasCard({
           </motion.div>
         </div>
 
-        {/* Neat Grounded 4-Slot Gift Boxes — Hidden Easter Egg: Tap ANY gift to unwrap 1 of 100 random surprises! */}
+        {/* Neat Grounded 4-Slot Gift Boxes — Tap ONE gift to open; on close it gently pops & fades away! */}
         <div className="absolute inset-0 pointer-events-none z-[24]">
           <AnimatePresence>
             {giftState.items.map((item) => {
               const slotCfg = GIFT_SLOTS[item.slot] || GIFT_SLOTS[0];
               const imgSrc = GIFT_IMAGES[item.imgIdx % GIFT_IMAGES.length];
+              const isUnwrapping = unwrappingGiftUid === item.uid;
               return (
                 <motion.button
                   key={`gift-${item.slot}-${item.uid}`}
                   type="button"
-                  onClick={handleGiftBoxTap}
-                  whileHover={{ scale: 1.09, y: -2 }}
-                  whileTap={{ scale: 0.9 }}
+                  onClick={(e) => handleGiftBoxTap(e, item)}
+                  whileHover={isUnwrapping ? undefined : { scale: 1.09, y: -2 }}
+                  whileTap={isUnwrapping ? undefined : { scale: 0.9 }}
                   initial={{ scale: 0.2, y: -6, opacity: 0 }}
-                  animate={{ scale: 1, y: 0, opacity: 1 }}
+                  animate={
+                    isUnwrapping
+                      ? { scale: [1, 1.32, 0.45], y: [0, -14, -22], opacity: [1, 0.9, 0], rotate: slotCfg.rotate + 14 }
+                      : { scale: 1, y: 0, opacity: 1, rotate: slotCfg.rotate }
+                  }
                   exit={{ scale: 0.4, opacity: 0 }}
-                  transition={{ type: 'spring', stiffness: 250, damping: 18 }}
+                  transition={
+                    isUnwrapping
+                      ? { duration: 0.82, ease: 'easeOut' }
+                      : { type: 'spring', stiffness: 250, damping: 18 }
+                  }
                   style={{
                     left: slotCfg.left,
                     bottom: slotCfg.bottom,
                     width: slotCfg.size,
-                    transform: `rotate(${slotCfg.rotate}deg)`,
+                    pointerEvents: isUnwrapping ? 'none' : 'auto',
                   }}
                   aria-label="Open gift"
-                  className="absolute flex flex-col items-center pointer-events-auto cursor-pointer bg-transparent border-0 p-0 focus:outline-none"
+                  className="absolute flex flex-col items-center cursor-pointer bg-transparent border-0 p-0 focus:outline-none"
                 >
                   <img
                     src={imgSrc}
@@ -1183,13 +1248,17 @@ export default function ChristmasCard({
           </AnimatePresence>
         </div>
 
-        {/* Sneaky Santa walking in holding EXACT matching colored gift box, ALWAYS in front of gifts */}
+        {/* Sneaky Santa carries matching gift in -> once placed, swaps smoothly to EMPTY-HANDED WAVING Santa saying bye! */}
         <AnimatePresence>
           {activeEvent?.type === 'drop-gift' && activeDropSlot && (
             <motion.img
               key={`gift-santa-${activeEvent.id}`}
-              src={SANTA_GIFT_IMAGES[activeEvent.imgIdx % SANTA_GIFT_IMAGES.length]}
-              alt="Santa delivering gift"
+              src={
+                santaHandsEmpty
+                  ? '/Christmas/santa_peek_full.png'
+                  : SANTA_GIFT_IMAGES[activeEvent.imgIdx % SANTA_GIFT_IMAGES.length]
+              }
+              alt={santaHandsEmpty ? 'Santa waving goodbye' : 'Santa delivering gift'}
               loading="eager"
               decoding="async"
               initial={{
@@ -1203,18 +1272,18 @@ export default function ChristmasCard({
                   activeDropSlot.side === 'left'
                     ? ['-115%', activeDropSlot.santaStopX, activeDropSlot.santaStopX, activeDropSlot.santaStopX, '-120%']
                     : ['115%', activeDropSlot.santaStopX, activeDropSlot.santaStopX, activeDropSlot.santaStopX, '120%'],
-                y: [0, 0, 7, 2, 0],
+                y: [0, 0, 7, 1, 0],
                 rotate:
                   activeDropSlot.side === 'left'
-                    ? [0, 2, 7, 2, -4]
-                    : [0, -2, -7, -2, 4],
+                    ? [0, 2, 7, 0, -4]
+                    : [0, -2, -7, 0, 4],
                 scaleX: activeDropSlot.side === 'left' ? 1 : -1,
               }}
               exit={{ opacity: 0 }}
               transition={{ duration: 4.5, times: [0, 0.34, 0.5, 0.64, 1], ease: 'easeInOut' }}
               className={`absolute bottom-[14.5%] ${
                 activeDropSlot.side === 'left' ? 'left-0' : 'right-0'
-              } w-[96px] h-auto object-contain z-[27] pointer-events-none drop-shadow-[0_6px_12px_rgba(0,0,0,0.75)]`}
+              } ${santaHandsEmpty ? 'w-[86px]' : 'w-[96px]'} h-auto object-contain z-[27] pointer-events-none drop-shadow-[0_6px_12px_rgba(0,0,0,0.75)]`}
             />
           )}
         </AnimatePresence>
