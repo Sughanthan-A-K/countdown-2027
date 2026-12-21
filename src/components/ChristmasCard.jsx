@@ -18,12 +18,12 @@ const SANTA_GIFT_IMAGES = [
   '/Christmas/santa_gift_purple.png', // 4: Purple + Gold
 ];
 
-// Alternating Left -> Right -> Left -> Right neat grounded slots (max 4, never cluttered!)
+// Alternating Left -> Right -> Left -> Right neat grounded slots (max 4, placed clearly IN FRONT of where Santa stops!)
 const GIFT_SLOTS = [
-  { slot: 0, side: 'left',  left: '14%', bottom: '17%',   size: 36, rotate: -4 },
-  { slot: 1, side: 'right', left: '72%', bottom: '17%',   size: 37, rotate: 5 },
-  { slot: 2, side: 'left',  left: '26%', bottom: '15.2%', size: 32, rotate: 3 },
-  { slot: 3, side: 'right', left: '61%', bottom: '15.2%', size: 33, rotate: -3 },
+  { slot: 0, side: 'left',  left: '19%', bottom: '17%',   size: 36, rotate: -4, santaStopX: '-22%' },
+  { slot: 1, side: 'right', left: '69%', bottom: '17%',   size: 37, rotate: 5,  santaStopX: '22%' },
+  { slot: 2, side: 'left',  left: '29%', bottom: '15.2%', size: 32, rotate: 3,  santaStopX: '8%' },
+  { slot: 3, side: 'right', left: '59%', bottom: '15.2%', size: 33, rotate: -3, santaStopX: '-8%' },
 ];
 
 // Delicate star sparkle trail offsets behind the sleigh
@@ -44,6 +44,10 @@ export default function ChristmasCard({ isTop }) {
   const [activeEvent, setActiveEvent] = useState(null); // null | { id, type, side, dir, slot, imgIdx }
   const eventIdRef = useRef(0);
   const audioCtxRef = useRef(null);
+  const bgmAudioRef = useRef(null);
+  const santaVoiceBufferRef = useRef(null);
+  const santaVoiceSplitRef = useRef(1.88); // Auto-refined to exact silence valley after decode
+  const santaVoiceLoadingRef = useRef(false);
 
   // Daily snow key persists gradual frost across the whole day
   const dateKey = useMemo(() => {
@@ -95,15 +99,58 @@ export default function ChristmasCard({ isTop }) {
     return specs;
   }, []);
 
+  // Load & decode ho-ho-ho-merry-christmas-santa-claus.mp3 once, then detect exact pause between "Ho ho ho!" and "Merry Christmas!"
+  const loadSantaVoiceBuffer = async () => {
+    if (santaVoiceBufferRef.current || santaVoiceLoadingRef.current) return;
+    const ctx = audioCtxRef.current;
+    if (!ctx) return;
+    santaVoiceLoadingRef.current = true;
+    try {
+      const res = await fetch(encodeURI('/Christmas/ho-ho-ho-merry-christmas-santa-claus.mp3'));
+      const arr = await res.arrayBuffer();
+      const buf = await ctx.decodeAudioData(arr);
+      santaVoiceBufferRef.current = buf;
+
+      // Scan RMS energy in 20ms windows between 1.15s and 2.55s to find the cleanest silence gap
+      const sr = buf.sampleRate;
+      const ch = buf.getChannelData(0);
+      const win = Math.floor(sr * 0.02);
+      const startIdx = Math.floor(sr * 1.15);
+      const endIdx = Math.min(ch.length - win, Math.floor(sr * 2.55));
+      let minEnergy = Infinity;
+      let bestSample = Math.floor(sr * 1.88);
+      for (let i = startIdx; i < endIdx; i += Math.floor(win / 2)) {
+        let sum = 0;
+        for (let j = 0; j < win; j++) {
+          const s = ch[i + j];
+          sum += s * s;
+        }
+        if (sum < minEnergy) {
+          minEnergy = sum;
+          bestSample = i + Math.floor(win / 2);
+        }
+      }
+      santaVoiceSplitRef.current = bestSample / sr;
+    } catch (_) {
+    } finally {
+      santaVoiceLoadingRef.current = false;
+    }
+  };
+
   const unlockAudio = () => {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return null;
-      if (!audioCtxRef.current) {
-        audioCtxRef.current = new AudioCtx();
+      if (AudioCtx) {
+        if (!audioCtxRef.current) {
+          audioCtxRef.current = new AudioCtx();
+        }
+        if (audioCtxRef.current.state === 'suspended') {
+          audioCtxRef.current.resume().catch(() => {});
+        }
+        loadSantaVoiceBuffer();
       }
-      if (audioCtxRef.current.state === 'suspended') {
-        audioCtxRef.current.resume().catch(() => {});
+      if (bgmAudioRef.current && isTop && bgmAudioRef.current.paused) {
+        bgmAudioRef.current.play().catch(() => {});
       }
       return audioCtxRef.current;
     } catch (_) {
@@ -111,7 +158,82 @@ export default function ChristmasCard({ isTop }) {
     }
   };
 
-  // Temporary soft sleigh bell chime + warm Ho-Ho-Ho synth (ready to replace with user's MP3s later!)
+  // Play cleanly sliced segment from the decoded Santa voice MP3 with soft fade envelope (zero pop!)
+  const playSantaVoiceSegment = (part, volume = 0.92) => {
+    const ctx = audioCtxRef.current;
+    const buf = santaVoiceBufferRef.current;
+    if (!ctx || !buf || ctx.state !== 'running') return false;
+    try {
+      const split = Math.min(buf.duration - 0.3, Math.max(0.8, santaVoiceSplitRef.current));
+      const offset = part === 'ho' ? 0 : split;
+      const duration = part === 'ho' ? split : Math.max(0.2, buf.duration - split);
+
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const gain = ctx.createGain();
+      const now = ctx.currentTime;
+      const fadeIn = 0.025;
+      const fadeOut = 0.08;
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(volume, now + fadeIn);
+      gain.gain.setValueAtTime(volume, now + Math.max(fadeIn, duration - fadeOut));
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(now, offset, duration);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  };
+
+  // Play looping background Christmas BGM while on Dec 25 (auto-retries on first user gesture if browser blocks autoplay)
+  useEffect(() => {
+    if (!isTop) {
+      if (bgmAudioRef.current) {
+        bgmAudioRef.current.pause();
+        bgmAudioRef.current.currentTime = 0;
+      }
+      return;
+    }
+
+    if (!bgmAudioRef.current) {
+      const bgm = new Audio(encodeURI('/Christmas/Christmas BGM.mp3'));
+      bgm.loop = true;
+      bgm.preload = 'auto';
+      bgm.volume = 0.36;
+      bgmAudioRef.current = bgm;
+    }
+
+    const bgm = bgmAudioRef.current;
+    bgm.volume = 0.36;
+    bgm.play().catch(() => {});
+
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx && !audioCtxRef.current) {
+      try {
+        audioCtxRef.current = new AudioCtx();
+      } catch (_) {}
+    }
+    loadSantaVoiceBuffer();
+
+    const handleFirstGesture = () => {
+      unlockAudio();
+    };
+    window.addEventListener('pointerdown', handleFirstGesture, { passive: true });
+    window.addEventListener('keydown', handleFirstGesture, { passive: true });
+
+    return () => {
+      window.removeEventListener('pointerdown', handleFirstGesture);
+      window.removeEventListener('keydown', handleFirstGesture);
+      if (bgmAudioRef.current) {
+        bgmAudioRef.current.pause();
+      }
+    };
+  }, [isTop]);
+
+  // Real Santa "Ho ho ho!" (1st half of MP3) + soft distant sleigh bells during flight
   const playSleighAndHoHoHo = () => {
     const ctx = audioCtxRef.current;
     if (!ctx || ctx.state !== 'running') return;
@@ -124,7 +246,7 @@ export default function ChristmasCard({ isTop }) {
         osc.type = 'sine';
         osc.frequency.setValueAtTime(idx % 2 === 0 ? 3136 : 3951, now + offset);
         gain.gain.setValueAtTime(0.0001, now + offset);
-        gain.gain.exponentialRampToValueAtTime(0.02, now + offset + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.015, now + offset + 0.012);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.22);
         osc.connect(gain);
         gain.connect(ctx.destination);
@@ -132,27 +254,13 @@ export default function ChristmasCard({ isTop }) {
         osc.stop(now + offset + 0.25);
       });
 
-      const hoTimes = [0.7, 1.15, 1.62];
-      const hoFreqs = [174.6, 155.6, 138.6];
-      hoTimes.forEach((tOff, i) => {
-        const osc = ctx.createOscillator();
-        const filter = ctx.createBiquadFilter();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(hoFreqs[i], now + tOff);
-        osc.frequency.exponentialRampToValueAtTime(hoFreqs[i] * 0.88, now + tOff + 0.28);
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(520, now + tOff);
-        gain.gain.setValueAtTime(0.0001, now + tOff);
-        gain.gain.exponentialRampToValueAtTime(0.065, now + tOff + 0.05);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + tOff + 0.31);
-        osc.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + tOff);
-        osc.stop(now + tOff + 0.34);
-      });
+      playSantaVoiceSegment('ho', 0.78);
     } catch (_) {}
+  };
+
+  // Real Santa "Merry Christmas!" (2nd half of MP3) when peeking up close from side edge
+  const playMerryChristmasVoice = () => {
+    playSantaVoiceSegment('merry', 0.96);
   };
 
   // Gradual natural snow settling onto the tree across the whole day
@@ -234,10 +342,13 @@ export default function ChristmasCard({ isTop }) {
         });
       });
 
-      // Step 2: Santa peeks from the SAME `side` saying "Merry Christmas!"
+      // Step 2: Santa peeks from the SAME `side` saying "Merry Christmas!" (real 2nd half audio!)
       after(5100, () => {
         eventIdRef.current += 1;
         setActiveEvent({ id: eventIdRef.current, type: 'santa-peek', side });
+        after(620, () => {
+          playMerryChristmasVoice();
+        });
       });
 
       // Step 3: Rudolph peeks from the SAME `side`
@@ -585,8 +696,8 @@ export default function ChristmasCard({ isTop }) {
         </motion.div>
       </div>
 
-      {/* Neat Grounded 4-Slot Gift Boxes (starts empty on open; delivered one by one!) */}
-      <div className="absolute inset-0 pointer-events-none z-[23]">
+      {/* Neat Grounded 4-Slot Gift Boxes (starts empty on open; rendered in front of Santa so never hidden!) */}
+      <div className="absolute inset-0 pointer-events-none z-[24]">
         <AnimatePresence>
           {giftState.items.map((item) => {
             const slotCfg = GIFT_SLOTS[item.slot] || GIFT_SLOTS[0];
@@ -618,7 +729,7 @@ export default function ChristmasCard({ isTop }) {
         </AnimatePresence>
       </div>
 
-      {/* Sneaky Santa walking in from exact gift side holding EXACT matching colored gift box */}
+      {/* Sneaky Santa walking in from exact gift side holding EXACT matching colored gift box, stopping BEHIND the drop spot so the gift sits clearly IN FRONT of him! */}
       <AnimatePresence>
         {activeEvent?.type === 'drop-gift' && activeDropSlot && (
           <motion.img
@@ -636,8 +747,8 @@ export default function ChristmasCard({ isTop }) {
             animate={{
               x:
                 activeDropSlot.side === 'left'
-                  ? ['-115%', '2%', '8%', '2%', '-120%']
-                  : ['115%', '-2%', '-8%', '-2%', '120%'],
+                  ? ['-115%', activeDropSlot.santaStopX, activeDropSlot.santaStopX, activeDropSlot.santaStopX, '-120%']
+                  : ['115%', activeDropSlot.santaStopX, activeDropSlot.santaStopX, activeDropSlot.santaStopX, '120%'],
               y: [0, 0, 7, 2, 0],
               rotate:
                 activeDropSlot.side === 'left'
@@ -649,7 +760,7 @@ export default function ChristmasCard({ isTop }) {
             transition={{ duration: 4.5, times: [0, 0.34, 0.5, 0.64, 1], ease: 'easeInOut' }}
             className={`absolute bottom-[14.5%] ${
               activeDropSlot.side === 'left' ? 'left-0' : 'right-0'
-            } w-[98px] h-auto object-contain z-[23] pointer-events-none drop-shadow-[0_6px_12px_rgba(0,0,0,0.75)]`}
+            } w-[96px] h-auto object-contain z-[23] pointer-events-none drop-shadow-[0_6px_12px_rgba(0,0,0,0.75)]`}
           />
         )}
       </AnimatePresence>
