@@ -1228,21 +1228,21 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
 
                 <div className="pb-4 sm:pb-5 flex flex-col items-center justify-center w-full z-30 relative gap-0 pointer-events-none">
                   <div className="flex items-baseline gap-1">
-                    <h1 className="text-5xl sm:text-6xl font-black leading-none tracking-tighter text-center text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+                    <h1 className="text-5xl sm:text-6xl font-black leading-none tracking-tighter text-center text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
                       {daysRemaining}
                     </h1>
-                    <span className="font-bold text-sm sm:text-base italic text-amber-200 drop-shadow">
+                    <span className="font-bold text-sm sm:text-base italic text-sky-100 drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
                       th day
                     </span>
                   </div>
                   <div
-                    className="px-5 py-1.5 rounded-full border-2 mt-3 cursor-default select-none pointer-events-auto bg-black/45 border-amber-300/60 backdrop-blur-sm"
+                    className="px-5 py-1.5 rounded-full border mt-3 cursor-default select-none pointer-events-auto bg-slate-950/75 border-sky-200/50 backdrop-blur-sm shadow-lg"
                     onClick={(e) => { e.stopPropagation(); if (onDevTap) onDevTap(); }}
                     onPointerDown={(e) => { e.stopPropagation(); if (onDevHoldStart) onDevHoldStart(); }}
                     onPointerUp={(e) => { e.stopPropagation(); if (onDevHoldEnd) onDevHoldEnd(); }}
                     onPointerLeave={(e) => { e.stopPropagation(); if (onDevHoldEnd) onDevHoldEnd(); }}
                   >
-                    <span className="text-[9px] sm:text-[10px] font-bold tracking-[0.2em] uppercase text-amber-200">
+                    <span className="text-[9px] sm:text-[10px] font-bold tracking-[0.2em] uppercase text-sky-100">
                       To reach 2027
                     </span>
                   </div>
