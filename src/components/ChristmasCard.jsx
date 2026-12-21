@@ -26,23 +26,8 @@ const GIFT_SLOTS = [
   { slot: 3, side: 'right', left: '59%', bottom: '15.2%', size: 33, rotate: -3, santaStopX: '-8%' },
 ];
 
-// Scattered sparkling fairy-dust / jigina glitter particles behind sleigh (zero wire/line!)
-const TRAIL_STARS = [
-  { dx: -6,  dy: 22, size: 7.5, delay: 0.0,  dur: 0.65, color: '#fef08a', star: true },
-  { dx: -16, dy: 34, size: 4.5, delay: 0.12, dur: 0.72, color: '#ffffff', star: false },
-  { dx: -24, dy: 19, size: 5.5, delay: 0.25, dur: 0.6,  color: '#fde68a', star: true },
-  { dx: -32, dy: 38, size: 3.5, delay: 0.08, dur: 0.8,  color: '#fef9c3', star: false },
-  { dx: -41, dy: 28, size: 7,   delay: 0.34, dur: 0.68, color: '#ffffff', star: true },
-  { dx: -49, dy: 17, size: 3.5, delay: 0.2,  dur: 0.75, color: '#fcd34d', star: false },
-  { dx: -58, dy: 35, size: 5,   delay: 0.42, dur: 0.62, color: '#fef08a', star: true },
-  { dx: -66, dy: 24, size: 3,   delay: 0.16, dur: 0.82, color: '#e0f2fe', star: false },
-  { dx: -75, dy: 41, size: 4.5, delay: 0.5,  dur: 0.7,  color: '#fde68a', star: false },
-  { dx: -84, dy: 27, size: 6,   delay: 0.38, dur: 0.66, color: '#fef9c3', star: true },
-  { dx: -94, dy: 34, size: 3,   delay: 0.58, dur: 0.78, color: '#ffffff', star: false },
-  { dx: -104, dy: 21, size: 4,  delay: 0.45, dur: 0.72, color: '#fcd34d', star: false },
-  { dx: -112, dy: 36, size: 4.5, delay: 0.66, dur: 0.68, color: '#fef08a', star: true },
-  { dx: -122, dy: 29, size: 2.5, delay: 0.75, dur: 0.85, color: '#ffffff', star: false },
-];
+// Colors for Tinker Bell / Disney pixie-dust sparkles left behind in place where the sleigh passed
+const PIXIE_COLORS = ['#fef08a', '#ffffff', '#fde68a', '#fef9c3', '#fcd34d', '#e0f2fe'];
 
 // Glitter burst particles fanned around the tree when user taps it (never turns lights off!)
 const TREE_GLITTER_PARTICLES = Array.from({ length: 24 }, (_, i) => {
@@ -69,8 +54,13 @@ export default function ChristmasCard({ isTop }) {
   const [isLit, setIsLit] = useState(false);
   const [isShimmerBoost, setIsShimmerBoost] = useState(false);
   const [activeEvent, setActiveEvent] = useState(null); // null | { id, type, side, dir, slot, imgIdx }
+  const [pixieTrail, setPixieTrail] = useState([]);
+  const [hoHoPopup, setHoHoPopup] = useState(null); // null | { id, x, y }
   const shimmerTimerRef = useRef(null);
   const eventIdRef = useRef(0);
+  const pixieIdRef = useRef(0);
+  const cardRef = useRef(null);
+  const sleighImgRef = useRef(null);
   const audioCtxRef = useRef(null);
   const bgmAudioRef = useRef(null);
   const santaVoiceBufferRef = useRef(null);
@@ -410,19 +400,31 @@ export default function ChristmasCard({ isTop }) {
       });
 
       // Step 4: Smooth continuous sleigh flight from `side` -> opposite side past moon!
-      // Say "Ho ho ho!" ONLY as Santa reaches the center near the moon (~2.5s into the 7.4s flight)
+      // Say "Ho ho ho!" (audio + floating text) ONLY when Santa reaches center near the moon (~2.5s in)
       after(12000, () => {
         eventIdRef.current += 1;
         setActiveEvent({ id: eventIdRef.current, type: 'sleigh', dir: sleighDir });
         after(2500, () => {
           playSleighAndHoHoHo();
+          let hx = 148;
+          let hy = 104;
+          if (cardRef.current && sleighImgRef.current) {
+            const cRect = cardRef.current.getBoundingClientRect();
+            const sRect = sleighImgRef.current.getBoundingClientRect();
+            hx = Math.max(46, Math.min(cRect.width - 78, sRect.left - cRect.left + sRect.width * 0.25));
+            hy = Math.max(96, sRect.top - cRect.top - 16);
+          }
+          setHoHoPopup({ id: eventIdRef.current, x: hx, y: hy });
+          after(2100, () => setHoHoPopup(null));
         });
       });
 
-      // Step 5: Brief peaceful winter pause, then repeat cycle on opposite side!
-      after(20500, () => {
+      // Step 5: Clear sleigh after exit (~20.2s), wait until 30s AFTER "Merry Christmas!" (~5.7s + 30s = 35.7s) before next cycle!
+      after(20200, () => {
         setActiveEvent(null);
-        after(1200 + Math.random() * 1400, runCycle);
+      });
+      after(35700, () => {
+        runCycle();
       });
     };
 
@@ -447,6 +449,48 @@ export default function ChristmasCard({ isTop }) {
       if (shimmerTimerRef.current) clearTimeout(shimmerTimerRef.current);
     };
   }, [isTop]);
+
+  // Spawn stationary Tinker Bell / Disney pixie-dust sparkles in CARD coordinates right where the sleigh just flew!
+  useEffect(() => {
+    if (activeEvent?.type !== 'sleigh') {
+      const clearT = setTimeout(() => setPixieTrail([]), 1300);
+      return () => clearTimeout(clearT);
+    }
+
+    const dir = activeEvent.dir;
+    const spawnTimer = setInterval(() => {
+      if (!cardRef.current || !sleighImgRef.current) return;
+      const cRect = cardRef.current.getBoundingClientRect();
+      const sRect = sleighImgRef.current.getBoundingClientRect();
+      const tailX =
+        dir === 'ltr'
+          ? sRect.left - cRect.left + 12
+          : sRect.right - cRect.left - 12;
+      const tailY = sRect.top - cRect.top + sRect.height * 0.62;
+
+      if (tailX < -12 || tailX > cRect.width + 12) return;
+
+      const batch = [];
+      for (let k = 0; k < 2; k++) {
+        pixieIdRef.current += 1;
+        batch.push({
+          id: pixieIdRef.current,
+          x: tailX + (Math.random() - 0.5) * 14,
+          y: tailY + (Math.random() - 0.5) * 18,
+          size: k === 0 ? 5.5 + Math.random() * 3 : 2.5 + Math.random() * 2.5,
+          color: PIXIE_COLORS[Math.floor(Math.random() * PIXIE_COLORS.length)],
+          isStar: k === 0 && Math.random() > 0.2,
+          driftX: (Math.random() - 0.5) * 10,
+          driftY: 6 + Math.random() * 12,
+          dur: 0.9 + Math.random() * 0.45,
+        });
+      }
+
+      setPixieTrail((prev) => [...prev.slice(-34), ...batch]);
+    }, 85);
+
+    return () => clearInterval(spawnTimer);
+  }, [activeEvent?.type, activeEvent?.id, activeEvent?.dir]);
 
   const stars = useMemo(
     () =>
@@ -498,6 +542,7 @@ export default function ChristmasCard({ isTop }) {
 
   return (
     <div
+      ref={cardRef}
       onClick={handleCardTap}
       className="absolute inset-0 rounded-3xl overflow-hidden cursor-pointer select-none"
       style={{
@@ -566,18 +611,66 @@ export default function ChristmasCard({ isTop }) {
         />
       </svg>
 
-      {/* Silky-Smooth Continuous Santa Sleigh Flight INSIDE Card, BEHIND Tree, Past Moon with Twinkling Star Trail! */}
+      {/* Stationary Tinker Bell pixie-dust sparkles left behind in exact world spot where sleigh flew, twinkling & fading away */}
+      <div className="absolute inset-0 pointer-events-none z-[5] overflow-hidden">
+        <AnimatePresence>
+          {pixieTrail.map((pt) => (
+            <motion.div
+              key={pt.id}
+              initial={{ opacity: 0.98, scale: 0.3, x: 0, y: 0, rotate: 0 }}
+              animate={{
+                opacity: [0.98, 1, 0.4, 0],
+                scale: [0.3, 1.25, 0.85, 0.15],
+                x: pt.driftX,
+                y: pt.driftY,
+                rotate: pt.isStar ? 90 : 0,
+              }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: pt.dur, ease: 'easeOut' }}
+              style={{
+                left: pt.x - pt.size / 2,
+                top: pt.y - pt.size / 2,
+                width: pt.size,
+                height: pt.size,
+                backgroundColor: pt.color,
+                clipPath: pt.isStar ? FOUR_POINT_STAR_CLIP : undefined,
+                boxShadow: `0 0 ${pt.size + 5}px ${pt.color}`,
+              }}
+              className={pt.isStar ? 'absolute' : 'absolute rounded-full'}
+            />
+          ))}
+        </AnimatePresence>
+      </div>
+
+      {/* Floating "Ho! Ho! Ho!" spawned ONLY at the exact moment & spot Santa says it near center (cleanly below header!) */}
+      <AnimatePresence>
+        {hoHoPopup && (
+          <motion.span
+            key={`hoho-popup-${hoHoPopup.id}`}
+            initial={{ opacity: 0, scale: 0.75, y: 4 }}
+            animate={{ opacity: [0, 1, 1, 0], scale: [0.75, 1.08, 1, 0.92], y: [4, -4, -12, -20] }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 2.0, times: [0, 0.18, 0.7, 1], ease: 'easeOut' }}
+            style={{ left: hoHoPopup.x, top: hoHoPopup.y }}
+            className="absolute z-[15] pointer-events-none text-[11px] font-extrabold tracking-wider italic text-amber-200 whitespace-nowrap drop-shadow-[0_0_8px_rgba(251,191,36,0.95)]"
+          >
+            Ho! Ho! Ho!
+          </motion.span>
+        )}
+      </AnimatePresence>
+
+      {/* Silky-Smooth Continuous Santa Sleigh Flight INSIDE Card, BEHIND Tree, Past Moon (cleanly below Merry Christmas header!) */}
       <AnimatePresence>
         {activeEvent?.type === 'sleigh' && (
           <motion.div
             key={`sleigh-card-${activeEvent.id}`}
             initial={{
               x: activeEvent.dir === 'ltr' ? '-145px' : '380px',
-              y: activeEvent.dir === 'ltr' ? 128 : 102,
+              y: activeEvent.dir === 'ltr' ? 148 : 134,
             }}
             animate={{
               x: activeEvent.dir === 'ltr' ? '390px' : '-145px',
-              y: activeEvent.dir === 'ltr' ? [128, 92, 114] : [102, 86, 124],
+              y: activeEvent.dir === 'ltr' ? [148, 118, 134] : [134, 114, 148],
             }}
             exit={{ opacity: 0 }}
             transition={{
@@ -586,63 +679,17 @@ export default function ChristmasCard({ isTop }) {
             }}
             className="absolute top-0 left-0 z-[6] pointer-events-none"
           >
-            <div className="relative flex items-center">
-              {/* Twinkling fairy-dust / jigina sparkles fading naturally behind sleigh (NO solid wire/line!) */}
-              <div
-                className="pointer-events-none absolute top-0 left-0"
-                style={{
-                  transform: activeEvent.dir === 'rtl' ? 'scaleX(-1) translateX(-96px)' : 'none',
-                }}
-              >
-                {TRAIL_STARS.map((st, idx) => (
-                  <motion.div
-                    key={idx}
-                    animate={{
-                      opacity: [0, 0.98, 0.25, 0],
-                      scale: [0.35, 1.25, 0.85, 0.2],
-                      y: [0, 2, 6, 10],
-                    }}
-                    transition={{
-                      duration: st.dur,
-                      delay: st.delay,
-                      repeat: Infinity,
-                      ease: 'easeInOut',
-                    }}
-                    style={{
-                      left: st.dx,
-                      top: st.dy,
-                      width: st.size,
-                      height: st.size,
-                      backgroundColor: st.color,
-                      clipPath: st.star ? FOUR_POINT_STAR_CLIP : undefined,
-                      boxShadow: `0 0 ${st.size + 4}px ${st.color}`,
-                    }}
-                    className={st.star ? 'absolute' : 'absolute rounded-full'}
-                  />
-                ))}
-              </div>
-
-              {/* Un-mirrored soft "Ho! Ho! Ho!" sparkle text appears ONLY near center point */}
-              <motion.span
-                initial={{ opacity: 0, y: 2 }}
-                animate={{ opacity: [0, 0, 1, 0.95, 0], y: [2, 2, -4, -10, -16] }}
-                transition={{ duration: 4.8, times: [0, 0.45, 0.56, 0.8, 1], ease: 'easeOut' }}
-                className="absolute -top-4 left-2 text-[9px] font-bold tracking-wider italic text-amber-200 whitespace-nowrap drop-shadow-[0_0_8px_rgba(251,191,36,0.95)]"
-              >
-                Ho! Ho! Ho!
-              </motion.span>
-
-              <img
-                src="/Christmas/santa_sleigh.png"
-                alt="Santa Sleigh"
-                loading="eager"
-                decoding="async"
-                style={{
-                  transform: activeEvent.dir === 'rtl' ? 'scaleX(-1)' : 'none',
-                }}
-                className="w-[92px] sm:w-[96px] h-auto object-contain drop-shadow-[0_0_8px_rgba(254,240,138,0.3)]"
-              />
-            </div>
+            <img
+              ref={sleighImgRef}
+              src="/Christmas/santa_sleigh.png"
+              alt="Santa Sleigh"
+              loading="eager"
+              decoding="async"
+              style={{
+                transform: activeEvent.dir === 'rtl' ? 'scaleX(-1)' : 'none',
+              }}
+              className="w-[92px] sm:w-[96px] h-auto object-contain drop-shadow-[0_0_8px_rgba(254,240,138,0.3)]"
+            />
           </motion.div>
         )}
       </AnimatePresence>

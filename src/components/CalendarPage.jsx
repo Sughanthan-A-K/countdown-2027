@@ -1215,12 +1215,27 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                     {dateText}
                   </h2>
                   <motion.h3
-                    initial={{ opacity: 0.9 }}
+                    initial={{ opacity: 0.92 }}
                     animate={{ opacity: 1 }}
                     transition={{ repeat: Infinity, duration: 2.2, repeatType: 'reverse' }}
-                    className="bg-gradient-to-r from-amber-100 via-yellow-200 to-amber-100 bg-clip-text text-transparent font-extrabold text-sm sm:text-base tracking-wider mt-0.5 drop-shadow-[0_2px_10px_rgba(251,191,36,0.45)] text-center"
+                    className="flex items-center justify-center gap-1.5 mt-0.5 text-center"
                   >
-                    Merry Christmas ✨
+                    <span className="bg-gradient-to-b from-red-400 via-red-500 to-red-600 bg-clip-text text-transparent font-extrabold text-sm sm:text-base tracking-wider drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+                      Merry Christmas
+                    </span>
+                    <motion.span
+                      animate={{
+                        opacity: [0.35, 1, 0.5, 1, 0.35],
+                        scale: [0.75, 1.2, 0.9, 1.15, 0.75],
+                        rotate: [0, 20, 0, -15, 0],
+                      }}
+                      transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+                      style={{
+                        clipPath: 'polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%)',
+                        filter: 'drop-shadow(0 0 6px rgba(254,240,138,0.95))',
+                      }}
+                      className="inline-block w-3 h-3 bg-amber-100"
+                    />
                   </motion.h3>
                 </div>
 
