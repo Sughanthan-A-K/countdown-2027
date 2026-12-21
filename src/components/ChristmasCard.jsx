@@ -1,9 +1,41 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function ChristmasCard({ isTop }) {
   const [sparkleBurst, setSparkleBurst] = useState(0);
   const [isLit, setIsLit] = useState(false);
+
+  // Persist gradual snow accumulation per day so it builds up naturally and lasts the whole day
+  const snowStorageKey = useMemo(() => {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `christmasSnow_${y}-${m}-${day}`;
+  }, []);
+
+  const [snowLevel, setSnowLevel] = useState(() => {
+    try {
+      const saved = parseFloat(localStorage.getItem(snowStorageKey));
+      if (!isNaN(saved) && saved >= 0 && saved <= 1) return saved;
+    } catch (_) {}
+    return 0.06; // subtle initial dusting as snow begins to fall
+  });
+
+  useEffect(() => {
+    if (!isTop || snowLevel >= 1) return;
+    const timer = setInterval(() => {
+      setSnowLevel((prev) => {
+        if (prev >= 1) return 1;
+        const next = Math.min(1, +(prev + 0.015).toFixed(3));
+        try {
+          localStorage.setItem(snowStorageKey, String(next));
+        } catch (_) {}
+        return next;
+      });
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [isTop, snowLevel >= 1, snowStorageKey]);
 
   // Precompute snowflakes once so zero jitter across re-renders
   const snowflakes = useMemo(
@@ -166,8 +198,15 @@ export default function ChristmasCard({ isTop }) {
             </linearGradient>
           </defs>
 
-          {/* Soft snow hill at base */}
-          <ellipse cx="100" cy="206" rx="74" ry="12" fill="rgba(241,245,249,0.2)" />
+          {/* Soft snow hill at base (gradually thickens lightly over the day) */}
+          <ellipse
+            cx="100"
+            cy="206"
+            rx={68 + snowLevel * 12}
+            ry={10 + snowLevel * 4}
+            fill={`rgba(241,245,249,${(0.18 + snowLevel * 0.42).toFixed(2)})`}
+            style={{ transition: 'all 1.6s ease-out' }}
+          />
 
           {/* Tree Trunk */}
           <rect x="89" y="182" width="22" height="24" rx="3" fill="#5c3a21" />
@@ -191,6 +230,63 @@ export default function ChristmasCard({ isTop }) {
             stroke="rgba(255,255,255,0.16)"
             strokeWidth="1"
           />
+
+          {/* Natural light snow caps accumulating on branch tips (never hides tree/ornaments) */}
+          <g
+            style={{
+              opacity: Math.min(0.86, snowLevel * 0.9),
+              transition: 'opacity 1.6s ease-out',
+            }}
+          >
+            {/* Top tier gentle snow cap */}
+            <path
+              d="M 100 36 L 69 88 Q 76 81 84 89 Q 92 80 100 88 Q 108 80 116 89 Q 124 81 131 88 Z"
+              fill="rgba(248,250,252,0.82)"
+              style={{
+                transformOrigin: '100px 36px',
+                transform: `scaleY(${(0.32 + snowLevel * 0.58).toFixed(3)})`,
+                transition: 'transform 1.6s ease-out',
+              }}
+            />
+            {/* Middle tier sloped snow shoulders */}
+            <path
+              d="M 71 107 L 48 144 Q 58 135 67 143 Q 75 134 83 141 L 78 124 Z"
+              fill="rgba(241,245,249,0.75)"
+              style={{
+                transformOrigin: '62px 124px',
+                transform: `scaleY(${(0.3 + snowLevel * 0.55).toFixed(3)})`,
+                transition: 'transform 1.6s ease-out',
+              }}
+            />
+            <path
+              d="M 129 107 L 152 144 Q 142 135 133 143 Q 125 134 117 141 L 122 124 Z"
+              fill="rgba(241,245,249,0.75)"
+              style={{
+                transformOrigin: '138px 124px',
+                transform: `scaleY(${(0.3 + snowLevel * 0.55).toFixed(3)})`,
+                transition: 'transform 1.6s ease-out',
+              }}
+            />
+            {/* Bottom tier light powdery branch tips */}
+            <path
+              d="M 56 156 L 34 186 Q 46 177 58 186 Q 68 176 78 184 L 68 166 Z"
+              fill="rgba(241,245,249,0.7)"
+              style={{
+                transformOrigin: '50px 170px',
+                transform: `scaleY(${(0.28 + snowLevel * 0.55).toFixed(3)})`,
+                transition: 'transform 1.6s ease-out',
+              }}
+            />
+            <path
+              d="M 144 156 L 166 186 Q 154 177 142 186 Q 132 176 122 184 L 132 166 Z"
+              fill="rgba(241,245,249,0.7)"
+              style={{
+                transformOrigin: '150px 170px',
+                transform: `scaleY(${(0.28 + snowLevel * 0.55).toFixed(3)})`,
+                transition: 'transform 1.6s ease-out',
+              }}
+            />
+          </g>
 
           {/* Subtle gold tinsel garlands */}
           <path
@@ -250,11 +346,29 @@ export default function ChristmasCard({ isTop }) {
             }}
           />
 
-          {/* Little gift boxes under tree */}
+          {/* Little gift boxes under tree with light snow dusting */}
           <rect x="64" y="188" width="18" height="16" rx="2" fill="#dc2626" />
           <rect x="71" y="188" width="4" height="16" fill="#fbbf24" />
+          <rect
+            x="63"
+            y="186"
+            width="20"
+            height={1 + snowLevel * 2.4}
+            rx="1.5"
+            fill={`rgba(248,250,252,${(snowLevel * 0.8).toFixed(2)})`}
+            style={{ transition: 'all 1.6s ease-out' }}
+          />
           <rect x="118" y="190" width="20" height="14" rx="2" fill="#fbbf24" />
           <rect x="126" y="190" width="4" height="14" fill="#dc2626" />
+          <rect
+            x="117"
+            y="188"
+            width="22"
+            height={1 + snowLevel * 2.2}
+            rx="1.5"
+            fill={`rgba(248,250,252,${(snowLevel * 0.8).toFixed(2)})`}
+            style={{ transition: 'all 1.6s ease-out' }}
+          />
         </motion.svg>
       </div>
 
