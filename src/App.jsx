@@ -1556,6 +1556,7 @@ function App() {
       index: i,
       isGandhiJayanti: !isTutorialActive && pageDate.getMonth() === 9 && pageDate.getDate() === 2,
       isBirthday: !isTutorialActive && pageDate.getMonth() === 9 && pageDate.getDate() === 14,
+      isChristmas: !isTutorialActive && pageDate.getMonth() === 11 && pageDate.getDate() === 25,
       isAyudhaPooja: !isTutorialActive && pageDate.getMonth() === 9 && pageDate.getDate() === 19,
       isVijayadashami: !isTutorialActive && pageDate.getMonth() === 9 && pageDate.getDate() === 20,
       isDiwaliDay: isDiwaliDate && (!isTutorialActive || isSharedDiwaliInTutorial),
@@ -2189,6 +2190,7 @@ function App() {
                       isDarkMode={effectiveDarkMode}
                       isGandhiJayanti={page.isGandhiJayanti}
                       isBirthday={page.isBirthday}
+                      isChristmas={page.isChristmas}
                       isAyudhaPooja={page.isAyudhaPooja}
                       isVijayadashami={page.isVijayadashami}
                       onBirthdaySecret={(count) => {
@@ -2205,7 +2207,7 @@ function App() {
                       onDevHoldStart={handleDevPillHoldStart}
                       onDevHoldEnd={handleDevPillHoldEnd}
                       onShareSpecialCard={page.index === 0 ? () => handleShareSpecialCard(
-                        page.isDec17Card ? 'doomsday' : page.isBirthday ? 'birthday' : page.isGandhiJayanti ? 'gandhi' : page.isAyudhaPooja ? 'ayudhapooja' : page.isVijayadashami ? 'vijayadashami' : 'diwali',
+                        page.isDec17Card ? 'doomsday' : page.isChristmas ? 'christmas' : page.isBirthday ? 'birthday' : page.isGandhiJayanti ? 'gandhi' : page.isAyudhaPooja ? 'ayudhapooja' : page.isVijayadashami ? 'vijayadashami' : 'diwali',
                         addDays(calendarDate, page.index)
                       ) : undefined}
                       globalLang={globalLang}

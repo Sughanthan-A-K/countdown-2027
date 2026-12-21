@@ -12,9 +12,10 @@ import DiwaliRocketUI from './DiwaliRocketUI';
 import LokiTimelineCrack from './LokiTimelineCrack';
 import LokiTimelinePortal from './LokiTimelinePortal';
 import LokiMindStoneShatter from './LokiMindStoneShatter';
+import ChristmasCard from './ChristmasCard';
 import { incrementGlobalWish, isWishAllowed } from '../utils/wishesService';
 
-export default function CalendarPage({ dateText, daysRemaining, index, onTear, onEyeClick, isTop, isDarkMode, isTearLocked, isGandhiJayanti, isBirthday, onBirthdaySecret, isDiwali, forceDiwaliMode, diwaliPhase, diwaliRevealed, onCalendarReveal, diwaliPhoto, hasGandhiKey, hasCornerStar, onStarClick, shouldAnimateStarFlight, onDevTap, onDevHoldStart, onDevHoldEnd, onShareSpecialCard, globalLang, isSharedCardView, forceShowShareHint, isAyudhaPooja, isVijayadashami, onCtaReady, isDec16Blocked, lokiCrackStage = 0, onLokiCardTap, isDec16UnderlyingHidden, isDec17Card = false, isDec17Entrance = false, doomsdaySeqPhase = 'idle', doomsdayAdIndex = 0, isDoomsdayPaused = false, activeBeams = null, beamTransforms = null, circleRadius = 98, previewAllBeams = false }) {
+export default function CalendarPage({ dateText, daysRemaining, index, onTear, onEyeClick, isTop, isDarkMode, isTearLocked, isGandhiJayanti, isBirthday, isChristmas = false, onBirthdaySecret, isDiwali, forceDiwaliMode, diwaliPhase, diwaliRevealed, onCalendarReveal, diwaliPhoto, hasGandhiKey, hasCornerStar, onStarClick, shouldAnimateStarFlight, onDevTap, onDevHoldStart, onDevHoldEnd, onShareSpecialCard, globalLang, isSharedCardView, forceShowShareHint, isAyudhaPooja, isVijayadashami, onCtaReady, isDec16Blocked, lokiCrackStage = 0, onLokiCardTap, isDec16UnderlyingHidden, isDec17Card = false, isDec17Entrance = false, doomsdaySeqPhase = 'idle', doomsdayAdIndex = 0, isDoomsdayPaused = false, activeBeams = null, beamTransforms = null, circleRadius = 98, previewAllBeams = false }) {
   const [exitX, setExitX] = useState(0);
   const [exitY, setExitY] = useState(0);
   const [exitRotate, setExitRotate] = useState(0);
@@ -370,7 +371,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     return () => clearTimeout(t);
   }, [isTop, isDec17Card, doomsdaySeqPhase]);
 
-  const isSpecialRevealed = isTop && (isBirthday || isGandhiJayanti || isAyudhaPooja || isVijayadashami || (isDiwaliActive && diwaliRevealed) || (isDec17Card && doomsdaySeqPhase === 'idle' && dec17ShareReady));
+  const isSpecialRevealed = isTop && (isBirthday || isChristmas || isGandhiJayanti || isAyudhaPooja || isVijayadashami || (isDiwaliActive && diwaliRevealed) || (isDec17Card && doomsdaySeqPhase === 'idle' && dec17ShareReady));
 
   // Show intro hint & sparkle:
   // - In shared card view: Exactly when forceShowShareHint becomes true (synced with Start Countdown 2027)
@@ -1201,6 +1202,47 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                     onPointerLeave={(e) => { e.stopPropagation(); if (onDevHoldEnd) onDevHoldEnd(); }}
                   >
                     <span className={`text-[9px] sm:text-[10px] font-bold tracking-[0.2em] uppercase ${pillTextOutline}`}>
+                      To reach 2027
+                    </span>
+                  </div>
+                </div>
+              </>
+            ) : isChristmas ? (
+              <>
+                <ChristmasCard isTop={isTop} />
+                <div className="pt-8 sm:pt-10 px-8 flex flex-col items-center w-full z-30 relative pointer-events-none">
+                  <h2 className="text-lg sm:text-xl font-black tracking-widest uppercase text-amber-200 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
+                    {dateText}
+                  </h2>
+                  <motion.h3
+                    initial={{ opacity: 0.85 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ repeat: Infinity, duration: 2, repeatType: 'reverse' }}
+                    className="text-red-300 font-bold text-xs sm:text-sm tracking-wider mt-1 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)] text-center"
+                  >
+                    Merry Christmas! 🎄✨
+                  </motion.h3>
+                </div>
+
+                <div className="flex-1 w-full relative z-10 pointer-events-none" />
+
+                <div className="pb-6 sm:pb-8 flex flex-col items-center justify-center w-full z-30 relative gap-0 pointer-events-none">
+                  <div className="flex items-baseline gap-1">
+                    <h1 className="text-5xl sm:text-6xl font-black leading-none tracking-tighter text-center text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+                      {daysRemaining}
+                    </h1>
+                    <span className="font-bold text-sm sm:text-base italic text-amber-200 drop-shadow">
+                      th day
+                    </span>
+                  </div>
+                  <div
+                    className="px-5 py-1.5 rounded-full border-2 mt-3 cursor-default select-none pointer-events-auto bg-black/45 border-amber-300/60 backdrop-blur-sm"
+                    onClick={(e) => { e.stopPropagation(); if (onDevTap) onDevTap(); }}
+                    onPointerDown={(e) => { e.stopPropagation(); if (onDevHoldStart) onDevHoldStart(); }}
+                    onPointerUp={(e) => { e.stopPropagation(); if (onDevHoldEnd) onDevHoldEnd(); }}
+                    onPointerLeave={(e) => { e.stopPropagation(); if (onDevHoldEnd) onDevHoldEnd(); }}
+                  >
+                    <span className="text-[9px] sm:text-[10px] font-bold tracking-[0.2em] uppercase text-amber-200">
                       To reach 2027
                     </span>
                   </div>
