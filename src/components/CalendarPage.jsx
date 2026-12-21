@@ -1210,7 +1210,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             ) : isChristmas ? (
               <>
                 <ChristmasCard isTop={isTop} />
-                <div className="pt-8 sm:pt-10 px-8 flex flex-col items-center w-full z-30 relative pointer-events-none">
+                <div className="pt-5 sm:pt-6 px-8 flex flex-col items-center w-full z-30 relative pointer-events-none">
                   <h2 className="text-lg sm:text-xl font-black tracking-widest uppercase text-amber-200 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
                     {dateText}
                   </h2>
@@ -1226,7 +1226,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
 
                 <div className="flex-1 w-full relative z-10 pointer-events-none" />
 
-                <div className="pb-6 sm:pb-8 flex flex-col items-center justify-center w-full z-30 relative gap-0 pointer-events-none">
+                <div className="pb-4 sm:pb-5 flex flex-col items-center justify-center w-full z-30 relative gap-0 pointer-events-none">
                   <div className="flex items-baseline gap-1">
                     <h1 className="text-5xl sm:text-6xl font-black leading-none tracking-tighter text-center text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
                       {daysRemaining}
