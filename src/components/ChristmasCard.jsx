@@ -26,22 +26,50 @@ const GIFT_SLOTS = [
   { slot: 3, side: 'right', left: '59%', bottom: '15.2%', size: 33, rotate: -3, santaStopX: '-8%' },
 ];
 
-// Delicate star sparkle trail offsets behind the sleigh
+// Scattered sparkling fairy-dust / jigina glitter particles behind sleigh (zero wire/line!)
 const TRAIL_STARS = [
-  { dx: -10, dy: 28, size: 7, delay: 0.0, dur: 0.9 },
-  { dx: -24, dy: 34, size: 5, delay: 0.15, dur: 1.0 },
-  { dx: -38, dy: 26, size: 6, delay: 0.3, dur: 0.85 },
-  { dx: -52, dy: 36, size: 4.5, delay: 0.45, dur: 1.1 },
-  { dx: -68, dy: 30, size: 5.5, delay: 0.6, dur: 0.95 },
-  { dx: -84, dy: 38, size: 4, delay: 0.75, dur: 1.05 },
-  { dx: -100, dy: 32, size: 3.5, delay: 0.9, dur: 0.9 },
+  { dx: -6,  dy: 22, size: 7.5, delay: 0.0,  dur: 0.65, color: '#fef08a', star: true },
+  { dx: -16, dy: 34, size: 4.5, delay: 0.12, dur: 0.72, color: '#ffffff', star: false },
+  { dx: -24, dy: 19, size: 5.5, delay: 0.25, dur: 0.6,  color: '#fde68a', star: true },
+  { dx: -32, dy: 38, size: 3.5, delay: 0.08, dur: 0.8,  color: '#fef9c3', star: false },
+  { dx: -41, dy: 28, size: 7,   delay: 0.34, dur: 0.68, color: '#ffffff', star: true },
+  { dx: -49, dy: 17, size: 3.5, delay: 0.2,  dur: 0.75, color: '#fcd34d', star: false },
+  { dx: -58, dy: 35, size: 5,   delay: 0.42, dur: 0.62, color: '#fef08a', star: true },
+  { dx: -66, dy: 24, size: 3,   delay: 0.16, dur: 0.82, color: '#e0f2fe', star: false },
+  { dx: -75, dy: 41, size: 4.5, delay: 0.5,  dur: 0.7,  color: '#fde68a', star: false },
+  { dx: -84, dy: 27, size: 6,   delay: 0.38, dur: 0.66, color: '#fef9c3', star: true },
+  { dx: -94, dy: 34, size: 3,   delay: 0.58, dur: 0.78, color: '#ffffff', star: false },
+  { dx: -104, dy: 21, size: 4,  delay: 0.45, dur: 0.72, color: '#fcd34d', star: false },
+  { dx: -112, dy: 36, size: 4.5, delay: 0.66, dur: 0.68, color: '#fef08a', star: true },
+  { dx: -122, dy: 29, size: 2.5, delay: 0.75, dur: 0.85, color: '#ffffff', star: false },
 ];
+
+// Glitter burst particles fanned around the tree when user taps it (never turns lights off!)
+const TREE_GLITTER_PARTICLES = Array.from({ length: 24 }, (_, i) => {
+  const angle = (i / 24) * Math.PI * 2 + (i % 3) * 0.14;
+  const dist = 48 + (i % 4) * 24;
+  const palette = ['#fef08a', '#ffffff', '#fcd34d', '#fbbf24', '#fca5a5', '#a7f3d0'];
+  return {
+    id: i,
+    tx: Math.round(Math.cos(angle) * dist),
+    ty: Math.round(Math.sin(angle) * dist * 1.15 - 12),
+    size: i % 3 === 0 ? 11 : i % 2 === 0 ? 7.5 : 5,
+    color: palette[i % palette.length],
+    isStar: i % 2 === 0,
+    delay: (i % 5) * 0.04,
+  };
+});
+
+const FOUR_POINT_STAR_CLIP =
+  'polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%)';
 
 export default function ChristmasCard({ isTop }) {
   const [sparkleBurst, setSparkleBurst] = useState(0);
   const [treeVisible, setTreeVisible] = useState(false);
   const [isLit, setIsLit] = useState(false);
+  const [isShimmerBoost, setIsShimmerBoost] = useState(false);
   const [activeEvent, setActiveEvent] = useState(null); // null | { id, type, side, dir, slot, imgIdx }
+  const shimmerTimerRef = useRef(null);
   const eventIdRef = useRef(0);
   const audioCtxRef = useRef(null);
   const bgmAudioRef = useRef(null);
@@ -202,12 +230,12 @@ export default function ChristmasCard({ isTop }) {
       const bgm = new Audio(encodeURI('/Christmas/Christmas BGM.mp3'));
       bgm.loop = true;
       bgm.preload = 'auto';
-      bgm.volume = 0.36;
+      bgm.volume = 0.82;
       bgmAudioRef.current = bgm;
     }
 
     const bgm = bgmAudioRef.current;
-    bgm.volume = 0.36;
+    bgm.volume = 0.82;
     bgm.play().catch(() => {});
 
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -254,13 +282,37 @@ export default function ChristmasCard({ isTop }) {
         osc.stop(now + offset + 0.25);
       });
 
-      playSantaVoiceSegment('ho', 0.78);
+      playSantaVoiceSegment('ho', 0.98);
     } catch (_) {}
   };
 
   // Real Santa "Merry Christmas!" (2nd half of MP3) when peeking up close from side edge
   const playMerryChristmasVoice = () => {
-    playSantaVoiceSegment('merry', 0.96);
+    playSantaVoiceSegment('merry', 1.0);
+  };
+
+  // Soft magical twinkle chime when tapping the Christmas tree for glitter burst
+  const playTreeGlitterChime = () => {
+    const ctx = audioCtxRef.current;
+    if (!ctx || ctx.state !== 'running') return;
+    try {
+      const now = ctx.currentTime;
+      const notes = [1567.98, 2093.0, 2637.02, 3135.96, 3520.0];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        const t = now + idx * 0.055;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.exponentialRampToValueAtTime(0.032, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.48);
+      });
+    } catch (_) {}
   };
 
   // Gradual natural snow settling onto the tree across the whole day
@@ -358,10 +410,13 @@ export default function ChristmasCard({ isTop }) {
       });
 
       // Step 4: Smooth continuous sleigh flight from `side` -> opposite side past moon!
+      // Say "Ho ho ho!" ONLY as Santa reaches the center near the moon (~2.5s into the 7.4s flight)
       after(12000, () => {
         eventIdRef.current += 1;
         setActiveEvent({ id: eventIdRef.current, type: 'sleigh', dir: sleighDir });
-        playSleighAndHoHoHo();
+        after(2500, () => {
+          playSleighAndHoHoHo();
+        });
       });
 
       // Step 5: Brief peaceful winter pause, then repeat cycle on opposite side!
@@ -389,6 +444,7 @@ export default function ChristmasCard({ isTop }) {
     return () => {
       cancelled = true;
       timers.forEach(clearTimeout);
+      if (shimmerTimerRef.current) clearTimeout(shimmerTimerRef.current);
     };
   }, [isTop]);
 
@@ -428,8 +484,13 @@ export default function ChristmasCard({ isTop }) {
     e.stopPropagation();
     if (!isTop) return;
     unlockAudio();
-    setIsLit((prev) => !prev);
+    // NEVER turn Christmas tree lights OFF on tap — keep lit & burst bright magical jigina glitter!
+    setIsLit(true);
     setSparkleBurst((c) => c + 1);
+    setIsShimmerBoost(true);
+    playTreeGlitterChime();
+    if (shimmerTimerRef.current) clearTimeout(shimmerTimerRef.current);
+    shimmerTimerRef.current = setTimeout(() => setIsShimmerBoost(false), 950);
   };
 
   const activeDropSlot =
@@ -526,7 +587,7 @@ export default function ChristmasCard({ isTop }) {
             className="absolute top-0 left-0 z-[6] pointer-events-none"
           >
             <div className="relative flex items-center">
-              {/* Twinkling Golden Star Sparkle Trail fading behind sleigh runners */}
+              {/* Twinkling fairy-dust / jigina sparkles fading naturally behind sleigh (NO solid wire/line!) */}
               <div
                 className="pointer-events-none absolute top-0 left-0"
                 style={{
@@ -537,8 +598,9 @@ export default function ChristmasCard({ isTop }) {
                   <motion.div
                     key={idx}
                     animate={{
-                      opacity: [0.15, 0.95, 0.15],
-                      scale: [0.65, 1.25, 0.65],
+                      opacity: [0, 0.98, 0.25, 0],
+                      scale: [0.35, 1.25, 0.85, 0.2],
+                      y: [0, 2, 6, 10],
                     }}
                     transition={{
                       duration: st.dur,
@@ -551,26 +613,21 @@ export default function ChristmasCard({ isTop }) {
                       top: st.dy,
                       width: st.size,
                       height: st.size,
+                      backgroundColor: st.color,
+                      clipPath: st.star ? FOUR_POINT_STAR_CLIP : undefined,
+                      boxShadow: `0 0 ${st.size + 4}px ${st.color}`,
                     }}
-                    className="absolute rounded-full bg-amber-200 shadow-[0_0_8px_rgba(251,191,36,0.95)]"
+                    className={st.star ? 'absolute' : 'absolute rounded-full'}
                   />
                 ))}
-                {/* Soft glowing comet ribbon behind trail */}
-                <div
-                  className="absolute -left-[92px] top-[31px] w-[96px] h-[2px] rounded-full opacity-70 blur-[0.8px]"
-                  style={{
-                    background:
-                      'linear-gradient(90deg, transparent 0%, rgba(251,191,36,0.25) 45%, rgba(254,240,138,0.9) 100%)',
-                  }}
-                />
               </div>
 
-              {/* Un-mirrored soft "Ho! Ho! Ho!" sparkle text drifting above sleigh */}
+              {/* Un-mirrored soft "Ho! Ho! Ho!" sparkle text appears ONLY near center point */}
               <motion.span
                 initial={{ opacity: 0, y: 2 }}
-                animate={{ opacity: [0, 0.95, 0.95, 0], y: [2, -5, -10, -15] }}
-                transition={{ duration: 4.5, delay: 0.9, ease: 'easeOut' }}
-                className="absolute -top-4 left-2 text-[9px] font-bold tracking-wider italic text-amber-200 whitespace-nowrap drop-shadow-[0_0_6px_rgba(251,191,36,0.9)]"
+                animate={{ opacity: [0, 0, 1, 0.95, 0], y: [2, 2, -4, -10, -16] }}
+                transition={{ duration: 4.8, times: [0, 0.45, 0.56, 0.8, 1], ease: 'easeOut' }}
+                className="absolute -top-4 left-2 text-[9px] font-bold tracking-wider italic text-amber-200 whitespace-nowrap drop-shadow-[0_0_8px_rgba(251,191,36,0.95)]"
               >
                 Ho! Ho! Ho!
               </motion.span>
@@ -650,10 +707,12 @@ export default function ChristmasCard({ isTop }) {
             loading="eager"
             decoding="async"
             style={{
-              filter: isLit
-                ? 'brightness(1.1) contrast(1.04) drop-shadow(0 0 20px rgba(251,191,36,0.36))'
-                : 'brightness(0.58) contrast(0.95) saturate(0.7) drop-shadow(0 10px 20px rgba(0,0,0,0.75))',
-              transition: 'filter 2.6s ease-in-out',
+              filter: isShimmerBoost
+                ? 'brightness(1.38) contrast(1.08) saturate(1.18) drop-shadow(0 0 28px rgba(254,240,138,0.8))'
+                : isLit
+                  ? 'brightness(1.1) contrast(1.04) drop-shadow(0 0 20px rgba(251,191,36,0.36))'
+                  : 'brightness(0.58) contrast(0.95) saturate(0.7) drop-shadow(0 10px 20px rgba(0,0,0,0.75))',
+              transition: isShimmerBoost ? 'filter 0.2s ease-out' : 'filter 1.2s ease-in-out',
             }}
             className="w-[162px] sm:w-[172px] h-auto object-contain"
           />
@@ -729,7 +788,7 @@ export default function ChristmasCard({ isTop }) {
         </AnimatePresence>
       </div>
 
-      {/* Sneaky Santa walking in from exact gift side holding EXACT matching colored gift box, stopping BEHIND the drop spot so the gift sits clearly IN FRONT of him! */}
+      {/* Sneaky Santa walking in from exact gift side holding EXACT matching colored gift box, ALWAYS in front of gifts! */}
       <AnimatePresence>
         {activeEvent?.type === 'drop-gift' && activeDropSlot && (
           <motion.img
@@ -760,7 +819,7 @@ export default function ChristmasCard({ isTop }) {
             transition={{ duration: 4.5, times: [0, 0.34, 0.5, 0.64, 1], ease: 'easeInOut' }}
             className={`absolute bottom-[14.5%] ${
               activeDropSlot.side === 'left' ? 'left-0' : 'right-0'
-            } w-[96px] h-auto object-contain z-[23] pointer-events-none drop-shadow-[0_6px_12px_rgba(0,0,0,0.75)]`}
+            } w-[96px] h-auto object-contain z-[27] pointer-events-none drop-shadow-[0_6px_12px_rgba(0,0,0,0.75)]`}
           />
         )}
       </AnimatePresence>
@@ -801,7 +860,7 @@ export default function ChristmasCard({ isTop }) {
             transition={{ duration: 3.15, times: [0, 0.24, 0.72, 1], ease: 'easeInOut' }}
             className={`absolute bottom-[10.5%] ${
               activeEvent.side === 'left' ? 'left-0' : 'right-0'
-            } w-[126px] z-[21] pointer-events-none`}
+            } w-[126px] z-[25] pointer-events-none`}
           >
             {/* Absolute positioned speech bubble so it NEVER pushes Santa away from the card border! */}
             <motion.div
@@ -838,11 +897,11 @@ export default function ChristmasCard({ isTop }) {
         )}
       </AnimatePresence>
 
-      {/* Soft Foreground Snowdrift Lip on bottom edges so peeking Santa seamlessly emerges from behind snow */}
+      {/* Soft Foreground Snowdrift Lip on bottom edges so peeking Santa seamlessly emerges from behind snow while staying BELOW all 4 gifts */}
       <svg
         viewBox="0 0 340 80"
         preserveAspectRatio="none"
-        className="absolute bottom-0 left-0 right-0 w-full h-[86px] pointer-events-none z-[22]"
+        className="absolute bottom-0 left-0 right-0 w-full h-[82px] pointer-events-none z-[26]"
       >
         <defs>
           <linearGradient id="frontDriftGrad" x1="0" y1="0" x2="0" y2="1">
@@ -852,11 +911,11 @@ export default function ChristmasCard({ isTop }) {
           </linearGradient>
         </defs>
         <path
-          d="M0 4 Q 44 0 88 18 Q 170 30 252 18 Q 296 0 340 4 L 340 80 L 0 80 Z"
+          d="M0 14 Q 44 10 88 28 Q 170 40 252 28 Q 296 10 340 14 L 340 80 L 0 80 Z"
           fill="url(#frontDriftGrad)"
         />
         <path
-          d="M0 4 Q 44 0 88 18 Q 170 30 252 18 Q 296 0 340 4"
+          d="M0 14 Q 44 10 88 28 Q 170 40 252 28 Q 296 10 340 14"
           fill="none"
           stroke="rgba(226,232,240,0.45)"
           strokeWidth="1.4"
@@ -879,7 +938,7 @@ export default function ChristmasCard({ isTop }) {
             transition={{ duration: 2.55, times: [0, 0.25, 0.72, 1], ease: 'easeInOut' }}
             className={`absolute bottom-[25%] ${
               activeEvent.side === 'right' ? 'right-0' : 'left-0'
-            } w-[120px] z-[23] pointer-events-none`}
+            } w-[120px] z-[28] pointer-events-none`}
           >
             <img
               src="/Christmas/reindeer_peek.png"
@@ -895,17 +954,55 @@ export default function ChristmasCard({ isTop }) {
         )}
       </AnimatePresence>
 
-      {/* Subtle Golden Ripple Feedback when lights turn ON / card tapped */}
+      {/* Magical Jigina Glitter Burst around the tree when tapped (lights stay brightly ON!) */}
       <AnimatePresence>
         {sparkleBurst > 0 && (
-          <motion.div
-            key={sparkleBurst}
-            initial={{ opacity: 0.75, scale: 0.4 }}
-            animate={{ opacity: 0, scale: 1.5 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 1.1, ease: 'easeOut' }}
-            className="absolute left-1/2 top-[55%] -translate-x-1/2 -translate-y-1/2 w-40 h-40 rounded-full border-2 border-amber-300/60 pointer-events-none z-[24]"
-          />
+          <div
+            key={`glitter-burst-${sparkleBurst}`}
+            className="absolute left-1/2 top-[53%] -translate-x-1/2 -translate-y-1/2 w-0 h-0 pointer-events-none z-[29]"
+          >
+            {/* Soft warm golden glow pulse */}
+            <motion.div
+              initial={{ opacity: 0.75, scale: 0.35 }}
+              animate={{ opacity: 0, scale: 2.0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.95, ease: 'easeOut' }}
+              className="absolute -left-16 -top-16 w-32 h-32 rounded-full"
+              style={{
+                background:
+                  'radial-gradient(circle, rgba(254,240,138,0.55) 0%, rgba(251,191,36,0.18) 50%, transparent 75%)',
+              }}
+            />
+            {TREE_GLITTER_PARTICLES.map((p) => (
+              <motion.div
+                key={p.id}
+                initial={{ x: 0, y: 0, opacity: 1, scale: 0.3, rotate: 0 }}
+                animate={{
+                  x: p.tx,
+                  y: p.ty,
+                  opacity: [1, 1, 0],
+                  scale: [0.3, 1.35, 0.2],
+                  rotate: p.isStar ? 180 : 0,
+                }}
+                exit={{ opacity: 0 }}
+                transition={{
+                  duration: 0.95,
+                  delay: p.delay,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                style={{
+                  width: p.size,
+                  height: p.size,
+                  marginLeft: -p.size / 2,
+                  marginTop: -p.size / 2,
+                  backgroundColor: p.color,
+                  clipPath: p.isStar ? FOUR_POINT_STAR_CLIP : undefined,
+                  boxShadow: `0 0 ${p.size + 6}px ${p.color}`,
+                }}
+                className={p.isStar ? 'absolute' : 'absolute rounded-full'}
+              />
+            ))}
+          </div>
         )}
       </AnimatePresence>
     </div>
