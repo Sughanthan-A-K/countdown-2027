@@ -643,8 +643,8 @@ export default function ChristmasCard({
           setIsLit(true);
           setSparkleBurst((c) => c + 1);
         }
-        // Reveal top "Merry Christmas" title smoothly AFTER the tree lights come ON!
-        if (!flags.titleReady && elapsed >= 3350) {
+        // Reveal top "Merry Christmas" title smoothly ~0.6s earlier (right as tree lights come ON!)
+        if (!flags.titleReady && elapsed >= 2750) {
           flags.titleReady = true;
           if (onHeaderTitleReady) onHeaderTitleReady();
         }
