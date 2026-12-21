@@ -1285,8 +1285,8 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                 <div className="pb-4 sm:pb-5 flex flex-col items-center justify-center w-full z-30 relative gap-0 pointer-events-none">
                   <div className="flex items-baseline gap-1 relative">
                     {(() => {
-                      // Starts completely clear for first-time viewers; snow softly builds around & atop the "7" over time!
-                      const snowProg = Math.max(0, Math.min(1, (xmasSnowLevel - 0.12) / 0.88));
+                      // Always starts at 0 (completely clean red "7") and builds slowly as snow falls!
+                      const snowProg = Math.max(0, Math.min(1, (xmasSnowLevel - 0.04) / 0.96));
                       return (
                         <div className="relative inline-flex items-center justify-center">
                           <h1 className="text-5xl sm:text-6xl font-black leading-none tracking-tighter text-center bg-gradient-to-b from-red-400 via-red-500 to-red-700 bg-clip-text text-transparent drop-shadow-[0_2px_10px_rgba(251,191,36,0.6)] relative z-10">
@@ -1299,10 +1299,10 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                               viewBox="0 0 60 22"
                               preserveAspectRatio="none"
                               style={{
-                                opacity: Math.min(0.95, snowProg * 1.1),
-                                transform: `scaleY(${(0.35 + snowProg * 0.68).toFixed(2)})`,
+                                opacity: Math.min(0.95, snowProg * 1.15),
+                                transform: `scaleY(${(snowProg * 1.0).toFixed(3)})`,
                                 transformOrigin: 'bottom center',
-                                transition: 'opacity 1.6s ease-out, transform 1.6s ease-out',
+                                transition: 'opacity 1.8s ease-out, transform 1.8s ease-out',
                                 filter: 'drop-shadow(0 2px 3px rgba(15,23,42,0.45))',
                               }}
                               className="absolute -top-0.5 -left-1 -right-1 w-[calc(100%+8px)] h-4 z-20 pointer-events-none"

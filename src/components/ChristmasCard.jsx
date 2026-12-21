@@ -160,10 +160,25 @@ export default function ChristmasCard({
     return 0.06;
   });
 
+  // Always start "7" completely clean on open; snow slowly settles onto it as snow falls during the visit!
+  const [textSnowLevel, setTextSnowLevel] = useState(0);
+  useEffect(() => {
+    if (!isTop) return;
+    setTextSnowLevel(0);
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      setTextSnowLevel((prev) => {
+        if (prev >= 1) return 1;
+        return Math.min(1, +(prev + 0.008).toFixed(3));
+      });
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [isTop]);
+
   // Share gradual snow level with CalendarPage so snow slowly gathers around/on top of the big "7"
   useEffect(() => {
-    if (onSnowLevelChange) onSnowLevelChange(snowLevel);
-  }, [snowLevel, onSnowLevelChange]);
+    if (onSnowLevelChange) onSnowLevelChange(textSnowLevel);
+  }, [textSnowLevel, onSnowLevelChange]);
 
   // Always start with 0 gifts on card open so Santa visibly delivers Gift 1, 2, 3, 4 live!
   const [giftState, setGiftState] = useState({
