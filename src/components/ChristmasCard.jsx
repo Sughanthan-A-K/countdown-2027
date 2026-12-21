@@ -562,8 +562,29 @@ export default function ChristmasCard({
       });
     };
 
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        // Immediately clear active visuals when leaving the tab so nothing queues or stacks behind the scenes
+        setActiveEvent(null);
+        setHoHoWords([]);
+        setPixieTrail([]);
+        setSantaHandsEmpty(false);
+      } else {
+        // Returning to tab: keep everything calm for 0.8s, then cleanly restart ONLY the current calm flow step
+        setActiveEvent(null);
+        setHoHoWords([]);
+        setPixieTrail([]);
+        setSantaHandsEmpty(false);
+        storyResumeAtRef.current = Date.now() + 800;
+        if (phase === 'cycle') {
+          resetCycleMeta();
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     const tickTimer = setInterval(() => {
-      if (cancelled) return;
+      if (cancelled || document.hidden) return;
       // Hold story progression completely while a gift is opening / popup is open, or during the 1s post-close grace period!
       if (isGiftModalOpenRef.current) return;
       if (Date.now() < storyResumeAtRef.current) return;
@@ -658,6 +679,7 @@ export default function ChristmasCard({
 
     return () => {
       cancelled = true;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       clearInterval(tickTimer);
       fxTimers.forEach(clearTimeout);
     };
@@ -672,7 +694,7 @@ export default function ChristmasCard({
 
     const dir = activeEvent.dir;
     const spawnTimer = setInterval(() => {
-      if (!cardRef.current || !sleighImgRef.current) return;
+      if (document.hidden || !cardRef.current || !sleighImgRef.current) return;
       const cRect = cardRef.current.getBoundingClientRect();
       const sRect = sleighImgRef.current.getBoundingClientRect();
       const tailX =
@@ -720,17 +742,18 @@ export default function ChristmasCard({
 
   const snowflakes = useMemo(
     () =>
-      Array.from({ length: 32 }, (_, i) => {
-        const layer = i % 3;
+      Array.from({ length: 30 }, (_, i) => {
+        const layer = i % 3; // 0 = tiny soft distant dot, 1 = medium crystal snowflake, 2 = larger crisp crystal snowflake
         return {
           id: i,
           layer,
           left: `${(i * 19 + 5) % 98}%`,
-          size: layer === 2 ? 3.6 + (i % 2) * 1.1 : layer === 1 ? 2.5 + (i % 2) * 0.6 : 1.8,
-          duration: layer === 2 ? 4.8 + (i % 3) * 0.9 : layer === 1 ? 6.6 + (i % 4) * 1.0 : 9.2 + (i % 3) * 1.4,
-          delay: -(i * 0.55),
+          size: layer === 2 ? 12 + (i % 3) * 2.5 : layer === 1 ? 8 + (i % 2) * 2 : 2.2,
+          duration: layer === 2 ? 6.2 + (i % 3) * 1.1 : layer === 1 ? 7.6 + (i % 4) * 1.2 : 9.4 + (i % 3) * 1.4,
+          delay: -(i * 0.65),
           drift: i % 2 === 0 ? 12 + layer * 4 : -(12 + layer * 4),
-          opacity: layer === 2 ? 0.92 : layer === 1 ? 0.68 : 0.42,
+          spinDir: i % 2 === 0 ? 360 : -360,
+          opacity: layer === 2 ? 0.92 : layer === 1 ? 0.72 : 0.45,
         };
       }),
     []
@@ -1525,24 +1548,67 @@ export default function ChristmasCard({
           )}
         </AnimatePresence>
 
-        {/* Natural Multi-Depth Falling Snowflakes */}
+        {/* Natural Multi-Depth Falling 6-Point Crystal Snowflakes (kid-friendly classic winter star design!) */}
         <div className="absolute inset-0 pointer-events-none z-[20] overflow-hidden">
-          {snowflakes.map((flake) => (
-            <motion.div
-              key={flake.id}
-              initial={{ y: -20, x: 0 }}
-              animate={{ y: ['0vh', '65vh'], x: [0, flake.drift, 0] }}
-              transition={{ duration: flake.duration, delay: flake.delay, repeat: Infinity, ease: 'linear' }}
-              style={{
-                left: flake.left,
-                width: flake.size,
-                height: flake.size,
-                opacity: flake.opacity,
-                filter: flake.layer === 0 ? 'blur(0.7px)' : 'none',
-              }}
-              className="absolute -top-3 rounded-full bg-white shadow-[0_0_5px_rgba(255,255,255,0.85)]"
-            />
-          ))}
+          {snowflakes.map((flake) =>
+            flake.layer === 0 ? (
+              <motion.div
+                key={flake.id}
+                initial={{ y: -20, x: 0 }}
+                animate={{ y: ['0vh', '65vh'], x: [0, flake.drift, 0] }}
+                transition={{ duration: flake.duration, delay: flake.delay, repeat: Infinity, ease: 'linear' }}
+                style={{
+                  left: flake.left,
+                  width: flake.size,
+                  height: flake.size,
+                  opacity: flake.opacity,
+                  filter: 'blur(0.6px)',
+                }}
+                className="absolute -top-3 rounded-full bg-white"
+              />
+            ) : (
+              <motion.svg
+                key={flake.id}
+                viewBox="0 0 24 24"
+                initial={{ y: -24, x: 0, rotate: 0 }}
+                animate={{
+                  y: ['0vh', '66vh'],
+                  x: [0, flake.drift, 0],
+                  rotate: [0, flake.spinDir],
+                }}
+                transition={{
+                  y: { duration: flake.duration, delay: flake.delay, repeat: Infinity, ease: 'linear' },
+                  x: { duration: flake.duration, delay: flake.delay, repeat: Infinity, ease: 'easeInOut' },
+                  rotate: { duration: flake.duration * 1.1, delay: flake.delay, repeat: Infinity, ease: 'linear' },
+                }}
+                style={{
+                  left: flake.left,
+                  width: flake.size,
+                  height: flake.size,
+                  opacity: flake.opacity,
+                  filter: flake.layer === 2 ? 'drop-shadow(0 0 3px rgba(255,255,255,0.85))' : 'none',
+                }}
+                className="absolute -top-4"
+              >
+                <g
+                  stroke="#ffffff"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                >
+                  {[0, 60, 120].map((deg) => (
+                    <g key={deg} transform={`rotate(${deg} 12 12)`}>
+                      <line x1="12" y1="2.5" x2="12" y2="21.5" />
+                      <polyline points="9.2,6.2 12,8.8 14.8,6.2" />
+                      <polyline points="9.2,17.8 12,15.2 14.8,17.8" />
+                    </g>
+                  ))}
+                  <circle cx="12" cy="12" r="1.1" fill="#ffffff" />
+                </g>
+              </motion.svg>
+            )
+          )}
         </div>
 
         {/* Playful Tilted Santa Peeking FLUSH to Card Edge, ALWAYS in front of gifts */}
