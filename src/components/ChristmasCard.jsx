@@ -4,6 +4,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Share2, Clock, X, Gift, RotateCcw } from 'lucide-react';
 import { CHRISTMAS_SURPRISE_GIFTS } from '../utils/christmasGifts';
 import { getChristmasSkyTheme, formatHour12 } from '../utils/christmasSky';
+import {
+  getGiftInteractionKind,
+  POSITIVE_2027_LETTERS,
+  WISH_BLESSINGS_2027,
+} from '../utils/giftInteractions';
 
 const GIFT_IMAGES = [
   '/Christmas/gift_box.png',        // 0: Crimson Red + Gold Bow
@@ -61,6 +66,7 @@ export default function ChristmasCard({
   onShareCard,
   onDaylightChange,
   onFirstCycleComplete,
+  onHeaderTitleReady,
 }) {
   const [sparkleBurst, setSparkleBurst] = useState(0);
   const [treeVisible, setTreeVisible] = useState(false);
@@ -79,6 +85,10 @@ export default function ChristmasCard({
   const [openingGiftUid, setOpeningGiftUid] = useState(null);
   const [unwrappingGiftUid, setUnwrappingGiftUid] = useState(null);
   const [openedGiftPulse, setOpenedGiftPulse] = useState(0);
+  const [giftExtraOpen, setGiftExtraOpen] = useState(false);
+  const [globeShakeCount, setGlobeShakeCount] = useState(0);
+  const [selectedLetter, setSelectedLetter] = useState(POSITIVE_2027_LETTERS[0]);
+  const [selectedBlessing, setSelectedBlessing] = useState(WISH_BLESSINGS_2027[0]);
   const [isShareTwinkling, setIsShareTwinkling] = useState(false);
   const lastGiftIdRef = useRef(null);
   const hoWordIdRef = useRef(0);
@@ -415,6 +425,34 @@ export default function ChristmasCard({
     } catch (_) {}
   };
 
+  // Sweet short Jingle Bells chime melody for music gifts (music box, vinyl, ukulele, earbuds, speaker)
+  const playMiniJingleMelody = () => {
+    unlockAudio();
+    const ctx = audioCtxRef.current;
+    if (!ctx || ctx.state !== 'running') return;
+    try {
+      const now = ctx.currentTime;
+      const notes = [
+        [659.25, 0.0, 0.22], [659.25, 0.24, 0.22], [659.25, 0.48, 0.42],
+        [659.25, 0.96, 0.22], [659.25, 1.2, 0.22], [659.25, 1.44, 0.42],
+        [659.25, 1.92, 0.22], [783.99, 2.16, 0.22], [523.25, 2.4, 0.3], [587.33, 2.72, 0.2], [659.25, 2.94, 0.65],
+      ];
+      notes.forEach(([freq, tOff, dur]) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + tOff);
+        gain.gain.setValueAtTime(0.0001, now + tOff);
+        gain.gain.exponentialRampToValueAtTime(0.06, now + tOff + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + tOff + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + tOff);
+        osc.stop(now + tOff + dur + 0.04);
+      });
+    } catch (_) {}
+  };
+
   const pickRandomSurpriseGift = () => {
     let idx = Math.floor(Math.random() * CHRISTMAS_SURPRISE_GIFTS.length);
     if (CHRISTMAS_SURPRISE_GIFTS[idx].id === lastGiftIdRef.current) {
@@ -433,6 +471,9 @@ export default function ChristmasCard({
     // Phase 1: Play visible opening wobble & sparkle burst right on that exact colored gift box (~760ms)
     setOpeningGiftUid(item.uid);
     const chosen = pickRandomSurpriseGift();
+    setGiftExtraOpen(false);
+    setSelectedLetter(POSITIVE_2027_LETTERS[Math.floor(Math.random() * POSITIVE_2027_LETTERS.length)]);
+    setSelectedBlessing(WISH_BLESSINGS_2027[Math.floor(Math.random() * WISH_BLESSINGS_2027.length)]);
     setTimeout(() => {
       setOpeningGiftUid(null);
       setOpenedGiftTarget({ slot: item.slot, uid: item.uid, imgIdx: item.imgIdx });
@@ -445,6 +486,7 @@ export default function ChristmasCard({
     const target = openedGiftTarget;
     setOpenedGift(null);
     setOpenedGiftTarget(null);
+    setGiftExtraOpen(false);
     // Resume paused story smoothly 1 full second AFTER closing the gift modal!
     storyResumeAtRef.current = Date.now() + 1000;
     if (!target) return;
@@ -601,7 +643,12 @@ export default function ChristmasCard({
           setIsLit(true);
           setSparkleBurst((c) => c + 1);
         }
-        if (elapsed >= 4600) {
+        // Reveal top "Merry Christmas" title smoothly AFTER the tree lights come ON!
+        if (!flags.titleReady && elapsed >= 3350) {
+          flags.titleReady = true;
+          if (onHeaderTitleReady) onHeaderTitleReady();
+        }
+        if (elapsed >= 5200) {
           phase = 'cycle';
           resetCycleMeta();
         }
@@ -817,26 +864,134 @@ export default function ChristmasCard({
                     <span>{openedGift.tag}</span>
                   </div>
 
-                  {/* Glowing Icon Emblem */}
+                  {/* Glowing Icon Emblem (interactive shake on Snow Globe!) */}
                   <motion.div
+                    key={`icon-${globeShakeCount}`}
                     initial={{ scale: 0.4, rotate: -18 }}
-                    animate={{ scale: 1, rotate: 0 }}
-                    transition={{ type: 'spring', stiffness: 260, damping: 14, delay: 0.05 }}
-                    className="mx-auto w-24 h-24 rounded-full flex items-center justify-center mb-4 relative"
+                    animate={
+                      globeShakeCount > 0 && getGiftInteractionKind(openedGift.id) === 'snowglobe'
+                        ? { scale: [1, 1.12, 1], rotate: [0, -14, 14, -10, 10, 0] }
+                        : { scale: 1, rotate: 0 }
+                    }
+                    transition={
+                      globeShakeCount > 0 && getGiftInteractionKind(openedGift.id) === 'snowglobe'
+                        ? { duration: 0.65, ease: 'easeInOut' }
+                        : { type: 'spring', stiffness: 260, damping: 14, delay: 0.05 }
+                    }
+                    className="mx-auto w-24 h-24 rounded-full flex items-center justify-center mb-3.5 relative overflow-hidden"
                     style={{
                       background: `radial-gradient(circle, ${openedGift.color}66 0%, ${openedGift.color}22 55%, transparent 75%)`,
                       boxShadow: `0 0 36px ${openedGift.color}55`,
                     }}
                   >
-                    <span className="text-5xl select-none drop-shadow-lg">{openedGift.icon}</span>
+                    <span className="text-5xl select-none drop-shadow-lg relative z-10">{openedGift.icon}</span>
+                    {globeShakeCount > 0 && getGiftInteractionKind(openedGift.id) === 'snowglobe' && (
+                      <div className="absolute inset-0 pointer-events-none z-20">
+                        {[
+                          { l: '22%', d: 0 }, { l: '42%', d: 0.1 }, { l: '64%', d: 0.05 },
+                          { l: '78%', d: 0.15 }, { l: '32%', d: 0.2 }, { l: '54%', d: 0.12 },
+                        ].map((fl, i) => (
+                          <motion.span
+                            key={i}
+                            initial={{ y: -6, opacity: 1 }}
+                            animate={{ y: 88, opacity: [1, 1, 0] }}
+                            transition={{ duration: 1.1, delay: fl.d, ease: 'easeIn' }}
+                            style={{ left: fl.l }}
+                            className="absolute top-0 w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_4px_#fff]"
+                          />
+                        ))}
+                      </div>
+                    )}
                   </motion.div>
 
-                  <h3 className="text-lg font-black tracking-wide text-amber-100 mb-1.5">
+                  <h3 className="text-lg font-black tracking-wide text-amber-100 mb-1">
                     {openedGift.name}
                   </h3>
-                  <p className="text-xs leading-relaxed text-slate-300 mb-5 px-2">
+                  <p className="text-xs leading-relaxed text-slate-300 mb-3.5 px-2">
                     {openedGift.note}
                   </p>
+
+                  {/* Gift-Specific Interactive Action (Open Letter / Shake Globe / Play Melody / Golden Pass / Blessing!) */}
+                  {(() => {
+                    const kind = getGiftInteractionKind(openedGift.id);
+                    if (kind === 'snowglobe') {
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playTreeGlitterChime();
+                            setGlobeShakeCount((c) => c + 1);
+                          }}
+                          className="w-full mb-2.5 py-2 px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-300/45 text-sky-100 text-xs font-bold cursor-pointer transition active:scale-95"
+                        >
+                          Shake Snow Globe
+                        </button>
+                      );
+                    }
+                    if (kind === 'music') {
+                      return (
+                        <button
+                          type="button"
+                          onClick={playMiniJingleMelody}
+                          className="w-full mb-2.5 py-2 px-3 rounded-xl bg-violet-500/25 hover:bg-violet-500/40 border border-violet-300/45 text-violet-100 text-xs font-bold cursor-pointer transition active:scale-95"
+                        >
+                          Play Jingle Melody
+                        </button>
+                      );
+                    }
+                    return (
+                      <div className="mb-3">
+                        {!giftExtraOpen ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              playTreeGlitterChime();
+                              setGiftExtraOpen(true);
+                            }}
+                            className="w-full py-2 px-3 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-300/50 text-amber-100 text-xs font-bold cursor-pointer transition active:scale-95"
+                          >
+                            {kind === 'letter'
+                              ? 'Open & Read Letter'
+                              : kind === 'ticket'
+                                ? 'Open Golden 2027 Pass'
+                                : kind === 'wish'
+                                  ? 'Reveal 2027 Blessing'
+                                  : "Read Santa's 2027 Note"}
+                          </button>
+                        ) : kind === 'ticket' ? (
+                          <motion.div
+                            initial={{ opacity: 0, scaleY: 0.6 }}
+                            animate={{ opacity: 1, scaleY: 1 }}
+                            className="rounded-xl bg-gradient-to-br from-amber-300 via-yellow-200 to-amber-400 text-slate-900 p-3 text-left border-2 border-dashed border-amber-800/50 shadow-inner"
+                          >
+                            <div className="text-[9px] font-black tracking-[0.2em] uppercase text-amber-900">
+                              Admit One · 2027 Special
+                            </div>
+                            <div className="text-xs font-black mt-0.5">{openedGift.name}</div>
+                            <div className="text-[11px] leading-snug text-amber-950/90 mt-1">
+                              {selectedBlessing}
+                            </div>
+                          </motion.div>
+                        ) : (
+                          <motion.div
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="rounded-xl bg-gradient-to-b from-amber-50 to-orange-50 text-slate-800 p-3.5 text-left border border-amber-300/80 shadow-inner"
+                          >
+                            <div className="text-[11px] font-black text-red-700 mb-1">
+                              {kind === 'wish' ? 'Your 2027 Blessing' : selectedLetter.title}
+                            </div>
+                            <p className="text-[11px] leading-relaxed text-slate-700">
+                              {kind === 'wish' ? selectedBlessing : selectedLetter.body}
+                            </p>
+                            <div className="text-[10px] font-bold italic text-amber-800 mt-1.5 text-right">
+                              — {selectedLetter.sign}
+                            </div>
+                          </motion.div>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   <button
                     type="button"

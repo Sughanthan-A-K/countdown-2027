@@ -28,6 +28,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
   const [dec17ShareReady, setDec17ShareReady] = useState(false);
   const [isDoomShareSpinning, setIsDoomShareSpinning] = useState(false);
   const [xmasDaylight, setXmasDaylight] = useState(0);
+  const [xmasTitleReady, setXmasTitleReady] = useState(false);
   const adImages = ['/Doomsday/AD1.jpg', '/Doomsday/AD2.jpg', '/Doomsday/AD3.jpg', '/Doomsday/AD4.jpg', '/Doomsday/AD5.jpg'];
   const godDoomSrc = encodeURI('/Doomsday/GOD DOOM.png');
   const clampedAdIdx = Math.min(4, Math.max(0, doomsdayAdIndex));
@@ -1216,6 +1217,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                   onShareCard={onShareSpecialCard}
                   onDaylightChange={setXmasDaylight}
                   onFirstCycleComplete={onCtaReady}
+                  onHeaderTitleReady={() => setXmasTitleReady(true)}
                 />
                 <div className="pt-4 sm:pt-5 px-8 flex flex-col items-center w-full z-30 relative pointer-events-none">
                   <h2
@@ -1227,43 +1229,53 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                   >
                     {dateText}
                   </h2>
-                  <h3 className="flex items-center justify-center gap-2 mt-0.5 text-center">
-                    <motion.span
-                      animate={{
-                        opacity: [0.35, 1, 0.5, 1, 0.35],
-                        scale: [0.75, 1.2, 0.9, 1.15, 0.75],
-                        rotate: [0, -20, 0, 15, 0],
-                      }}
-                      transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
-                      style={{
-                        clipPath: 'polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%)',
-                        filter: 'drop-shadow(0 0 6px rgba(254,240,138,0.95))',
-                      }}
-                      className="inline-block w-3 h-3 bg-amber-100"
-                    />
-                    <span
-                      className={`christmas-gradient-text font-black text-base sm:text-lg tracking-wider ${
-                        xmasDaylight > 0.55
-                          ? 'drop-shadow-[0_1px_4px_rgba(15,23,42,0.75)]'
-                          : 'drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]'
-                      }`}
-                    >
-                      Merry Christmas
-                    </span>
-                    <motion.span
-                      animate={{
-                        opacity: [0.35, 1, 0.5, 1, 0.35],
-                        scale: [0.75, 1.2, 0.9, 1.15, 0.75],
-                        rotate: [0, 20, 0, -15, 0],
-                      }}
-                      transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
-                      style={{
-                        clipPath: 'polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%)',
-                        filter: 'drop-shadow(0 0 6px rgba(254,240,138,0.95))',
-                      }}
-                      className="inline-block w-3 h-3 bg-amber-100"
-                    />
-                  </h3>
+                  <AnimatePresence>
+                    {xmasTitleReady && (
+                      <motion.h3
+                        initial={{ opacity: 0, y: 8, scale: 0.92 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
+                        className="flex items-center justify-center gap-2 mt-0.5 text-center"
+                      >
+                        <motion.span
+                          animate={{
+                            opacity: [0.35, 1, 0.5, 1, 0.35],
+                            scale: [0.75, 1.2, 0.9, 1.15, 0.75],
+                            rotate: [0, -20, 0, 15, 0],
+                          }}
+                          transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+                          style={{
+                            clipPath: 'polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%)',
+                            filter: 'drop-shadow(0 0 6px rgba(254,240,138,0.95))',
+                          }}
+                          className="inline-block w-3 h-3 bg-amber-100"
+                        />
+                        <span
+                          className={`christmas-gradient-text font-black text-base sm:text-lg tracking-wider ${
+                            xmasDaylight > 0.55
+                              ? 'drop-shadow-[0_1px_4px_rgba(15,23,42,0.75)]'
+                              : 'drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]'
+                          }`}
+                        >
+                          Merry Christmas
+                        </span>
+                        <motion.span
+                          animate={{
+                            opacity: [0.35, 1, 0.5, 1, 0.35],
+                            scale: [0.75, 1.2, 0.9, 1.15, 0.75],
+                            rotate: [0, 20, 0, -15, 0],
+                          }}
+                          transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
+                          style={{
+                            clipPath: 'polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%)',
+                            filter: 'drop-shadow(0 0 6px rgba(254,240,138,0.95))',
+                          }}
+                          className="inline-block w-3 h-3 bg-amber-100"
+                        />
+                      </motion.h3>
+                    )}
+                  </AnimatePresence>
                 </div>
 
                 <div className="flex-1 w-full relative z-10 pointer-events-none" />
