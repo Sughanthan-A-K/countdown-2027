@@ -144,6 +144,9 @@ function App() {
       } else if (cardParam === 'diwali' || cardParam === 'nov8') {
         target = new Date(2026, 10, 8); // Nov 8
         cardType = 'diwali';
+      } else if (cardParam === 'christmas' || cardParam === 'xmas' || cardParam === 'dec25') {
+        target = new Date(2026, 11, 25); // Dec 25
+        cardType = 'christmas';
       } else if (dateParam) {
         const parts = dateParam.split('-');
         if (parts.length === 3) {
@@ -153,6 +156,7 @@ function App() {
           else if (target.getMonth() === 9 && target.getDate() === 19) cardType = 'ayudhapooja';
           else if (target.getMonth() === 9 && target.getDate() === 20) cardType = 'vijayadashami';
           else if (target.getMonth() === 10 && target.getDate() === 8) cardType = 'diwali';
+          else if (target.getMonth() === 11 && target.getDate() === 25) cardType = 'christmas';
         }
       }
 
@@ -221,6 +225,10 @@ function App() {
       shareUrl += '/?card=doomsday';
       title = "Avengers: Doomsday — Dec 17 (Countdown 2027)";
       text = "Tap Dec 16 3 times to unlock Avengers: Doomsday on Countdown 2027: ";
+    } else if (type === 'christmas' || (targetDate.getMonth() === 11 && targetDate.getDate() === 25)) {
+      shareUrl += '/?card=christmas';
+      title = "Merry Christmas — Countdown 2027";
+      text = "Wishing you a joyful Merry Christmas on Countdown 2027: ";
     } else {
       shareUrl += `/?date=${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, '0')}-${String(targetDate.getDate()).padStart(2, '0')}`;
     }
@@ -831,8 +839,8 @@ function App() {
       if (sharedCardData?.type === 'diwali') {
         // Controlled dynamically by 5 Outs burst callback via onCtaReady
         setSharedCtaReady(false);
-      } else if (sharedCardData?.type === 'ayudhapooja' || sharedCardData?.type === 'vijayadashami') {
-        // For Ayudha Pooja & Vijayadashami: Show buttons and tooltip ONLY after wish video finishes playing!
+      } else if (sharedCardData?.type === 'ayudhapooja' || sharedCardData?.type === 'vijayadashami' || sharedCardData?.type === 'christmas') {
+        // Show CTA button smoothly after intro sequence finishes!
         setSharedCtaReady(false);
       } else {
         const t = setTimeout(() => {
@@ -2155,6 +2163,8 @@ function App() {
                     isDarkMode={effectiveDarkMode}
                     isGandhiJayanti={sharedCardData.type === 'gandhi'}
                     isBirthday={sharedCardData.type === 'birthday'}
+                    isChristmas={sharedCardData.type === 'christmas'}
+                    isDevMode={isDevMode}
                     isAyudhaPooja={sharedCardData.type === 'ayudhapooja'}
                     isVijayadashami={sharedCardData.type === 'vijayadashami'}
                     onBirthdaySecret={(count) => {
@@ -2191,6 +2201,7 @@ function App() {
                       isGandhiJayanti={page.isGandhiJayanti}
                       isBirthday={page.isBirthday}
                       isChristmas={page.isChristmas}
+                      isDevMode={isDevMode}
                       isAyudhaPooja={page.isAyudhaPooja}
                       isVijayadashami={page.isVijayadashami}
                       onBirthdaySecret={(count) => {

@@ -37,3 +37,18 @@ body {
   will-change: transform;
 }
 
+@keyframes xmas-shimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.christmas-gradient-text {
+  background: linear-gradient(90deg, #f87171, #fde047, #fef9c3, #ef4444, #fbbf24, #f87171);
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: xmas-shimmer 4.8s ease-in-out infinite;
+}
+
