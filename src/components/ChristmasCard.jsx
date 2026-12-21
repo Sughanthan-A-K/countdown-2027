@@ -73,14 +73,16 @@ export default function ChristmasCard({
   // Santa swaps from holding-gift sprite -> empty-handed waving sprite right after placing gift down!
   const [santaHandsEmpty, setSantaHandsEmpty] = useState(false);
 
-  // Single-gift unwrap modal + gentle fade-out when closed
+  // Single-gift unwrap flow: tap box -> colored box wobbles & sparkles open (~760ms) -> modal reveals 1 gift -> close fades box out!
   const [openedGift, setOpenedGift] = useState(null);
-  const [openedGiftTarget, setOpenedGiftTarget] = useState(null); // { slot, uid }
+  const [openedGiftTarget, setOpenedGiftTarget] = useState(null); // { slot, uid, imgIdx }
+  const [openingGiftUid, setOpeningGiftUid] = useState(null);
   const [unwrappingGiftUid, setUnwrappingGiftUid] = useState(null);
   const [openedGiftPulse, setOpenedGiftPulse] = useState(0);
+  const [isShareTwinkling, setIsShareTwinkling] = useState(false);
   const lastGiftIdRef = useRef(null);
   const hoWordIdRef = useRef(0);
-  const hoPeaksRef = useRef([0.05, 0.48, 0.94]); // Auto-tuned from decoded MP3 energy peaks!
+  const hoPeaksRef = useRef([0.05, 0.48, 0.94]);
 
   // Live 24-hour local sky cycle + optional Dev / Shift+C time preview slider
   const [liveHour, setLiveHour] = useState(getCurrentHourDecimal);
@@ -422,12 +424,18 @@ export default function ChristmasCard({
 
   const handleGiftBoxTap = (e, item) => {
     e.stopPropagation();
-    if (!isTop || openedGift || unwrappingGiftUid === item.uid) return;
+    if (!isTop || openedGift || openingGiftUid !== null || unwrappingGiftUid === item.uid) return;
     unlockAudio();
     playGiftUnwrapChime();
-    setOpenedGiftTarget({ slot: item.slot, uid: item.uid });
-    setOpenedGift(pickRandomSurpriseGift());
-    setOpenedGiftPulse((c) => c + 1);
+    // Phase 1: Play visible opening wobble & sparkle burst right on that exact colored gift box (~760ms)
+    setOpeningGiftUid(item.uid);
+    const chosen = pickRandomSurpriseGift();
+    setTimeout(() => {
+      setOpeningGiftUid(null);
+      setOpenedGiftTarget({ slot: item.slot, uid: item.uid, imgIdx: item.imgIdx });
+      setOpenedGift(chosen);
+      setOpenedGiftPulse((c) => c + 1);
+    }, 760);
   };
 
   const handleCloseGiftModal = () => {
@@ -435,7 +443,7 @@ export default function ChristmasCard({
     setOpenedGift(null);
     setOpenedGiftTarget(null);
     if (!target) return;
-    // Animate that exact tapped gift popping open & softly fading away, then remove it!
+    // Phase 2: Gently pop & fade away ONLY that opened gift box!
     setUnwrappingGiftUid(target.uid);
     setTimeout(() => {
       setGiftState((prev) => ({
@@ -444,6 +452,18 @@ export default function ChristmasCard({
       }));
       setUnwrappingGiftUid((cur) => (cur === target.uid ? null : cur));
     }, 850);
+  };
+
+  const handleSantaHatShareTap = (e) => {
+    e.stopPropagation();
+    if (isShareTwinkling || !onShareCard) return;
+    unlockAudio();
+    playTreeGlitterChime();
+    setIsShareTwinkling(true);
+    setTimeout(() => {
+      setIsShareTwinkling(false);
+      onShareCard();
+    }, 780);
   };
 
   // Gradual natural snow settling onto the tree across the whole day
@@ -539,29 +559,31 @@ export default function ChristmasCard({
         setActiveEvent({ id: eventIdRef.current, type: 'reindeer-peek', side });
       });
 
-      // Step 4: Smooth continuous sleigh flight — drop 3 sequential "Ho!" words left behind in the sky!
+      // Step 4: Smooth continuous sleigh flight — equal-gap rhythmic "Ho!" -> "Hoo!" -> "Hooo!" left behind in the sky!
       after(12000, () => {
         eventIdRef.current += 1;
         setActiveEvent({ id: eventIdRef.current, type: 'sleigh', dir: sleighDir });
         after(2350, () => {
           playSleighAndHoHoHo();
-          const peaks = hoPeaksRef.current;
-          const baseT = peaks[0] || 0;
-          peaks.forEach((pt, idx) => {
-            const delayMs = Math.max(0, Math.round((pt - baseT) * 1000));
-            after(delayMs, () => {
-              let hx = 120 + idx * 36;
+          const hoSteps = [
+            { text: 'Ho!',   delay: 0 },
+            { text: 'Hoo!',  delay: 520 },
+            { text: 'Hooo!', delay: 1040 },
+          ];
+          hoSteps.forEach((step, idx) => {
+            after(step.delay, () => {
+              let hx = 112 + idx * 38;
               let hy = 112;
               if (cardRef.current && sleighImgRef.current) {
                 const cRect = cardRef.current.getBoundingClientRect();
                 const sRect = sleighImgRef.current.getBoundingClientRect();
                 const centerSleighX = sRect.left - cRect.left + sRect.width * 0.34;
-                hx = Math.max(24, Math.min(cRect.width - 52, centerSleighX));
+                hx = Math.max(22, Math.min(cRect.width - 56, centerSleighX));
                 hy = Math.max(96, sRect.top - cRect.top - 12);
               }
               hoWordIdRef.current += 1;
               const wid = hoWordIdRef.current;
-              setHoHoWords((prev) => [...prev, { id: wid, x: hx, y: hy, text: 'Ho!' }]);
+              setHoHoWords((prev) => [...prev, { id: wid, x: hx, y: hy, text: step.text }]);
               after(1750, () => {
                 setHoHoWords((prev) => prev.filter((w) => w.id !== wid));
               });
@@ -725,7 +747,15 @@ export default function ChristmasCard({
                   </button>
 
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-300/40 text-amber-200 text-[10px] font-bold tracking-widest uppercase mb-4">
-                    <Gift size={12} />
+                    {openedGiftTarget ? (
+                      <img
+                        src={GIFT_IMAGES[openedGiftTarget.imgIdx % GIFT_IMAGES.length]}
+                        alt=""
+                        className="w-4 h-4 object-contain"
+                      />
+                    ) : (
+                      <Gift size={12} />
+                    )}
                     <span>{openedGift.tag}</span>
                   </div>
 
@@ -845,17 +875,6 @@ export default function ChristmasCard({
                 </motion.div>
               )}
             </AnimatePresence>
-
-            {isDevMode && (
-              <button
-                type="button"
-                onClick={() => setShowTimeTool((prev) => !prev)}
-                className="pointer-events-auto flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/80 hover:bg-slate-900 border border-amber-300/40 text-amber-100 text-[11px] font-bold shadow-lg backdrop-blur-md cursor-pointer transition"
-              >
-                <Clock size={13} />
-                <span>{previewHour === null ? '24h Sky Tool' : `${formatHour12(displayHour)}`}</span>
-              </button>
-            )}
           </div>,
           document.body
         )
@@ -869,7 +888,7 @@ export default function ChristmasCard({
         className="absolute inset-0 rounded-3xl overflow-hidden cursor-pointer select-none"
         style={{ background: sky.skyGradient }}
       >
-        {/* Delayed Festive Share Button (appears gracefully top-left after Cycle 1 finishes!) */}
+        {/* Festive Santa Hat Share Button (appears top-left after Cycle 1; mini stars twinkle tightly around hat before sharing!) */}
         <AnimatePresence>
           {shareReady && onShareCard && (
             <motion.button
@@ -879,19 +898,99 @@ export default function ChristmasCard({
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.6 }}
               transition={{ duration: 0.55, ease: 'easeOut' }}
-              onClick={(e) => {
-                e.stopPropagation();
-                onShareCard();
-              }}
+              onClick={handleSantaHatShareTap}
               title="Share Christmas Card"
               aria-label="Share Christmas Card"
-              className={`absolute top-3 left-3 z-[35] w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md border shadow-lg cursor-pointer transition active:scale-90 ${
-                sky.daylight > 0.55
-                  ? 'bg-slate-900/60 border-white/50 text-white hover:bg-slate-900/80'
-                  : 'bg-white/15 border-amber-200/45 text-amber-100 hover:bg-white/25'
-              }`}
+              className="absolute top-3 left-3 z-[35] w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition active:scale-90 bg-transparent border-0 p-0 focus:outline-none"
             >
-              <Share2 size={14} />
+              {/* Compact delicate mini twinkling stars hugging the Santa hat button */}
+              {isShareTwinkling && (
+                <div className="absolute inset-0 pointer-events-none">
+                  {[
+                    { tx: -16, ty: -12, s: 6, d: 0.0,  c: '#fef08a' },
+                    { tx: 16,  ty: -13, s: 5, d: 0.06, c: '#ffffff' },
+                    { tx: -19, ty: 4,   s: 4.5, d: 0.12, c: '#fde68a' },
+                    { tx: 19,  ty: 3,   s: 5.5, d: 0.08, c: '#fef9c3' },
+                    { tx: -11, ty: 17,  s: 5, d: 0.14, c: '#ffffff' },
+                    { tx: 12,  ty: 16,  s: 4.5, d: 0.18, c: '#fef08a' },
+                    { tx: 0,   ty: -19, s: 5.5, d: 0.04, c: '#fca5a5' },
+                    { tx: 1,   ty: 19,  s: 4, d: 0.2,  c: '#fcd34d' },
+                  ].map((st, idx) => (
+                    <motion.span
+                      key={idx}
+                      initial={{ x: 0, y: 0, opacity: 0, scale: 0.2, rotate: 0 }}
+                      animate={{
+                        x: st.tx,
+                        y: st.ty,
+                        opacity: [0, 1, 1, 0],
+                        scale: [0.2, 1.2, 0.9, 0.2],
+                        rotate: 90,
+                      }}
+                      transition={{ duration: 0.65, delay: st.d, ease: 'easeOut' }}
+                      style={{
+                        left: '50%',
+                        top: '50%',
+                        width: st.s,
+                        height: st.s,
+                        marginLeft: -st.s / 2,
+                        marginTop: -st.s / 2,
+                        backgroundColor: st.c,
+                        clipPath: FOUR_POINT_STAR_CLIP,
+                        boxShadow: `0 0 6px ${st.c}`,
+                      }}
+                      className="absolute"
+                    />
+                  ))}
+                </div>
+              )}
+
+              {/* Crisp Custom 3D-Shaded Santa Hat SVG */}
+              <motion.svg
+                viewBox="0 0 48 48"
+                animate={
+                  isShareTwinkling
+                    ? { rotate: [0, -14, 12, -8, 4, 0], scale: [1, 1.15, 1.05, 1] }
+                    : { rotate: [0, -3, 0, 3, 0] }
+                }
+                transition={
+                  isShareTwinkling
+                    ? { duration: 0.68, ease: 'easeInOut' }
+                    : { duration: 3.8, repeat: Infinity, ease: 'easeInOut' }
+                }
+                className="w-8 h-8 relative z-10 drop-shadow-[0_2px_6px_rgba(0,0,0,0.65)]"
+              >
+                <defs>
+                  <linearGradient id="santaHatRed" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#ef4444" />
+                    <stop offset="60%" stopColor="#b91c1c" />
+                    <stop offset="100%" stopColor="#7f1d1d" />
+                  </linearGradient>
+                  <linearGradient id="santaHatFur" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#ffffff" />
+                    <stop offset="100%" stopColor="#e2e8f0" />
+                  </linearGradient>
+                </defs>
+                {/* Curving crimson velvet hat cone */}
+                <path
+                  d="M9 31 C11 16, 22 9, 34 12 C38 13, 41 16, 40 21 C38 19, 35 18, 33 21 C32 24, 34 28, 35 31 Z"
+                  fill="url(#santaHatRed)"
+                  stroke="#7f1d1d"
+                  strokeWidth="0.6"
+                />
+                {/* Soft highlight arc on hat */}
+                <path
+                  d="M14 25 C17 16, 24 13, 31 14"
+                  fill="none"
+                  stroke="rgba(254,202,202,0.55)"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                />
+                {/* Fluffy white fur brim */}
+                <rect x="6" y="29" width="31" height="9" rx="4.5" fill="url(#santaHatFur)" />
+                {/* Glowing pom-pom ball */}
+                <circle cx="40.5" cy="22" r="4.6" fill="url(#santaHatFur)" />
+                <circle cx="39.2" cy="20.7" r="1.4" fill="rgba(255,255,255,0.9)" />
+              </motion.svg>
             </motion.button>
           )}
         </AnimatePresence>
@@ -1201,44 +1300,92 @@ export default function ChristmasCard({
           </motion.div>
         </div>
 
-        {/* Neat Grounded 4-Slot Gift Boxes — Tap ONE gift to open; on close it gently pops & fades away! */}
+        {/* Neat Grounded 4-Slot Gift Boxes — Tap ONE gift: exact colored box shakes/sparkles open -> modal -> closes & fades away! */}
         <div className="absolute inset-0 pointer-events-none z-[24]">
           <AnimatePresence>
             {giftState.items.map((item) => {
               const slotCfg = GIFT_SLOTS[item.slot] || GIFT_SLOTS[0];
               const imgSrc = GIFT_IMAGES[item.imgIdx % GIFT_IMAGES.length];
+              const isOpening = openingGiftUid === item.uid;
               const isUnwrapping = unwrappingGiftUid === item.uid;
               return (
                 <motion.button
                   key={`gift-${item.slot}-${item.uid}`}
                   type="button"
                   onClick={(e) => handleGiftBoxTap(e, item)}
-                  whileHover={isUnwrapping ? undefined : { scale: 1.09, y: -2 }}
-                  whileTap={isUnwrapping ? undefined : { scale: 0.9 }}
+                  whileHover={isOpening || isUnwrapping ? undefined : { scale: 1.09, y: -2 }}
+                  whileTap={isOpening || isUnwrapping ? undefined : { scale: 0.9 }}
                   initial={{ scale: 0.2, y: -6, opacity: 0 }}
                   animate={
-                    isUnwrapping
-                      ? { scale: [1, 1.32, 0.45], y: [0, -14, -22], opacity: [1, 0.9, 0], rotate: slotCfg.rotate + 14 }
-                      : { scale: 1, y: 0, opacity: 1, rotate: slotCfg.rotate }
+                    isOpening
+                      ? {
+                          scale: [1, 1.18, 1.12, 1.32, 1.4],
+                          rotate: [slotCfg.rotate, slotCfg.rotate - 10, slotCfg.rotate + 10, slotCfg.rotate - 8, 0],
+                          y: [0, -5, -8, -14, -18],
+                          opacity: 1,
+                        }
+                      : isUnwrapping
+                        ? { scale: [1.1, 1.32, 0.35], y: [0, -14, -24], opacity: [1, 0.85, 0], rotate: slotCfg.rotate + 16 }
+                        : { scale: 1, y: 0, opacity: 1, rotate: slotCfg.rotate }
                   }
                   exit={{ scale: 0.4, opacity: 0 }}
                   transition={
-                    isUnwrapping
-                      ? { duration: 0.82, ease: 'easeOut' }
-                      : { type: 'spring', stiffness: 250, damping: 18 }
+                    isOpening
+                      ? { duration: 0.74, ease: 'easeInOut' }
+                      : isUnwrapping
+                        ? { duration: 0.82, ease: 'easeOut' }
+                        : { type: 'spring', stiffness: 250, damping: 18 }
                   }
                   style={{
                     left: slotCfg.left,
                     bottom: slotCfg.bottom,
                     width: slotCfg.size,
-                    pointerEvents: isUnwrapping ? 'none' : 'auto',
+                    pointerEvents: isOpening || isUnwrapping ? 'none' : 'auto',
                   }}
                   aria-label="Open gift"
                   className="absolute flex flex-col items-center cursor-pointer bg-transparent border-0 p-0 focus:outline-none"
                 >
+                  {/* Golden sparkle pop right around the tapped colored box while opening */}
+                  {isOpening && (
+                    <div className="absolute inset-0 pointer-events-none z-[5]">
+                      {[
+                        { tx: -18, ty: -22, s: 7, c: '#fef08a' },
+                        { tx: 18,  ty: -20, s: 6, c: '#ffffff' },
+                        { tx: -22, ty: -4,  s: 5, c: '#fcd34d' },
+                        { tx: 22,  ty: -2,  s: 6, c: '#fde68a' },
+                        { tx: 0,   ty: -28, s: 8, c: '#ffffff' },
+                        { tx: -10, ty: -26, s: 5, c: '#fca5a5' },
+                        { tx: 12,  ty: -24, s: 5, c: '#a7f3d0' },
+                      ].map((sp, i) => (
+                        <motion.span
+                          key={i}
+                          initial={{ x: 0, y: 0, opacity: 0, scale: 0.2 }}
+                          animate={{ x: sp.tx, y: sp.ty, opacity: [0, 1, 1, 0], scale: [0.2, 1.3, 0.9, 0.2], rotate: 90 }}
+                          transition={{ duration: 0.72, delay: i * 0.04, ease: 'easeOut' }}
+                          style={{
+                            left: '50%',
+                            top: '40%',
+                            width: sp.s,
+                            height: sp.s,
+                            marginLeft: -sp.s / 2,
+                            marginTop: -sp.s / 2,
+                            backgroundColor: sp.c,
+                            clipPath: FOUR_POINT_STAR_CLIP,
+                            boxShadow: `0 0 8px ${sp.c}`,
+                          }}
+                          className="absolute"
+                        />
+                      ))}
+                    </div>
+                  )}
                   <img
                     src={imgSrc}
                     alt="Christmas Gift"
+                    style={
+                      isOpening
+                        ? { filter: 'brightness(1.32) drop-shadow(0 0 14px rgba(254,240,138,0.9))' }
+                        : undefined
+                    }
                     className="w-full h-auto object-contain relative z-[2] drop-shadow-[0_3px_5px_rgba(0,0,0,0.6)]"
                   />
                   <div className="w-[88%] h-2 -mt-1.5 rounded-full bg-black/55 blur-[2px] relative z-[1]" />
