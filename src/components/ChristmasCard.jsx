@@ -128,11 +128,6 @@ export default function ChristmasCard({
     if (onDaylightChange) onDaylightChange(sky.daylight);
   }, [sky.daylight, onDaylightChange]);
 
-  // Share gradual snow level with CalendarPage so snow slowly gathers around/on top of the big "7"
-  useEffect(() => {
-    if (onSnowLevelChange) onSnowLevelChange(snowLevel);
-  }, [snowLevel, onSnowLevelChange]);
-
   // Toggle 24-hour Time Preview Tool via Shift + C anywhere on Dec 25
   useEffect(() => {
     if (!isTop) return;
@@ -164,6 +159,11 @@ export default function ChristmasCard({
     } catch (_) {}
     return 0.06;
   });
+
+  // Share gradual snow level with CalendarPage so snow slowly gathers around/on top of the big "7"
+  useEffect(() => {
+    if (onSnowLevelChange) onSnowLevelChange(snowLevel);
+  }, [snowLevel, onSnowLevelChange]);
 
   // Always start with 0 gifts on card open so Santa visibly delivers Gift 1, 2, 3, 4 live!
   const [giftState, setGiftState] = useState({
