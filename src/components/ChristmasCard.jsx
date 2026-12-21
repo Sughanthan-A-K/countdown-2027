@@ -83,6 +83,9 @@ export default function ChristmasCard({
   const lastGiftIdRef = useRef(null);
   const hoWordIdRef = useRef(0);
   const hoPeaksRef = useRef([0.05, 0.48, 0.94]);
+  const isGiftModalOpenRef = useRef(false);
+  const storyResumeAtRef = useRef(0);
+  isGiftModalOpenRef.current = Boolean(openingGiftUid !== null || openedGift !== null);
 
   // Live 24-hour local sky cycle + optional Dev / Shift+C time preview slider
   const [liveHour, setLiveHour] = useState(getCurrentHourDecimal);
@@ -442,6 +445,8 @@ export default function ChristmasCard({
     const target = openedGiftTarget;
     setOpenedGift(null);
     setOpenedGiftTarget(null);
+    // Resume paused story smoothly 1 full second AFTER closing the gift modal!
+    storyResumeAtRef.current = Date.now() + 1000;
     if (!target) return;
     // Phase 2: Gently pop & fade away ONLY that opened gift box!
     setUnwrappingGiftUid(target.uid);
@@ -498,7 +503,7 @@ export default function ChristmasCard({
     });
   }, []);
 
-  // EXACT Story Circle (30s gap after "Merry Christmas!") + reveal Share button after Cycle 1 finishes
+  // PAUSE-AWARE Story Circle (freezes upcoming events while gift popup is open, resumes 1s after close!)
   useEffect(() => {
     if (!isTop) {
       setActiveEvent(null);
@@ -506,106 +511,12 @@ export default function ChristmasCard({
     }
 
     let cancelled = false;
-    const timers = [];
-    const after = (ms, fn) => {
+    const fxTimers = [];
+    const afterFx = (ms, fn) => {
       const t = setTimeout(() => {
         if (!cancelled) fn();
       }, ms);
-      timers.push(t);
-      return t;
-    };
-
-    const runCycle = () => {
-      if (cancelled) return;
-      const slot = giftStateRef.current.nextSlot % GIFT_SLOTS.length;
-      const imgIdx = giftStateRef.current.nextColorIdx % GIFT_IMAGES.length;
-      const slotCfg = GIFT_SLOTS[slot];
-      const side = slotCfg.side;
-      const sleighDir = side === 'left' ? 'ltr' : 'rtl';
-
-      // Step 1: Sneaky Gift Drop on `side`
-      eventIdRef.current += 1;
-      setSantaHandsEmpty(false);
-      setActiveEvent({ id: eventIdRef.current, type: 'drop-gift', side, slot, imgIdx });
-
-      after(2150, () => {
-        // Place the exact gift box on snow AND switch Santa to empty-handed waving pose!
-        setSantaHandsEmpty(true);
-        setGiftState((prev) => {
-          const uid = prev.nextUid;
-          const filtered = prev.items.filter((it) => it.slot !== slot);
-          return {
-            items: [...filtered, { slot, imgIdx, uid }],
-            nextSlot: (slot + 1) % GIFT_SLOTS.length,
-            nextColorIdx: (imgIdx + 1) % GIFT_IMAGES.length,
-            nextUid: uid + 1,
-          };
-        });
-      });
-
-      // Step 2: Santa peeks from the SAME `side` saying "Merry Christmas!"
-      after(5100, () => {
-        setSantaHandsEmpty(false);
-        eventIdRef.current += 1;
-        setActiveEvent({ id: eventIdRef.current, type: 'santa-peek', side });
-        after(620, () => {
-          playMerryChristmasVoice();
-        });
-      });
-
-      // Step 3: Rudolph peeks from the SAME `side`
-      after(8900, () => {
-        eventIdRef.current += 1;
-        setActiveEvent({ id: eventIdRef.current, type: 'reindeer-peek', side });
-      });
-
-      // Step 4: Smooth continuous sleigh flight — equal-gap rhythmic "Ho!" -> "Hoo!" -> "Hooo!" left behind in the sky!
-      after(12000, () => {
-        eventIdRef.current += 1;
-        setActiveEvent({ id: eventIdRef.current, type: 'sleigh', dir: sleighDir });
-        after(2350, () => {
-          playSleighAndHoHoHo();
-          const hoSteps = [
-            { text: 'Ho!',   delay: 0 },
-            { text: 'Hoo!',  delay: 520 },
-            { text: 'Hooo!', delay: 1040 },
-          ];
-          hoSteps.forEach((step, idx) => {
-            after(step.delay, () => {
-              let hx = 112 + idx * 38;
-              let hy = 112;
-              if (cardRef.current && sleighImgRef.current) {
-                const cRect = cardRef.current.getBoundingClientRect();
-                const sRect = sleighImgRef.current.getBoundingClientRect();
-                const centerSleighX = sRect.left - cRect.left + sRect.width * 0.34;
-                hx = Math.max(22, Math.min(cRect.width - 56, centerSleighX));
-                hy = Math.max(96, sRect.top - cRect.top - 12);
-              }
-              hoWordIdRef.current += 1;
-              const wid = hoWordIdRef.current;
-              setHoHoWords((prev) => [...prev, { id: wid, x: hx, y: hy, text: step.text }]);
-              after(1750, () => {
-                setHoHoWords((prev) => prev.filter((w) => w.id !== wid));
-              });
-            });
-          });
-        });
-      });
-
-      // Step 5: Clear sleigh after exit, unlock Share button after very first full story completes!
-      after(20200, () => {
-        setActiveEvent(null);
-        if (!firstCycleDoneRef.current) {
-          firstCycleDoneRef.current = true;
-          setShareReady(true);
-          if (onFirstCycleComplete) onFirstCycleComplete();
-        }
-      });
-
-      // Wait exact 30s AFTER "Merry Christmas!" (~5.7s + 30s = 35.7s) before next cycle
-      after(35700, () => {
-        runCycle();
-      });
+      fxTimers.push(t);
     };
 
     // === SMOOTH OPENING INTRO ===
@@ -614,17 +525,141 @@ export default function ChristmasCard({
     setIsLit(false);
     setShareReady(false);
     firstCycleDoneRef.current = false;
+    storyResumeAtRef.current = 0;
 
-    after(180, () => setTreeVisible(true));
-    after(2100, () => {
-      setIsLit(true);
-      setSparkleBurst((c) => c + 1);
-    });
-    after(4600, runCycle);
+    let phase = 'intro'; // 'intro' | 'cycle'
+    let elapsed = 0;
+    let flags = {};
+    let curSlot = 0;
+    let curImgIdx = 0;
+    let curSide = 'left';
+    let curSleighDir = 'ltr';
+
+    const resetCycleMeta = () => {
+      curSlot = giftStateRef.current.nextSlot % GIFT_SLOTS.length;
+      curImgIdx = giftStateRef.current.nextColorIdx % GIFT_IMAGES.length;
+      curSide = GIFT_SLOTS[curSlot].side;
+      curSleighDir = curSide === 'left' ? 'ltr' : 'rtl';
+      elapsed = 0;
+      flags = {};
+    };
+
+    const spawnHoWord = (text, fallbackIdx) => {
+      let hx = 112 + fallbackIdx * 38;
+      let hy = 112;
+      if (cardRef.current && sleighImgRef.current) {
+        const cRect = cardRef.current.getBoundingClientRect();
+        const sRect = sleighImgRef.current.getBoundingClientRect();
+        const centerSleighX = sRect.left - cRect.left + sRect.width * 0.34;
+        hx = Math.max(22, Math.min(cRect.width - 56, centerSleighX));
+        hy = Math.max(96, sRect.top - cRect.top - 12);
+      }
+      hoWordIdRef.current += 1;
+      const wid = hoWordIdRef.current;
+      setHoHoWords((prev) => [...prev, { id: wid, x: hx, y: hy, text }]);
+      afterFx(1750, () => {
+        setHoHoWords((prev) => prev.filter((w) => w.id !== wid));
+      });
+    };
+
+    const tickTimer = setInterval(() => {
+      if (cancelled) return;
+      // Hold story progression completely while a gift is opening / popup is open, or during the 1s post-close grace period!
+      if (isGiftModalOpenRef.current) return;
+      if (Date.now() < storyResumeAtRef.current) return;
+
+      elapsed += 100;
+
+      if (phase === 'intro') {
+        if (!flags.tree && elapsed >= 180) {
+          flags.tree = true;
+          setTreeVisible(true);
+        }
+        if (!flags.lit && elapsed >= 2100) {
+          flags.lit = true;
+          setIsLit(true);
+          setSparkleBurst((c) => c + 1);
+        }
+        if (elapsed >= 4600) {
+          phase = 'cycle';
+          resetCycleMeta();
+        }
+        return;
+      }
+
+      // === CYCLE PHASE (pauses naturally if user taps a gift between steps!) ===
+      if (!flags.dropStart && elapsed >= 0) {
+        flags.dropStart = true;
+        eventIdRef.current += 1;
+        setSantaHandsEmpty(false);
+        setActiveEvent({ id: eventIdRef.current, type: 'drop-gift', side: curSide, slot: curSlot, imgIdx: curImgIdx });
+      }
+      if (!flags.dropPlace && elapsed >= 2150) {
+        flags.dropPlace = true;
+        setSantaHandsEmpty(true);
+        setGiftState((prev) => {
+          const uid = prev.nextUid;
+          const filtered = prev.items.filter((it) => it.slot !== curSlot);
+          return {
+            items: [...filtered, { slot: curSlot, imgIdx: curImgIdx, uid }],
+            nextSlot: (curSlot + 1) % GIFT_SLOTS.length,
+            nextColorIdx: (curImgIdx + 1) % GIFT_IMAGES.length,
+            nextUid: uid + 1,
+          };
+        });
+      }
+      if (!flags.santaPeek && elapsed >= 5100) {
+        flags.santaPeek = true;
+        setSantaHandsEmpty(false);
+        eventIdRef.current += 1;
+        setActiveEvent({ id: eventIdRef.current, type: 'santa-peek', side: curSide });
+      }
+      if (!flags.merryVoice && elapsed >= 5720) {
+        flags.merryVoice = true;
+        playMerryChristmasVoice();
+      }
+      if (!flags.reindeerPeek && elapsed >= 8900) {
+        flags.reindeerPeek = true;
+        eventIdRef.current += 1;
+        setActiveEvent({ id: eventIdRef.current, type: 'reindeer-peek', side: curSide });
+      }
+      if (!flags.sleighStart && elapsed >= 12000) {
+        flags.sleighStart = true;
+        eventIdRef.current += 1;
+        setActiveEvent({ id: eventIdRef.current, type: 'sleigh', dir: curSleighDir });
+      }
+      if (!flags.ho1 && elapsed >= 14350) {
+        flags.ho1 = true;
+        playSleighAndHoHoHo();
+        spawnHoWord('Ho!', 0);
+      }
+      if (!flags.ho2 && elapsed >= 14870) {
+        flags.ho2 = true;
+        spawnHoWord('Hoo!', 1);
+      }
+      if (!flags.ho3 && elapsed >= 15390) {
+        flags.ho3 = true;
+        spawnHoWord('Hooo!', 2);
+      }
+      if (!flags.clearEvent && elapsed >= 20200) {
+        flags.clearEvent = true;
+        setActiveEvent(null);
+        if (!firstCycleDoneRef.current) {
+          firstCycleDoneRef.current = true;
+          setShareReady(true);
+          if (onFirstCycleComplete) onFirstCycleComplete();
+        }
+      }
+      // Wait exact 30s AFTER "Merry Christmas!" (~5.72s + 30s = 35.72s) before next cycle
+      if (elapsed >= 35700) {
+        resetCycleMeta();
+      }
+    }, 100);
 
     return () => {
       cancelled = true;
-      timers.forEach(clearTimeout);
+      clearInterval(tickTimer);
+      fxTimers.forEach(clearTimeout);
     };
   }, [isTop]);
 
@@ -1088,16 +1123,71 @@ export default function ChristmasCard({
           }}
         />
 
-        {/* Distant Outdoor Pine Forest Silhouette */}
+        {/* Two-Layer Natural Evergreen Pine Forest (lush green conifers in daylight, serene misty pine at night!) */}
         <svg
           viewBox="0 0 340 120"
           preserveAspectRatio="none"
-          className="absolute bottom-[16%] left-0 right-0 w-full h-[108px] pointer-events-none z-[5] opacity-80"
+          className="absolute bottom-[15.5%] left-0 right-0 w-full h-[116px] pointer-events-none z-[5]"
         >
-          <path
-            d="M0 120 L0 86 L16 60 L28 84 L42 52 L56 82 L72 64 L84 86 L98 46 L114 82 L128 66 L142 84 L162 56 L178 86 L198 54 L214 84 L232 62 L248 86 L264 50 L280 82 L296 64 L310 86 L326 58 L340 84 L340 120 Z"
-            fill={sky.forest}
-          />
+          {/* Far misty evergreen pine row */}
+          <g fill={sky.forestFar} opacity={sky.daylight > 0.3 ? 0.85 : 0.72}>
+            {[
+              { x: 18,  y: 44, s: 0.78 },
+              { x: 56,  y: 38, s: 0.86 },
+              { x: 96,  y: 42, s: 0.8  },
+              { x: 138, y: 34, s: 0.92 },
+              { x: 186, y: 38, s: 0.86 },
+              { x: 228, y: 34, s: 0.94 },
+              { x: 274, y: 40, s: 0.84 },
+              { x: 318, y: 44, s: 0.78 },
+            ].map((t, i) => (
+              <g key={`far-${i}`} transform={`translate(${t.x}, ${t.y}) scale(${t.s})`}>
+                <polygon points="0,0 -11,22 11,22" />
+                <polygon points="0,12 -15,40 15,40" />
+                <polygon points="0,28 -19,62 19,62" />
+                <polygon points="0,46 -22,88 22,88" />
+              </g>
+            ))}
+            <rect x="0" y="92" width="340" height="30" />
+          </g>
+
+          {/* Closer lush detailed evergreen pine trees with sunlit green & faint frosted upper tips */}
+          <g>
+            {[
+              { x: 6,   y: 46, s: 0.88 },
+              { x: 40,  y: 52, s: 0.8  },
+              { x: 78,  y: 42, s: 0.95 },
+              { x: 118, y: 54, s: 0.78 },
+              { x: 222, y: 52, s: 0.8  },
+              { x: 262, y: 42, s: 0.95 },
+              { x: 300, y: 50, s: 0.84 },
+              { x: 334, y: 44, s: 0.9  },
+            ].map((t, i) => (
+              <g key={`near-${i}`} transform={`translate(${t.x}, ${t.y}) scale(${t.s})`}>
+                {/* Deep lush pine body */}
+                <g fill={sky.forestNear}>
+                  <polygon points="0,0 -10,20 10,20" />
+                  <polygon points="0,12 -15,36 15,36" />
+                  <polygon points="0,26 -19,54 19,54" />
+                  <polygon points="0,42 -23,78 23,78" />
+                </g>
+                {/* Natural lighter evergreen bough highlight edge (reads super lush in daytime!) */}
+                <g fill={sky.forestHighlight} opacity={0.42 + sky.daylight * 0.45}>
+                  <polygon points="0,0 -9,18 -1,14" />
+                  <polygon points="0,12 -14,32 -2,28" />
+                  <polygon points="0,26 -17,49 -3,44" />
+                  <polygon points="0,42 -21,70 -4,63" />
+                </g>
+                {/* Subtle powdery snow edge tips */}
+                <g fill="rgba(241,245,249,0.55)" opacity={0.22 + sky.daylight * 0.25}>
+                  <polygon points="0,0 -6,11 0,9 5,11" />
+                  <polygon points="-4,16 -12,26 -3,23" />
+                  <polygon points="4,16 12,26 3,23" />
+                </g>
+              </g>
+            ))}
+            <rect x="0" y="96" width="340" height="26" fill={sky.forestNear} />
+          </g>
         </svg>
 
         {/* Stationary Tinker Bell pixie-dust sparkles left behind in exact card spot */}
