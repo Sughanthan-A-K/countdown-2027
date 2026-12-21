@@ -811,17 +811,17 @@ export default function ChristmasCard({
   const snowflakes = useMemo(
     () =>
       Array.from({ length: 30 }, (_, i) => {
-        const layer = i % 3; // 0 = tiny soft distant dot, 1 = medium crystal snowflake, 2 = larger crisp crystal snowflake
+        const layer = i % 3; // 0 = tiny distant snow dot, 1 = delicate small crystal snowflake, 2 = natural foreground crystal snowflake
         return {
           id: i,
           layer,
           left: `${(i * 19 + 5) % 98}%`,
-          size: layer === 2 ? 12 + (i % 3) * 2.5 : layer === 1 ? 8 + (i % 2) * 2 : 2.2,
-          duration: layer === 2 ? 6.2 + (i % 3) * 1.1 : layer === 1 ? 7.6 + (i % 4) * 1.2 : 9.4 + (i % 3) * 1.4,
+          size: layer === 2 ? 7 + (i % 3) * 1.0 : layer === 1 ? 4.5 + (i % 2) * 1.0 : 1.7,
+          duration: layer === 2 ? 6.4 + (i % 3) * 1.1 : layer === 1 ? 7.8 + (i % 4) * 1.2 : 9.6 + (i % 3) * 1.4,
           delay: -(i * 0.65),
-          drift: i % 2 === 0 ? 12 + layer * 4 : -(12 + layer * 4),
+          drift: i % 2 === 0 ? 11 + layer * 3 : -(11 + layer * 3),
           spinDir: i % 2 === 0 ? 360 : -360,
-          opacity: layer === 2 ? 0.92 : layer === 1 ? 0.72 : 0.45,
+          opacity: layer === 2 ? 0.8 : layer === 1 ? 0.62 : 0.4,
         };
       }),
     []
