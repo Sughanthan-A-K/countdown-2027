@@ -1307,6 +1307,15 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
                 <div className="flex-1 w-full relative z-10 pointer-events-none" />
 
                 <div className="pb-4 sm:pb-5 flex flex-col items-center justify-center w-full z-30 relative gap-0 pointer-events-none">
+                  <span
+                    className={`font-bold text-[10px] sm:text-xs tracking-[0.22em] uppercase mb-0.5 transition-colors duration-500 ${
+                      xmasDaylight > 0.55
+                        ? 'text-amber-100 drop-shadow-[0_1px_5px_rgba(5,12,23,0.95)]'
+                        : 'text-amber-300 drop-shadow-[0_1px_6px_rgba(0,0,0,0.95)]'
+                    }`}
+                  >
+                    Today
+                  </span>
                   <div className="flex items-baseline gap-1 relative">
                     {(() => {
                       // Always starts at 0 (completely clean red "7") and builds slowly as snow falls!
