@@ -1081,9 +1081,10 @@ export default function SignatureTimeMachine({
                         ? 58
                         : 100;
             const activeCells = batteryPct <= 0 ? 0 : Math.ceil((batteryPct / 100) * 6);
-            const isCrit = batteryPct > 0 && batteryPct <= 32;
-            const isMid = batteryPct > 32 && batteryPct <= 58;
-            const isBurnt = batteryPct === 0;
+            // Exact 6-layer rule: 6-5 = GREEN, 4-3 = YELLOW, 2-1 = RED, 0 = BURNT OUT
+            const isCrit = activeCells >= 1 && activeCells <= 2;
+            const isMid = activeCells >= 3 && activeCells <= 4;
+            const isBurnt = activeCells === 0;
             const cellColorOn = isCrit
               ? 'linear-gradient(90deg, #991b1b 0%, #ef4444 35%, #fca5a5 52%, #dc2626 78%, #7f1d1d 100%)'
               : isMid

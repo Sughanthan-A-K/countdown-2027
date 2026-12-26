@@ -55,12 +55,12 @@ const AMBIENT_EMBERS = Array.from({ length: 16 }, (_, i) => ({
 function CrashedOrangeTimeMachine({ landed, timelineLabel }) {
   const [leverPulled, setLeverPulled] = useState(false);
   const [isAttempting, setIsAttempting] = useState(false);
-  const [pullCount, setPullCount] = useState(0); // 0 -> 28% RED, 1 -> 16% RED, 2 -> 6% RED, 3+ -> 0% DEAD!
+  const [pullCount, setPullCount] = useState(0); // 0-2 -> 1 LAST RED cell (progressively dimmer), 3+ -> 0% OFF!
   const [sparkBurst, setSparkBurst] = useState(0);
   const [signalGlitch, setSignalGlitch] = useState(false);
   const [dimFlicker, setDimFlicker] = useState(false);
 
-  const batteryLevel = pullCount === 0 ? 28 : pullCount === 1 ? 16 : pullCount === 2 ? 6 : 0;
+  const batteryLevel = pullCount === 0 ? 16 : pullCount === 1 ? 11 : pullCount === 2 ? 6 : 0;
   const isBatteryDead = batteryLevel === 0;
 
   const audioCtxRef = useRef(null);
