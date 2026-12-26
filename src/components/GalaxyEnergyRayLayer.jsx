@@ -16,6 +16,7 @@ export const PLANET_ORDER = [
     glow: 'rgba(249, 115, 22, 0.78)',
     halo: 'rgba(253, 186, 116, 0.42)',
     zoomScale: 1.95,
+    overviewZoom: 1.0,
     curveBend: 0.16,
   },
   {
@@ -27,6 +28,7 @@ export const PLANET_ORDER = [
     glow: 'rgba(45, 212, 191, 0.76)',
     halo: 'rgba(153, 246, 228, 0.40)',
     zoomScale: 2.05,
+    overviewZoom: 1.08,
     curveBend: 0.18,
   },
   {
@@ -38,6 +40,7 @@ export const PLANET_ORDER = [
     glow: 'rgba(192, 132, 252, 0.78)',
     halo: 'rgba(233, 213, 255, 0.42)',
     zoomScale: 2.15,
+    overviewZoom: 1.18,
     curveBend: -0.18,
   },
   {
@@ -49,6 +52,7 @@ export const PLANET_ORDER = [
     glow: 'rgba(251, 191, 36, 0.76)',
     halo: 'rgba(253, 230, 138, 0.40)',
     zoomScale: 1.75,
+    overviewZoom: 1.28,
     curveBend: 0.16,
   },
   {
@@ -59,7 +63,8 @@ export const PLANET_ORDER = [
     accentRgb: '251, 191, 36',
     glow: 'rgba(244, 63, 94, 0.80)',
     halo: 'rgba(254, 205, 211, 0.45)',
-    zoomScale: 2.65,
+    zoomScale: 2.55,
+    overviewZoom: 1.44,
     curveBend: -0.26, // arcs softly above Tiny Blue Earth so Earth stays untouched until last
   },
   {
@@ -70,7 +75,8 @@ export const PLANET_ORDER = [
     accentRgb: '224, 242, 254',
     glow: 'rgba(125, 211, 252, 0.90)',
     halo: 'rgba(186, 230, 253, 0.56)',
-    zoomScale: 3.15,
+    zoomScale: 2.95,
+    overviewZoom: 1.88,
     curveBend: -0.14,
   },
 ];
@@ -123,10 +129,11 @@ function buildNebulaPuffs(p0, p1, fromMeta, toMeta, bend, segSeed, isResidual) {
     const x = bx + nx * swirlOffset;
     const y = by + ny * swirlOffset;
 
-    // Gradually grows richer, wider & more luminous as it nears the destination planet
+    // Gradually tapers in size as we zoom deeper toward smaller distant worlds
+    const depthTaper = Math.max(0.58, 1 - (segSeed % 17) * 0.015);
     const energyRamp = 0.55 + t * 0.65;
-    const baseW = (52 + r2 * 48) * (0.78 + t * 0.35);
-    const baseH = (32 + r3 * 30) * (0.8 + t * 0.3);
+    const baseW = (50 + r2 * 44) * (0.82 + t * 0.25) * depthTaper;
+    const baseH = (30 + r3 * 28) * (0.82 + t * 0.22) * depthTaper;
 
     // Blend color seamlessly through soft indigo-ivory galactic gas in the middle
     const midTint = '165, 180, 252';
@@ -170,7 +177,7 @@ function buildNebulaPuffs(p0, p1, fromMeta, toMeta, bend, segSeed, isResidual) {
 export default function GalaxyEnergyRayLayer({
   size,
   points,
-  raySegments, // [{ fromIdx, toIdx, key, intensity: 'tease' | 'power', duration, isResidual }]
+  raySegments, // [{ fromIdx, toIdx, key, duration, fading }]
 }) {
   const renderedSegments = useMemo(() => {
     if (!size.width || !size.height || !points || points.length < 6) return [];
@@ -213,47 +220,43 @@ export default function GalaxyEnergyRayLayer({
       `}</style>
 
       {renderedSegments.map((seg) => {
-        const isResidual = Boolean(seg.isResidual);
-        const isTease = seg.intensity === 'tease';
-        const dur = seg.duration || 2.5;
+        const dur = seg.duration || 2.35;
+        const isFading = Boolean(seg.fading);
+        // Taper gently per destination planet index so trail matches smaller planets gracefully
+        const segScale = Math.max(0.56, 1 - seg.fromIdx * 0.1);
 
         return (
-          <div key={seg.key} className="absolute inset-0">
+          <div
+            key={seg.key}
+            style={{
+              opacity: isFading ? 0 : 1,
+              transition: isFading ? 'opacity 1.35s ease-out' : 'opacity 0.25s ease-in',
+            }}
+            className="absolute inset-0"
+          >
             {seg.puffs.map((puff) => {
-              // Stagger puffs organically along the path so gas clouds visibly swirl & spread toward the next planet!
-              const delay = isResidual ? 0 : puff.t * dur * 0.86;
-              const opScale = isTease ? 0.82 : 1.0;
+              const delay = puff.t * dur * 0.86;
+              const pw = puff.w * segScale;
+              const ph = puff.h * segScale;
 
               return (
                 <motion.div
                   key={puff.id}
-                  initial={
-                    isResidual
-                      ? { opacity: puff.op, scale: 1 }
-                      : { opacity: 0, scale: 0.28 }
-                  }
-                  animate={
-                    isResidual
-                      ? { opacity: puff.op, scale: 1 }
-                      : {
-                          opacity: [0, puff.op * opScale * 1.15, puff.op * opScale],
-                          scale: [0.28, 1.08, 1],
-                        }
-                  }
-                  transition={
-                    isResidual
-                      ? { duration: 1.0, ease: 'easeOut' }
-                      : {
-                          duration: 0.95,
-                          delay,
-                          ease: [0.22, 0.9, 0.32, 1],
-                        }
-                  }
+                  initial={{ opacity: 0, scale: 0.28 }}
+                  animate={{
+                    opacity: [0, puff.op * 1.15, puff.op],
+                    scale: [0.28, 1.08, 1],
+                  }}
+                  transition={{
+                    duration: 0.95,
+                    delay,
+                    ease: [0.22, 0.9, 0.32, 1],
+                  }}
                   style={{
-                    left: `${puff.x - puff.w * 0.5}px`,
-                    top: `${puff.y - puff.h * 0.5}px`,
-                    width: `${puff.w}px`,
-                    height: `${puff.h}px`,
+                    left: `${puff.x - pw * 0.5}px`,
+                    top: `${puff.y - ph * 0.5}px`,
+                    width: `${pw}px`,
+                    height: `${ph}px`,
                     mixBlendMode: 'screen',
                     willChange: 'transform, opacity',
                   }}

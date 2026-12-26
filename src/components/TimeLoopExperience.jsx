@@ -841,26 +841,35 @@ function RealDeckCard({ card, isDarkMode }) {
   );
 }
 
-export default function TimeLoopExperience({ active, isDarkMode = true }) {
+export default function TimeLoopExperience({
+  active,
+  isDarkMode = true,
+  initialStage = 'rewind',
+  stageJumpNonce = 0,
+  devPlanetJump = null, // null | { idx: 0..5, nonce: number }
+}) {
   const [eraId, setEraId] = useState('present');
   const [cards, setCards] = useState(() => [makeNextCard(0, 'present', 0)]);
   const [activeWipe, setActiveWipe] = useState(null);
   const [galaxyCutReady, setGalaxyCutReady] = useState(false);
   const [galaxyTextPhase, setGalaxyTextPhase] = useState('hidden');
 
-  // Stage 1 — Cosmic Energy Ray Galaxy Navigation State
+  // Stage 1 — Cosmic Nebula Trail Galaxy Navigation State
   const [galaxyInteractive, setGalaxyInteractive] = useState(false);
   const [navStarted, setNavStarted] = useState(false);
-  const [activePlanetIdx, setActivePlanetIdx] = useState(0); // 0..5 (Saturn -> Ocean -> Terracotta -> Violet -> Ruby -> Earth)
-  const [completedCount, setCompletedCount] = useState(0);   // planets < completedCount are dimmed & done
-  const [planetReady, setPlanetReady] = useState(false);     // true ONLY when ray has arrived and planet glows
-  const [enteredPlanetIdx, setEnteredPlanetIdx] = useState(null); // null | 0..5 (temporary Stage 1 placeholder)
+  const [activePlanetIdx, setActivePlanetIdx] = useState(0); // Orange -> Green -> Violet -> Yellow Ring -> Red Ring -> Blue
+  const [completedCount, setCompletedCount] = useState(0);
+  const [planetReady, setPlanetReady] = useState(false);
+  const [enteredPlanetIdx, setEnteredPlanetIdx] = useState(null);
+  const [rayVisible, setRayVisible] = useState(false);
+  const [rayFading, setRayFading] = useState(false);
   const [galaxySize, setGalaxySize] = useState({ width: 0, height: 0 });
   const [planetPoints, setPlanetPoints] = useState([]);
 
   const galaxyBoxRef = useRef(null);
   const planetRefs = useRef([]);
   const rayArrivalTimerRef = useRef(null);
+  const rayFadeTimerRef = useRef(null);
 
   const audioCtxRef = useRef(null);
   const eraIdRef = useRef('present');
@@ -979,20 +988,31 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
     } catch (_) {}
   };
 
-  // Measure live planet centers inside the galaxy container (accounts for slow drift + responsive phones)
+  // Measure live unscaled planet centers inside the galaxy container
   const measurePlanets = () => {
     const box = galaxyBoxRef.current;
     if (!box) return;
     const br = box.getBoundingClientRect();
     if (!br.width || !br.height) return;
+    // Also read camera div's current live scale so coordinates stay accurate even at progressive zoom > 1!
+    const camEl = box.firstElementChild;
+    let curScale = 1;
+    let camCenterX = br.left + br.width * 0.5;
+    let camCenterY = br.top + br.height * 0.5;
+    if (camEl) {
+      const cr = camEl.getBoundingClientRect();
+      if (cr.width > 0) curScale = cr.width / br.width;
+      camCenterX = cr.left + cr.width * 0.5;
+      camCenterY = cr.top + cr.height * 0.5;
+    }
     const pts = PLANET_ORDER.map((_, idx) => {
       const el = planetRefs.current[idx];
       if (!el) return null;
       const r = el.getBoundingClientRect();
-      // Normalize back to unscaled container coords
-      const cx = r.left - br.left + r.width * 0.5;
-      const cy = r.top - br.top + r.height * 0.5;
-      // Clamp partially-clipped edge planet (Terracotta) to its visible sunlit dome inside viewport
+      const sx = r.left + r.width * 0.5;
+      const sy = r.top + r.height * 0.5;
+      const cx = (sx - camCenterX) / curScale + br.width * 0.5;
+      const cy = (sy - camCenterY) / curScale + br.height * 0.5;
       return {
         x: Math.max(26, Math.min(br.width - 26, cx)),
         y: Math.max(26, Math.min(br.height - 26, cy)),
@@ -1026,6 +1046,35 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
   useEffect(() => {
     if (!active) return;
 
+    const clearRayTimers = () => {
+      if (rayArrivalTimerRef.current) { clearTimeout(rayArrivalTimerRef.current); rayArrivalTimerRef.current = null; }
+      if (rayFadeTimerRef.current) { clearTimeout(rayFadeTimerRef.current); rayFadeTimerRef.current = null; }
+    };
+    clearRayTimers();
+
+    // Shift + N Direct Galaxy jump: skip entire 40s rewind & open interactive Galaxy instantly!
+    if (initialStage === 'galaxy') {
+      deckStopRef.current = true;
+      if (deckTimerRef.current) { clearTimeout(deckTimerRef.current); deckTimerRef.current = null; }
+      setActiveWipe(null);
+      setEraId('cosmos');
+      setGalaxyCutReady(true);
+      setGalaxyTextPhase('done');
+      setGalaxyInteractive(true);
+      setNavStarted(false);
+      setActivePlanetIdx(0);
+      setCompletedCount(0);
+      setPlanetReady(false);
+      setEnteredPlanetIdx(null);
+      setRayVisible(false);
+      setRayFading(false);
+      const t = setTimeout(measurePlanets, 80);
+      return () => {
+        clearTimeout(t);
+        clearRayTimers();
+      };
+    }
+
     eraIdRef.current = 'present';
     cardIdxRef.current = 0;
     eraTickRef.current = 0;
@@ -1041,10 +1090,8 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
     setCompletedCount(0);
     setPlanetReady(false);
     setEnteredPlanetIdx(null);
-    if (rayArrivalTimerRef.current) {
-      clearTimeout(rayArrivalTimerRef.current);
-      rayArrivalTimerRef.current = null;
-    }
+    setRayVisible(false);
+    setRayFading(false);
 
     let cancelled = false;
     const timers = [];
@@ -1123,8 +1170,35 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
         clearTimeout(rayArrivalTimerRef.current);
         rayArrivalTimerRef.current = null;
       }
+      if (rayFadeTimerRef.current) {
+        clearTimeout(rayFadeTimerRef.current);
+        rayFadeTimerRef.current = null;
+      }
     };
-  }, [active]);
+  }, [active, initialStage, stageJumpNonce]);
+
+  // Dev Toolbox (Shift + N) 1-click jump straight to any planet's glow + progressive zoom
+  useEffect(() => {
+    if (!active || !devPlanetJump) return;
+    if (rayArrivalTimerRef.current) { clearTimeout(rayArrivalTimerRef.current); rayArrivalTimerRef.current = null; }
+    if (rayFadeTimerRef.current) { clearTimeout(rayFadeTimerRef.current); rayFadeTimerRef.current = null; }
+    const targetIdx = Math.max(0, Math.min(PLANET_ORDER.length - 1, devPlanetJump.idx));
+    deckStopRef.current = true;
+    setActiveWipe(null);
+    setEraId('cosmos');
+    setGalaxyCutReady(true);
+    setGalaxyTextPhase('done');
+    setGalaxyInteractive(true);
+    setNavStarted(true);
+    setEnteredPlanetIdx(null);
+    setCompletedCount(targetIdx);
+    setActivePlanetIdx(targetIdx);
+    setPlanetReady(true);
+    setRayVisible(false);
+    setRayFading(false);
+    const t = setTimeout(measurePlanets, 100);
+    return () => clearTimeout(t);
+  }, [active, devPlanetJump]);
 
   // Stage 1 Handlers
   const handleGalaxyFirstTap = () => {
@@ -1132,7 +1206,9 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
     measurePlanets();
     setNavStarted(true);
     setActivePlanetIdx(0);
-    setPlanetReady(true); // First destination planet (Golden Saturn) glows immediately & ray emerges toward Ocean!
+    setPlanetReady(true); // First destination planet (Orange / Terracotta) glows cleanly!
+    setRayVisible(false);
+    setRayFading(false);
     if (navigator.vibrate) navigator.vibrate(18);
     playCosmicChime(293.66, 1.5, 0.05);
   };
@@ -1157,80 +1233,89 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
     const nextCompleted = Math.max(completedCount, justDoneIdx + 1);
     setCompletedCount(nextCompleted);
 
+    if (rayArrivalTimerRef.current) clearTimeout(rayArrivalTimerRef.current);
+    if (rayFadeTimerRef.current) clearTimeout(rayFadeTimerRef.current);
+
     if (nextCompleted < PLANET_ORDER.length) {
-      // Wait for the camera pull-back slightly, then travel power energy ray -> next planet
+      // Show single guiding nebula cloud trail -> next planet, zoom smoothly deeper,
+      // ignite next planet on arrival, then FADE OUT the trail cleanly!
       setActivePlanetIdx(nextCompleted);
       setPlanetReady(false);
+      setRayVisible(true);
+      setRayFading(false);
       playCosmicChime(246.94, 1.8, 0.04);
 
-      if (rayArrivalTimerRef.current) clearTimeout(rayArrivalTimerRef.current);
-      // Ray travels ~2.3s; ONLY when it reaches the next planet does that planet ignite & become clickable!
       rayArrivalTimerRef.current = setTimeout(() => {
         setPlanetReady(true);
+        setRayFading(true); // Smoothly fade the nebula trail away now that it guided the user!
         if (navigator.vibrate) navigator.vibrate(15);
         playCosmicChime(440 + nextCompleted * 52, 1.2, 0.045);
-      }, 2400);
+
+        rayFadeTimerRef.current = setTimeout(() => {
+          setRayVisible(false);
+          setRayFading(false);
+        }, 1450);
+      }, 2350);
     } else {
       // Returned from Pale Blue Home (all 6 visited)
       setPlanetReady(false);
+      setRayVisible(false);
+      setRayFading(false);
       playCosmicChime(523.25, 2.2, 0.055);
     }
   };
 
-  // Build active + residual cosmic nebula cloud trail segments
+  // Single temporary guiding nebula cloud trail (fades away cleanly after arrival!)
   const raySegments = useMemo(() => {
-    if (!navStarted || completedCount === 0) return [];
-    const list = [];
-
-    // Prior completed segments stay as thin subtle residual filaments across space
-    for (let i = 0; i < completedCount - 1; i++) {
-      list.push({
-        key: `ray-res-${i}-${i + 1}`,
-        fromIdx: i,
-        toIdx: i + 1,
-        isResidual: true,
-      });
+    if (!navStarted || !rayVisible || completedCount <= 0 || completedCount >= PLANET_ORDER.length) {
+      return [];
     }
-
-    // Active energy ray powering from the just-completed planet -> next destination planet!
-    if (completedCount < PLANET_ORDER.length) {
-      list.push({
-        key: `ray-pow-${completedCount - 1}-${completedCount}`,
+    return [
+      {
+        key: `ray-guide-${completedCount - 1}-${completedCount}`,
         fromIdx: completedCount - 1,
         toIdx: completedCount,
-        intensity: 'power',
-        duration: 2.35,
-        isResidual: false,
-      });
-    } else {
-      // Journey complete: keep final link softly lit into Home (Pale Blue Earth)
-      list.push({
-        key: `ray-res-${PLANET_ORDER.length - 2}-${PLANET_ORDER.length - 1}`,
-        fromIdx: PLANET_ORDER.length - 2,
-        toIdx: PLANET_ORDER.length - 1,
-        isResidual: true,
-      });
-    }
+        duration: 2.3,
+        fading: rayFading,
+      },
+    ];
+  }, [navStarted, rayVisible, rayFading, completedCount]);
 
-    return list;
-  }, [navStarted, completedCount]);
-
-  // Smooth GPU camera zoom transform targeting the entered planet while preserving surrounding cosmos
+  // Smooth GPU progressive camera zoom:
+  // - Overview zooms progressively deeper (1.0 -> 1.88) toward Tiny Pale-Blue Earth as planets are completed!
+  // - Pan offsets are strictly clamped inside the viewport so black void edges never appear!
   const cameraTarget = useMemo(() => {
-    if (enteredPlanetIdx === null || !galaxySize.width || !planetPoints[enteredPlanetIdx]) {
-      return { scale: 1, x: 0, y: 0 };
-    }
-    const p = planetPoints[enteredPlanetIdx];
-    const meta = PLANET_ORDER[enteredPlanetIdx];
-    const scale = meta.zoomScale;
+    if (!galaxySize.width || !galaxySize.height) return { scale: 1, x: 0, y: 0 };
     const cx = galaxySize.width * 0.5;
     const cy = galaxySize.height * 0.5;
+
+    if (enteredPlanetIdx !== null && planetPoints[enteredPlanetIdx]) {
+      const p = planetPoints[enteredPlanetIdx];
+      const scale = PLANET_ORDER[enteredPlanetIdx].zoomScale;
+      return {
+        scale,
+        x: (cx - p.x) * scale,
+        y: (cy - p.y) * scale,
+      };
+    }
+
+    // Progressive overview zoom toward the active/next planet
+    const targetIdx = Math.min(PLANET_ORDER.length - 1, completedCount);
+    const scale = PLANET_ORDER[targetIdx]?.overviewZoom || 1;
+    if (scale <= 1.001 || !planetPoints[targetIdx]) {
+      return { scale: 1, x: 0, y: 0 };
+    }
+    const p = planetPoints[targetIdx];
+    const maxTx = (galaxySize.width * (scale - 1)) * 0.5;
+    const maxTy = (galaxySize.height * (scale - 1)) * 0.5;
+    const rawTx = (cx - p.x) * (scale - 0.55);
+    const rawTy = (cy - p.y) * (scale - 0.55);
     return {
       scale,
-      x: (cx - p.x) * scale,
-      y: (cy - p.y) * scale,
+      x: Math.max(-maxTx, Math.min(maxTx, rawTx)),
+      y: Math.max(-maxTy, Math.min(maxTy, rawTy)),
     };
-  }, [enteredPlanetIdx, galaxySize, planetPoints]);
+  }, [enteredPlanetIdx, completedCount, galaxySize, planetPoints]);
 
   if (!active) return null;
 
@@ -1353,7 +1438,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
                   style={{
                     willChange: 'transform, opacity',
                     backfaceVisibility: 'hidden',
-                    opacity: isCompleted ? 0.34 : isAllDoneHome ? 1 : 0.85,
+                    opacity: isAllDoneHome ? 1 : 0.85,
                     cursor: isActiveReady ? 'pointer' : 'default',
                     pointerEvents: isActiveReady ? 'auto' : 'none',
                     transition: 'opacity 1.1s ease, filter 1.1s ease',
@@ -1392,8 +1477,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
                   style={{
                     willChange: 'transform, opacity',
                     backfaceVisibility: 'hidden',
-                    opacity: isCompleted ? 0.34 : 0.92,
-                    filter: isCompleted ? 'saturate(0.32) brightness(0.72)' : 'none',
+                    opacity: 0.92,
                     cursor: isActiveReady ? 'pointer' : 'default',
                     pointerEvents: isActiveReady ? 'auto' : 'none',
                     transition: 'opacity 1.1s ease, filter 1.1s ease',
@@ -1445,8 +1529,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
                   style={{
                     willChange: 'transform, opacity',
                     backfaceVisibility: 'hidden',
-                    opacity: isCompleted ? 0.34 : 1,
-                    filter: isCompleted ? 'saturate(0.32) brightness(0.72)' : 'none',
+                    opacity: 1,
                     cursor: isActiveReady ? 'pointer' : 'default',
                     pointerEvents: isActiveReady ? 'auto' : 'none',
                     transition: 'opacity 1.1s ease, filter 1.1s ease',
@@ -1492,8 +1575,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
                   style={{
                     willChange: 'transform, opacity',
                     backfaceVisibility: 'hidden',
-                    opacity: isCompleted ? 0.34 : 1,
-                    filter: isCompleted ? 'saturate(0.32) brightness(0.72)' : 'none',
+                    opacity: 1,
                     cursor: isActiveReady ? 'pointer' : 'default',
                     pointerEvents: isActiveReady ? 'auto' : 'none',
                     transition: 'opacity 1.1s ease, filter 1.1s ease',
@@ -1538,8 +1620,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
                   style={{
                     willChange: 'transform, opacity',
                     backfaceVisibility: 'hidden',
-                    opacity: isCompleted ? 0.34 : 1,
-                    filter: isCompleted ? 'saturate(0.32) brightness(0.72)' : 'none',
+                    opacity: 1,
                     cursor: isActiveReady ? 'pointer' : 'default',
                     pointerEvents: isActiveReady ? 'auto' : 'none',
                     transition: 'opacity 1.1s ease, filter 1.1s ease',
@@ -1600,8 +1681,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
                   style={{
                     willChange: 'transform, opacity',
                     backfaceVisibility: 'hidden',
-                    opacity: isCompleted ? 0.34 : 1,
-                    filter: isCompleted ? 'saturate(0.32) brightness(0.72)' : 'none',
+                    opacity: 1,
                     cursor: isActiveReady ? 'pointer' : 'default',
                     pointerEvents: isActiveReady ? 'auto' : 'none',
                     transition: 'opacity 1.1s ease, filter 1.1s ease',

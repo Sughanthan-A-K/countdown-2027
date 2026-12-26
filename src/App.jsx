@@ -491,6 +491,10 @@ function App() {
   // When toolbox opens: directly go to the moment right before shatter (vedikurathuku munnadi moment)
   useEffect(() => {
     const handleKeyDown = (e) => {
+      if (e.shiftKey && (e.key === 'N' || e.key === 'n')) {
+        e.preventDefault();
+        setShowNewYearToolbox((prev) => !prev);
+      }
       if (e.shiftKey && (e.key === 'T' || e.key === 't')) {
         e.preventDefault();
         setShowLightToolbox(prev => {
@@ -524,6 +528,10 @@ function App() {
   const isDec31Card = calendarDate.getFullYear() === 2026 && calendarDate.getMonth() === 11 && calendarDate.getDate() === 31;
   const isDec31TimeLoopCard = isDec31Card && (isDevMode || hasGandhiKey);
   const [showTimeLoop, setShowTimeLoop] = useState(false);
+  const [showNewYearToolbox, setShowNewYearToolbox] = useState(false);
+  const [timeLoopInitialStage, setTimeLoopInitialStage] = useState('rewind'); // 'rewind' | 'galaxy'
+  const [timeLoopJumpNonce, setTimeLoopJumpNonce] = useState(0);
+  const [timeLoopDevPlanet, setTimeLoopDevPlanet] = useState(null); // null | { idx: 0..5, nonce }
   const forceDec16Dark = isDec16Card || doomsdayMediaPhase === 'video';
   const effectiveDarkMode = isSharedCardView 
     ? (sharedCardData?.type === 'diwali' ? isDarkMode : false) 
@@ -2484,14 +2492,118 @@ function App() {
         paused={isDoomsdayPaused}
       />
 
-      {/* Dec 31 New Year Time Loop Experience (Phase 1: Rewind -> Blackout -> Cosmic Era FIND) */}
+      {/* Dec 31 New Year Time Loop Experience */}
       <AnimatePresence>
         {showTimeLoop && (
           <TimeLoopExperience
             active={showTimeLoop}
             isDarkMode={effectiveDarkMode}
+            initialStage={timeLoopInitialStage}
+            stageJumpNonce={timeLoopJumpNonce}
+            devPlanetJump={timeLoopDevPlanet}
             onClose={() => setShowTimeLoop(false)}
           />
+        )}
+      </AnimatePresence>
+
+      {/* New Year Time Travel Dev Toolbox (Shortcut: Shift + N — zero UI when closed!) */}
+      <AnimatePresence>
+        {showNewYearToolbox && (
+          <motion.div
+            initial={{ opacity: 0, y: 16, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.96 }}
+            transition={{ duration: 0.2 }}
+            className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[600] flex flex-col items-center gap-2 px-4 py-3 rounded-2xl bg-neutral-950/90 border border-cyan-400/35 backdrop-blur-md shadow-[0_12px_40px_rgba(0,0,0,0.75)] text-white select-none"
+          >
+            <div className="flex items-center gap-2 w-full justify-between">
+              <span className="text-[10px] font-black tracking-[0.22em] uppercase text-cyan-300">
+                Time Travel · Shift+N
+              </span>
+              <div className="flex items-center gap-1.5">
+                {showTimeLoop && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowTimeLoop(false);
+                      setTimeLoopDevPlanet(null);
+                    }}
+                    className="px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[10px] font-bold text-white/80 cursor-pointer"
+                  >
+                    Exit
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowNewYearToolbox(false)}
+                  className="px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white/80 cursor-pointer"
+                  aria-label="Close Time Travel tool"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setTimeLoopInitialStage('rewind');
+                  setTimeLoopDevPlanet(null);
+                  setTimeLoopJumpNonce((n) => n + 1);
+                  setShowTimeLoop(true);
+                }}
+                className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
+                  showTimeLoop && timeLoopInitialStage === 'rewind'
+                    ? 'bg-amber-500/25 border-amber-400/70 text-amber-200'
+                    : 'bg-white/10 border-white/15 hover:bg-white/20 text-white/90'
+                }`}
+              >
+                Stage 1 · Rewind
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTimeLoopInitialStage('galaxy');
+                  setTimeLoopDevPlanet(null);
+                  setTimeLoopJumpNonce((n) => n + 1);
+                  setShowTimeLoop(true);
+                }}
+                className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
+                  showTimeLoop && timeLoopInitialStage === 'galaxy'
+                    ? 'bg-cyan-500/25 border-cyan-400/70 text-cyan-200'
+                    : 'bg-white/10 border-white/15 hover:bg-white/20 text-white/90'
+                }`}
+              >
+                Stage 2 · Direct Galaxy
+              </button>
+            </div>
+
+            {/* Quick 1-click planet jump dots (Orange -> Green -> Violet -> Yellow -> Red -> Blue) */}
+            <div className="flex items-center gap-2 pt-0.5">
+              {[
+                { idx: 0, label: 'Orange', color: '#f97316' },
+                { idx: 1, label: 'Green',  color: '#14b8a6' },
+                { idx: 2, label: 'Violet', color: '#a855f7' },
+                { idx: 3, label: 'Yellow', color: '#f59e0b' },
+                { idx: 4, label: 'Red',    color: '#e11d48' },
+                { idx: 5, label: 'Blue',   color: '#38bdf8' },
+              ].map((p) => (
+                <button
+                  key={p.idx}
+                  type="button"
+                  title={`Jump to Planet ${p.idx + 1}: ${p.label}`}
+                  onClick={() => {
+                    setTimeLoopInitialStage('galaxy');
+                    setShowTimeLoop(true);
+                    setTimeLoopDevPlanet({ idx: p.idx, nonce: Date.now() });
+                  }}
+                  style={{ backgroundColor: p.color }}
+                  className="w-5 h-5 rounded-full border border-white/50 hover:scale-125 active:scale-95 transition cursor-pointer shadow-[0_0_8px_rgba(255,255,255,0.25)]"
+                />
+              ))}
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
 
