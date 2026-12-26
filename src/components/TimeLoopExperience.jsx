@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import GandhiPic from './GandhiPic';
 import { addDays, formatDate, getDaysRemaining } from '../utils/date';
 
-// Preload special card artwork so fast reverse stacking has zero white flash
+// Preload special card artwork so fast reverse refill has zero white flash
 const PRELOAD_IMAGES = [
   '/Christmas/christmas_tree.png',
   '/Christmas/gift_box.png',
@@ -21,13 +21,22 @@ const daysTo2027 = (y, m, d) =>
 
 const fmtNum = (n) => n.toLocaleString('en-US');
 
+// Deterministic fly-in origins so cards fall naturally onto the pile like reverse tearing
+const FLY_ORIGINS = [
+  { x: '-65vw', y: '95vh',  rotStart: -34, rotLand: -2.2 },
+  { x: '70vw',  y: '98vh',  rotStart: 32,  rotLand: 1.8 },
+  { x: '-85vw', y: '40vh',  rotStart: -26, rotLand: -1.4 },
+  { x: '85vw',  y: '35vh',  rotStart: 28,  rotLand: 2.1 },
+  { x: '-35vw', y: '105vh', rotStart: -18, rotLand: 0.9 },
+  { x: '40vw',  y: '105vh', rotStart: 20,  rotLand: -1.1 },
+];
+
 // Build real 100-day reverse stack: Dec 31, 2026 (1) -> Sep 23, 2026 (100) + break past 100 (101, 102, 103)
 const buildReverseDeck = () => {
   const deck = [];
-  const start = new Date(2026, 11, 31); // Dec 31, 2026
+  const start = new Date(2026, 11, 31);
   start.setHours(0, 0, 0, 0);
 
-  // 0..102 => 103 real cards (Day 1 -> Day 103)
   for (let i = 0; i <= 102; i++) {
     const d = addDays(start, -i);
     const m = d.getMonth();
@@ -50,7 +59,7 @@ const buildReverseDeck = () => {
       year: String(y),
       daysRemaining: getDaysRemaining(d),
       special,
-      isPast100: i >= 100,
+      fly: FLY_ORIGINS[i % FLY_ORIGINS.length],
     });
   }
   return deck;
@@ -58,8 +67,7 @@ const buildReverseDeck = () => {
 
 const REVERSE_DECK = buildReverseDeck();
 
-// Exactly 5 slow, cinematic giant object-transition wipes from OUTSIDE LEFT -> RIGHT
-// While the giant normal card fills the screen at midpoint, the background era switches cleanly!
+// 5 slow angled dynamic card transitions using natural normal calendar colors (no extra rainbow tints!)
 const ERA_WIPES = [
   {
     id: 'era-2020',
@@ -69,8 +77,6 @@ const ERA_WIPES = [
     count: fmtNum(daysTo2027(2020, 9, 14)),
     unit: 'th day',
     pill: 'To reach 2027',
-    bgClass: 'from-[#0c1424] via-[#0a0f1c] to-black',
-    accent: 'text-sky-200 border-sky-400/50',
   },
   {
     id: 'era-2000',
@@ -79,9 +85,7 @@ const ERA_WIPES = [
     year: '2000',
     count: fmtNum(daysTo2027(2000, 0, 1)),
     unit: 'th day',
-    pill: 'Millennium Era',
-    bgClass: 'from-[#161029] via-[#0d0a1a] to-black',
-    accent: 'text-violet-200 border-violet-400/50',
+    pill: 'To reach 2027',
   },
   {
     id: 'era-1900',
@@ -90,9 +94,7 @@ const ERA_WIPES = [
     year: '1900',
     count: fmtNum(daysTo2027(1900, 0, 1)),
     unit: 'th day',
-    pill: '20th Century Dawn',
-    bgClass: 'from-[#1f170f] via-[#120d09] to-black',
-    accent: 'text-amber-200 border-amber-400/50',
+    pill: 'To reach 2027',
   },
   {
     id: 'era-2nd',
@@ -101,34 +103,29 @@ const ERA_WIPES = [
     year: 'Ancient Era',
     count: '685,570',
     unit: 'days ago',
-    pill: 'Ancient Timeline',
-    bgClass: 'from-[#091c1b] via-[#061014] to-black',
-    accent: 'text-teal-200 border-teal-400/50',
+    pill: 'To reach 2027',
   },
   {
     id: 'era-space',
     wipeLabel: '14.10B YA',
     isSpaceTarget: true,
     dateText: '14.10 Billion Years Ago',
-    year: 'Origin of Time',
-    bgClass: 'from-black via-[#040714] to-black',
-    accent: 'text-cyan-200 border-cyan-400/40',
   },
 ];
 
-// Scattered looping reverse-spinning analog clocks for true "time reversing" feel
+// Subtle scattered reverse-spinning analog clocks
 const FLOATING_CLOCKS = [
-  { id: 'clk-1', left: '6%',  top: '10%', size: 84,  opacity: 0.28, dur: 2.2 },
-  { id: 'clk-2', left: '78%', top: '14%', size: 66,  opacity: 0.24, dur: 1.6 },
-  { id: 'clk-3', left: '10%', top: '72%', size: 96,  opacity: 0.22, dur: 3.1 },
-  { id: 'clk-4', left: '80%', top: '68%', size: 78,  opacity: 0.26, dur: 1.9 },
-  { id: 'clk-5', left: '46%', top: '6%',  size: 52,  opacity: 0.18, dur: 1.35 },
-  { id: 'clk-6', left: '34%', top: '82%', size: 60,  opacity: 0.18, dur: 2.5 },
+  { id: 'clk-1', left: '6%',  top: '10%', size: 82, opacity: 0.24, dur: 2.2 },
+  { id: 'clk-2', left: '78%', top: '14%', size: 64, opacity: 0.20, dur: 1.6 },
+  { id: 'clk-3', left: '10%', top: '72%', size: 92, opacity: 0.19, dur: 3.1 },
+  { id: 'clk-4', left: '80%', top: '68%', size: 76, opacity: 0.22, dur: 1.9 },
+  { id: 'clk-5', left: '46%', top: '6%',  size: 50, opacity: 0.15, dur: 1.35 },
+  { id: 'clk-6', left: '34%', top: '82%', size: 58, opacity: 0.15, dur: 2.5 },
 ];
 
 const REVERSE_TICK_MARKS = Array.from({ length: 12 }, (_, i) => i * 30);
 
-function ReverseClock({ size, dur, opacity, color = '#94a3b8' }) {
+function ReverseClock({ size, dur, opacity, color = '#64748b' }) {
   return (
     <svg
       width={size}
@@ -151,7 +148,6 @@ function ReverseClock({ size, dur, opacity, color = '#94a3b8' }) {
           transform={`rotate(${deg} 50 50)`}
         />
       ))}
-      {/* Hour hand spinning backward */}
       <motion.line
         x1="50"
         y1="50"
@@ -164,7 +160,6 @@ function ReverseClock({ size, dur, opacity, color = '#94a3b8' }) {
         animate={{ rotate: [0, -360] }}
         transition={{ duration: dur * 3.2, repeat: Infinity, ease: 'linear' }}
       />
-      {/* Minute hand spinning fast backward */}
       <motion.line
         x1="50"
         y1="50"
@@ -182,7 +177,7 @@ function ReverseClock({ size, dur, opacity, color = '#94a3b8' }) {
   );
 }
 
-// Renders an exact mini-replica of each real calendar card (normal OR special final face!)
+// Exact replica of each real calendar card (normal OR special final face!)
 function RealDeckCard({ card, isDarkMode }) {
   const cardBg = isDarkMode ? 'bg-neutral-900' : 'bg-white';
   const cardBorder = isDarkMode ? 'border-neutral-300' : 'border-neutral-800';
@@ -197,12 +192,11 @@ function RealDeckCard({ card, isDarkMode }) {
       <div className="relative w-full h-full">
         <div className="absolute -top-3 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-slate-400/50 bg-[#040d21]" />
         <div className="absolute -top-3 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-slate-400/50 bg-[#040d21]" />
-        <div className="relative w-full h-full rounded-3xl border-2 border-amber-300/60 overflow-hidden flex flex-col items-center justify-between bg-gradient-to-b from-[#040d21] via-[#0b2042] to-[#153152] shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
-          {/* Glowing tree + gifts final scene */}
+        <div className="relative w-full h-full rounded-3xl border-2 border-amber-300/60 overflow-hidden flex flex-col items-center justify-between bg-gradient-to-b from-[#040d21] via-[#0b2042] to-[#153152] shadow-[0_18px_42px_rgba(0,0,0,0.42)]">
           <img
             src="/Christmas/christmas_tree.png"
             alt=""
-            className="absolute bottom-[14%] left-1/2 -translate-x-1/2 w-[78%] h-auto object-contain pointer-events-none drop-shadow-[0_0_24px_rgba(253,224,71,0.45)]"
+            className="absolute bottom-[14%] left-1/2 -translate-x-1/2 w-[78%] h-auto object-contain pointer-events-none"
           />
           <img src="/Christmas/gift_box.png" alt="" className="absolute bottom-[16%] left-[19%] w-9 h-9 object-contain" />
           <img src="/Christmas/gift_box_blue.png" alt="" className="absolute bottom-[16%] right-[19%] w-9 h-9 object-contain" />
@@ -211,16 +205,16 @@ function RealDeckCard({ card, isDarkMode }) {
             <h2 className="text-base sm:text-lg font-black tracking-[0.18em] uppercase text-slate-100 drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
               {card.dateText}
             </h2>
-            <span className="mt-1 text-sm font-black tracking-wider bg-gradient-to-r from-amber-200 via-yellow-300 to-red-300 bg-clip-text text-transparent drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]">
+            <span className="mt-1 text-sm font-black tracking-wider bg-gradient-to-r from-amber-200 via-yellow-300 to-red-300 bg-clip-text text-transparent">
               Merry Christmas
             </span>
           </div>
           <div className="pb-6 flex flex-col items-center z-10 relative">
-            <span className="font-bold text-[10px] tracking-[0.22em] uppercase text-amber-200 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
+            <span className="font-bold text-[10px] tracking-[0.22em] uppercase text-amber-200">
               Today
             </span>
             <div className="flex items-baseline gap-1">
-              <span className="text-5xl font-black leading-none tracking-tighter text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">
+              <span className="text-5xl font-black leading-none tracking-tighter text-white">
                 {card.daysRemaining}
               </span>
               <span className="font-bold text-sm italic text-amber-300">th day</span>
@@ -239,9 +233,9 @@ function RealDeckCard({ card, isDarkMode }) {
   if (card.special === 'doomsday') {
     return (
       <div className="relative w-full h-full">
-        <div className="absolute -top-3 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-emerald-400/80 bg-neutral-950 shadow-[0_-2px_10px_rgba(16,185,129,0.5)]" />
-        <div className="absolute -top-3 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-emerald-400/80 bg-neutral-950 shadow-[0_-2px_10px_rgba(16,185,129,0.5)]" />
-        <div className="relative w-full h-full rounded-3xl border-2 border-emerald-400/80 overflow-hidden flex flex-col items-center justify-between bg-black shadow-[0_0_32px_rgba(16,185,129,0.35)]">
+        <div className="absolute -top-3 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-emerald-400/80 bg-neutral-950" />
+        <div className="absolute -top-3 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-emerald-400/80 bg-neutral-950" />
+        <div className="relative w-full h-full rounded-3xl border-2 border-emerald-400/80 overflow-hidden flex flex-col items-center justify-between bg-black shadow-[0_18px_42px_rgba(0,0,0,0.5)]">
           <img
             src="/Doomsday/DOOMSDAY.jpg"
             alt=""
@@ -249,7 +243,7 @@ function RealDeckCard({ card, isDarkMode }) {
           />
           <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-transparent to-black/75" />
           <div className="pt-6 px-6 z-10 relative">
-            <h2 className="text-lg font-black tracking-widest uppercase text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]">
+            <h2 className="text-lg font-black tracking-widest uppercase text-white">
               {card.dateText}
             </h2>
           </div>
@@ -258,7 +252,7 @@ function RealDeckCard({ card, isDarkMode }) {
               Today
             </span>
             <div className="flex items-baseline gap-1">
-              <span className="text-5xl font-black leading-none tracking-tighter text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]">
+              <span className="text-5xl font-black leading-none tracking-tighter text-white">
                 {card.daysRemaining}
               </span>
               <span className="font-bold text-sm italic text-emerald-200">th day</span>
@@ -279,19 +273,19 @@ function RealDeckCard({ card, isDarkMode }) {
       <div className="relative w-full h-full">
         <div className="absolute -top-3 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-neutral-300 bg-neutral-900" />
         <div className="absolute -top-3 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-neutral-300 bg-neutral-900" />
-        <div className="relative w-full h-full rounded-3xl border-2 border-neutral-300 overflow-hidden flex flex-col items-center justify-between bg-neutral-900 shadow-[0_20px_50px_rgba(0,0,0,0.45)]">
+        <div className="relative w-full h-full rounded-3xl border-2 border-neutral-300 overflow-hidden flex flex-col items-center justify-between bg-neutral-900 shadow-[0_18px_42px_rgba(0,0,0,0.45)]">
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
               background:
-                'radial-gradient(circle at 25% 32%, rgba(251,191,36,0.45) 0%, transparent 32%), radial-gradient(circle at 78% 28%, rgba(249,115,22,0.45) 0%, transparent 30%), radial-gradient(circle at 52% 62%, rgba(234,179,8,0.28) 0%, transparent 45%)',
+                'radial-gradient(circle at 25% 32%, rgba(251,191,36,0.42) 0%, transparent 32%), radial-gradient(circle at 78% 28%, rgba(249,115,22,0.42) 0%, transparent 30%), radial-gradient(circle at 52% 62%, rgba(234,179,8,0.26) 0%, transparent 45%)',
             }}
           />
           <div className="pt-6 px-6 z-10">
             <h2 className="text-lg font-black tracking-widest uppercase text-neutral-100">{card.dateText}</h2>
           </div>
           <div className="flex flex-col items-center z-10 mt-[-16px]">
-            <h3 className="font-black text-4xl tracking-widest uppercase text-center leading-tight text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-yellow-400 to-orange-400 drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
+            <h3 className="font-black text-4xl tracking-widest uppercase text-center leading-tight text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-yellow-400 to-orange-400">
               Happy<br />Diwali
             </h3>
             <span className="mt-2 font-bold text-[10px] tracking-[0.2em] uppercase text-yellow-300">
@@ -324,11 +318,11 @@ function RealDeckCard({ card, isDarkMode }) {
       <div className="relative w-full h-full">
         <div className={`absolute -top-3 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 ${bg}`} />
         <div className={`absolute -top-3 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 ${bg}`} />
-        <div className={`relative w-full h-full rounded-3xl border-2 overflow-hidden flex flex-col items-center justify-between p-6 ${bg} shadow-[0_20px_45px_rgba(0,0,0,0.3)]`}>
+        <div className={`relative w-full h-full rounded-3xl border-2 overflow-hidden flex flex-col items-center justify-between p-6 ${bg} shadow-[0_18px_40px_rgba(0,0,0,0.3)]`}>
           <h2 className={`text-lg font-black tracking-widest uppercase pt-2 ${txt}`}>{card.dateText}</h2>
           <div className="flex flex-col items-center text-center">
             <span className={`text-[10px] font-bold tracking-[0.25em] uppercase ${sub} mb-1`}>Vijayadashami</span>
-            <span className="text-3xl font-black tracking-wide text-amber-500 drop-shadow-sm leading-tight">
+            <span className="text-3xl font-black tracking-wide text-amber-500 leading-tight">
               Happy<br />Vijayadashami
             </span>
           </div>
@@ -355,7 +349,7 @@ function RealDeckCard({ card, isDarkMode }) {
       <div className="relative w-full h-full">
         <div className={`absolute -top-3 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 ${bg}`} />
         <div className={`absolute -top-3 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 ${bg}`} />
-        <div className={`relative w-full h-full rounded-3xl border-2 overflow-hidden flex flex-col items-center justify-between p-5 ${bg} shadow-[0_20px_45px_rgba(0,0,0,0.3)]`}>
+        <div className={`relative w-full h-full rounded-3xl border-2 overflow-hidden flex flex-col items-center justify-between p-5 ${bg} shadow-[0_18px_40px_rgba(0,0,0,0.3)]`}>
           <h2 className={`text-lg font-black tracking-widest uppercase pt-2 ${txt}`}>{card.dateText}</h2>
           <div className="flex-1 flex flex-col items-center justify-center w-full overflow-hidden my-2">
             <img src={poojaImg} alt="" className="w-[74%] max-h-[210px] object-contain rounded-xl" />
@@ -380,7 +374,7 @@ function RealDeckCard({ card, isDarkMode }) {
       <div className="relative w-full h-full">
         <div className={`absolute -top-3 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 ${cardBg} ${cardBorder}`} />
         <div className={`absolute -top-3 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 ${cardBg} ${cardBorder}`} />
-        <div className={`relative w-full h-full rounded-3xl border-2 flex flex-col items-center justify-between p-6 ${cardBg} ${cardBorder} shadow-[0_20px_45px_rgba(0,0,0,0.28)]`}>
+        <div className={`relative w-full h-full rounded-3xl border-2 flex flex-col items-center justify-between p-6 ${cardBg} ${cardBorder} shadow-[0_18px_40px_rgba(0,0,0,0.28)]`}>
           <div className="flex flex-col items-center pt-1">
             <h2 className={`text-lg font-black tracking-widest uppercase ${textPrimary}`}>{card.dateText}</h2>
             <span className="text-amber-500 font-bold text-xs tracking-wider mt-1">Hey, It&apos;s My Birthday!</span>
@@ -388,7 +382,7 @@ function RealDeckCard({ card, isDarkMode }) {
           <img
             src="/sughanthan_gold_transparent.png"
             alt=""
-            className="w-[72%] h-auto max-h-[190px] object-contain drop-shadow-[0_4px_14px_rgba(245,158,11,0.35)]"
+            className="w-[72%] h-auto max-h-[190px] object-contain"
           />
           <div className="pb-1 flex flex-col items-center">
             <div className="flex items-baseline gap-1">
@@ -409,7 +403,7 @@ function RealDeckCard({ card, isDarkMode }) {
       <div className="relative w-full h-full">
         <div className={`absolute -top-3 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 ${cardBg} ${cardBorder}`} />
         <div className={`absolute -top-3 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 ${cardBg} ${cardBorder}`} />
-        <div className={`relative w-full h-full rounded-3xl border-2 flex flex-col items-center justify-between p-6 ${cardBg} ${cardBorder} shadow-[0_20px_45px_rgba(0,0,0,0.28)]`}>
+        <div className={`relative w-full h-full rounded-3xl border-2 flex flex-col items-center justify-between p-6 ${cardBg} ${cardBorder} shadow-[0_18px_40px_rgba(0,0,0,0.28)]`}>
           <div className="flex flex-col items-center pt-1">
             <h2 className={`text-lg font-black tracking-widest uppercase ${textPrimary}`}>{card.dateText}</h2>
             <span className="text-[#f7d13d] font-black text-xs tracking-widest uppercase mt-1">Happy Gandhi Jayanti</span>
@@ -431,15 +425,13 @@ function RealDeckCard({ card, isDarkMode }) {
     );
   }
 
-  // Exact replica of the NORMAL Countdown 2027 CalendarPage card!
+  // Exact replica of the NORMAL Countdown 2027 CalendarPage card (pure natural colors!)
   return (
     <div className="relative w-full h-full">
       <div className={`absolute -top-3 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 ${cardBg} ${cardBorder}`} />
       <div className={`absolute -top-3 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 ${cardBg} ${cardBorder}`} />
       <div
-        className={`relative w-full h-full rounded-3xl border-2 flex flex-col justify-between items-center overflow-hidden shadow-[0_18px_40px_rgba(0,0,0,0.22)] ${cardBg} ${cardBorder} ${
-          card.isPast100 ? 'border-cyan-400/70' : ''
-        }`}
+        className={`relative w-full h-full rounded-3xl border-2 flex flex-col justify-between items-center overflow-hidden shadow-[0_16px_38px_rgba(0,0,0,0.2)] ${cardBg} ${cardBorder}`}
       >
         <div className="pt-8 sm:pt-10 px-8 flex flex-col items-center w-full">
           <h2 className={`text-lg sm:text-xl font-black tracking-widest uppercase ${textPrimary}`}>
@@ -476,16 +468,15 @@ function RealDeckCard({ card, isDarkMode }) {
 }
 
 export default function TimeLoopExperience({ active, isDarkMode = true }) {
-  // Phases: 'refill' (100 cards + 101..103) -> 'eras' (5 giant left->right object-transition wipes) -> 'space' (14.10B YA pure dark space)
+  // Phases: 'refill' (100+3 physical cards flying onto stack) -> 'eras' (5 angled dynamic card wipes) -> 'space' (14.10B YA)
   const [phase, setPhase] = useState('refill');
-  const [deckIndex, setDeckIndex] = useState(0); // 0..102
-  const [currentEraIdx, setCurrentEraIdx] = useState(-1); // -1 = day 103 bg, 0..3 = era bg, 4 = space
-  const [wipeIdx, setWipeIdx] = useState(null); // active giant card wipe (0..4)
+  const [landedCount, setLandedCount] = useState(1); // starts with Dec 31 visible, then cards pile on top one by one!
+  const [currentEraIdx, setCurrentEraIdx] = useState(-1);
+  const [wipeIdx, setWipeIdx] = useState(null);
 
   const audioCtxRef = useRef(null);
   const droneNodesRef = useRef(null);
 
-  // Lightweight starfield for final dark space
   const stars = useMemo(
     () =>
       Array.from({ length: 72 }, (_, i) => ({
@@ -499,7 +490,6 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
     []
   );
 
-  // Preload all special card artwork immediately
   useEffect(() => {
     PRELOAD_IMAGES.forEach((src) => {
       const img = new Image();
@@ -507,7 +497,6 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
     });
   }, []);
 
-  // Subtle Web Audio API deep-space drone + crisp reverse card-flip ticks (zero visible controls)
   const ensureAudio = () => {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -528,7 +517,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
     try {
       const master = ctx.createGain();
       master.gain.setValueAtTime(0.0001, ctx.currentTime);
-      master.gain.linearRampToValueAtTime(0.065, ctx.currentTime + 1.8);
+      master.gain.linearRampToValueAtTime(0.055, ctx.currentTime + 2.0);
       master.connect(ctx.destination);
 
       const osc1 = ctx.createOscillator();
@@ -540,7 +529,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
 
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(190, ctx.currentTime);
+      lp.frequency.setValueAtTime(185, ctx.currentTime);
 
       osc1.connect(lp);
       osc2.connect(lp);
@@ -562,7 +551,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
     droneNodesRef.current = null;
   };
 
-  const playFlipTick = (isSpecial = false) => {
+  const playCardLandTick = (isSpecial = false) => {
     const ctx = audioCtxRef.current;
     if (!ctx || ctx.state !== 'running') return;
     try {
@@ -570,15 +559,15 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = isSpecial ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(isSpecial ? 280 : 185 + Math.random() * 60, now);
-      osc.frequency.exponentialRampToValueAtTime(isSpecial ? 110 : 75, now + 0.045);
+      osc.frequency.setValueAtTime(isSpecial ? 240 : 175 + Math.random() * 45, now);
+      osc.frequency.exponentialRampToValueAtTime(isSpecial ? 95 : 70, now + 0.042);
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(isSpecial ? 0.055 : 0.022, now + 0.005);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+      gain.gain.exponentialRampToValueAtTime(isSpecial ? 0.045 : 0.02, now + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.048);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(now);
-      osc.stop(now + 0.055);
+      osc.stop(now + 0.052);
     } catch (_) {}
   };
 
@@ -587,7 +576,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
     if (!ctx || ctx.state !== 'running') return;
     try {
       const now = ctx.currentTime;
-      const dur = 1.1;
+      const dur = 1.05;
       const bufSize = Math.floor(ctx.sampleRate * dur);
       const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
       const data = buf.getChannelData(0);
@@ -598,13 +587,13 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
       const filter = ctx.createBiquadFilter();
       filter.type = 'bandpass';
       filter.frequency.setValueAtTime(160, now);
-      filter.frequency.exponentialRampToValueAtTime(720, now + dur * 0.48);
+      filter.frequency.exponentialRampToValueAtTime(680, now + dur * 0.48);
       filter.frequency.exponentialRampToValueAtTime(140, now + dur);
-      filter.Q.setValueAtTime(1.6, now);
+      filter.Q.setValueAtTime(1.5, now);
 
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.055, now + dur * 0.45);
+      gain.gain.linearRampToValueAtTime(0.05, now + dur * 0.45);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
       src.connect(filter);
@@ -614,7 +603,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
     } catch (_) {}
   };
 
-  // Master timeline
+  // Smooth continuous timeline (zero stalling on special cards!)
   useEffect(() => {
     if (!active) {
       stopDrone();
@@ -623,7 +612,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
 
     startDrone();
     setPhase('refill');
-    setDeckIndex(0);
+    setLandedCount(1);
     setCurrentEraIdx(-1);
     setWipeIdx(null);
 
@@ -636,45 +625,34 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
       timers.push(t);
     };
 
-    // Part 1: Kadakada fast reverse refill of ALL 100 real cards (+ 101, 102, 103)
-    // Special cards pause slightly longer (320ms) so their real final faces register clearly!
-    let elapsed = 60;
-    REVERSE_DECK.forEach((card, idx) => {
-      schedule(elapsed, () => {
-        setDeckIndex(idx);
-        // Play tick on every 2nd normal card (prevents clipping) and always on special cards
-        if (card.special || card.isPast100 || idx % 2 === 0) {
-          playFlipTick(Boolean(card.special));
+    // Part 1: Steady physical card-stacking refill! Card after card flies in and lands on top (~5.1s smooth waterfall, ZERO pause on special cards!)
+    const CARD_INTERVAL = 48;
+    for (let i = 1; i < REVERSE_DECK.length; i++) {
+      schedule(i * CARD_INTERVAL, () => {
+        setLandedCount(i + 1);
+        const card = REVERSE_DECK[i];
+        if (card.special || i % 2 === 0) {
+          playCardLandTick(Boolean(card.special));
         }
       });
-      if (card.special) elapsed += 320;
-      else if (card.isPast100) elapsed += 200;
-      else elapsed += 38;
-    });
+    }
 
-    // Part 2: Exactly 5 slow, smooth GIANT object-transition wipes from outside LEFT -> RIGHT
-    const WIPE_DURATION = 1650; // smooth full-screen glide left -> right
-    const ERA_HOLD = 900;       // calm pause so user clearly sees each era background
+    const refillEndMs = REVERSE_DECK.length * CARD_INTERVAL + 380;
 
-    schedule(elapsed + 180, () => setPhase('eras'));
+    // Part 2: 5 angled dynamic normal-color card transitions sweeping left -> right
+    const WIPE_DURATION = 1450;
+    const ERA_HOLD = 850;
 
-    let eraCursor = elapsed + 180;
+    schedule(refillEndMs, () => setPhase('eras'));
+
+    let eraCursor = refillEndMs;
     ERA_WIPES.forEach((era, idx) => {
       schedule(eraCursor, () => {
         setWipeIdx(idx);
         playEraSwoosh();
-        if (droneNodesRef.current && audioCtxRef.current) {
-          try {
-            droneNodesRef.current.lp.frequency.setTargetAtTime(
-              190 + idx * 95,
-              audioCtxRef.current.currentTime,
-              0.7
-            );
-          } catch (_) {}
-        }
       });
 
-      // Exactly at midpoint (card completely covers viewport), swap background timeline!
+      // Swap underlying card/era smoothly while angled passing card covers center
       schedule(eraCursor + Math.round(WIPE_DURATION * 0.48), () => {
         setCurrentEraIdx(idx);
         if (era.isSpaceTarget) {
@@ -682,7 +660,6 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
         }
       });
 
-      // Clear finished wipe after it glides completely off-screen right
       schedule(eraCursor + WIPE_DURATION + 40, () => {
         setWipeIdx((cur) => (cur === idx ? null : cur));
       });
@@ -699,30 +676,34 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
 
   if (!active) return null;
 
-  const activeDeckCard = REVERSE_DECK[deckIndex] || REVERSE_DECK[0];
-  const prevDeckCard = deckIndex > 0 ? REVERSE_DECK[deckIndex - 1] : null;
+  // Keep only the top 9 cards in DOM so the stack physically thickens at silky 60fps
+  const visibleStack = REVERSE_DECK.slice(Math.max(0, landedCount - 9), landedCount);
   const activeEra = currentEraIdx >= 0 ? ERA_WIPES[currentEraIdx] : null;
-  const clockColor = phase === 'refill' && !isDarkMode ? '#334155' : '#94a3b8';
+
+  // Pure natural Countdown 2027 colors (matches user's exact Light / Dark mode — zero extra rainbow colors!)
+  const cardBg = isDarkMode ? 'bg-neutral-900' : 'bg-white';
+  const cardBorder = isDarkMode ? 'border-neutral-300' : 'border-neutral-800';
+  const textPrimary = isDarkMode ? 'text-neutral-100' : 'text-neutral-800';
+  const textSecondary = isDarkMode ? 'text-neutral-400' : 'text-neutral-500';
+  const pillOutline = isDarkMode
+    ? 'bg-neutral-900 border-neutral-300 text-neutral-200'
+    : 'bg-white border-neutral-800 text-neutral-800';
+  const clockColor = isDarkMode ? '#94a3b8' : '#475569';
 
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.25 }}
+      transition={{ duration: 0.2 }}
+      style={{ perspective: '1200px' }}
       className={`fixed inset-0 z-[400] overflow-hidden select-none touch-none flex items-center justify-center transition-colors duration-1000 ${
-        phase === 'space'
-          ? 'bg-black'
-          : phase === 'eras' && activeEra
-            ? `bg-gradient-to-b ${activeEra.bgClass}`
-            : isDarkMode
-              ? 'bg-black'
-              : 'bg-neutral-100'
+        phase === 'space' ? 'bg-black' : isDarkMode ? 'bg-black' : 'bg-neutral-100'
       }`}
     >
-      {/* Background: Pure Deep Space (fades in smoothly after the 5th giant wipe) */}
+      {/* Final Deep Space (only after the 5th angled transition card passes!) */}
       <div
-        className="absolute inset-0 pointer-events-none transition-opacity duration-[1400ms]"
+        className="absolute inset-0 pointer-events-none transition-opacity duration-[1200ms]"
         style={{
           opacity: phase === 'space' ? 1 : 0,
           background:
@@ -764,7 +745,6 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
           />
         </motion.div>
 
-        {/* Minimal cosmic era whisper — NO card, NO buttons, NO mic, NO exit */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: phase === 'space' ? 0.72 : 0 }}
@@ -777,63 +757,92 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
         </motion.div>
       </div>
 
-      {/* Scattered Looping Reverse-Spinning Clocks (time-lapse rewind feeling!) */}
+      {/* Scattered Looping Reverse-Spinning Clocks */}
       <div
         className="absolute inset-0 pointer-events-none transition-opacity duration-1000"
         style={{ opacity: phase === 'space' ? 0.14 : 1 }}
       >
         {FLOATING_CLOCKS.map((clk) => (
-          <div
-            key={clk.id}
-            style={{ left: clk.left, top: clk.top }}
-            className="absolute"
-          >
-            <ReverseClock
-              size={clk.size}
-              dur={clk.dur}
-              opacity={clk.opacity}
-              color={clockColor}
-            />
+          <div key={clk.id} style={{ left: clk.left, top: clk.top }} className="absolute">
+            <ReverseClock size={clk.size} dur={clk.dur} opacity={clk.opacity} color={clockColor} />
           </div>
         ))}
       </div>
 
-      {/* Stage 1: Real Normal Card Stack Refilling Fast in Reverse (100 days + real Special Final Faces + 101..103) */}
+      {/* Stage 1: Physical Reverse Card-Stacking Refill — each card literally flies in and lands ON TOP of the stack! */}
       {phase === 'refill' && (
         <div className="relative z-10 w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px]">
-          {prevDeckCard && (
-            <div className="absolute inset-0 opacity-65 scale-[0.985]">
-              <RealDeckCard card={prevDeckCard} isDarkMode={isDarkMode} />
-            </div>
-          )}
-          <div key={activeDeckCard.id} className="absolute inset-0">
-            <RealDeckCard card={activeDeckCard} isDarkMode={isDarkMode} />
-          </div>
+          {visibleStack.map((card, i) => {
+            const isFirstBase = card.index === 0;
+            return (
+              <motion.div
+                key={card.id}
+                initial={
+                  isFirstBase
+                    ? { x: 0, y: 0, rotateZ: 0, scale: 1, opacity: 1 }
+                    : {
+                        x: card.fly.x,
+                        y: card.fly.y,
+                        rotateZ: card.fly.rotStart,
+                        scale: 1.12,
+                        opacity: 0.96,
+                      }
+                }
+                animate={{
+                  x: 0,
+                  y: 0,
+                  rotateZ: isFirstBase ? 0 : card.fly.rotLand,
+                  scale: 1,
+                  opacity: 1,
+                }}
+                transition={{
+                  duration: 0.3,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                style={{ zIndex: 10 + i }}
+                className="absolute inset-0"
+              >
+                <RealDeckCard card={card} isDarkMode={isDarkMode} />
+              </motion.div>
+            );
+          })}
         </div>
       )}
 
-      {/* Stage 2: Era Background Timeline (swaps invisibly behind each giant passing card!) */}
+      {/* Stage 2: Natural Normal-Color Resting Era Card (updates smoothly behind each angled transition card!) */}
       {phase === 'eras' && (
         <div className="relative z-10 w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px]">
           {!activeEra ? (
             <RealDeckCard card={REVERSE_DECK[REVERSE_DECK.length - 1]} isDarkMode={isDarkMode} />
           ) : !activeEra.isSpaceTarget ? (
             <div className="relative w-full h-full">
-              <div className={`absolute -top-3 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 bg-black/80 ${activeEra.accent}`} />
-              <div className={`absolute -top-3 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 bg-black/80 ${activeEra.accent}`} />
-              <div className={`relative w-full h-full rounded-3xl border-2 bg-black/65 backdrop-blur-sm flex flex-col items-center justify-between p-6 text-center shadow-[0_24px_60px_rgba(0,0,0,0.6)] ${activeEra.accent}`}>
+              <div className={`absolute -top-3 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 ${cardBg} ${cardBorder}`} />
+              <div className={`absolute -top-3 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 ${cardBg} ${cardBorder}`} />
+              <div className={`relative w-full h-full rounded-3xl border-2 flex flex-col items-center justify-between p-6 text-center shadow-[0_18px_42px_rgba(0,0,0,0.22)] ${cardBg} ${cardBorder}`}>
                 <div className="pt-4">
-                  <div className="text-lg font-black tracking-[0.2em] uppercase">{activeEra.dateText}</div>
-                  <div className="text-xs font-bold tracking-[0.3em] uppercase opacity-65 mt-1">{activeEra.year}</div>
+                  <div className={`text-lg sm:text-xl font-black tracking-widest uppercase ${textPrimary}`}>
+                    {activeEra.dateText}
+                  </div>
+                  <div className={`text-xs font-bold tracking-[0.28em] uppercase mt-1 ${textSecondary}`}>
+                    {activeEra.year}
+                  </div>
                 </div>
                 <div className="flex flex-col items-center">
-                  <div className={`font-black leading-none tracking-tighter ${activeEra.count.length > 5 ? 'text-5xl' : 'text-6xl'}`}>
+                  <div
+                    className={`font-black leading-none tracking-tighter ${
+                      activeEra.count.length > 5 ? 'text-5xl sm:text-6xl' : 'text-6xl sm:text-7xl'
+                    } ${textPrimary}`}
+                  >
                     {activeEra.count}
                   </div>
-                  <span className="text-sm font-bold italic opacity-70 mt-2">{activeEra.unit}</span>
+                  <span className={`text-sm sm:text-base font-bold italic mt-2 ${textSecondary}`}>
+                    {activeEra.unit}
+                  </span>
                 </div>
-                <div className={`mb-2 px-5 py-1.5 rounded-full border text-[10px] font-bold tracking-[0.22em] uppercase ${activeEra.accent}`}>
-                  {activeEra.pill}
+                <div className={`mb-2 px-6 py-2 rounded-full border-2 ${pillOutline}`}>
+                  <span className="text-[10px] sm:text-xs font-bold tracking-[0.2em] uppercase">
+                    {activeEra.pill}
+                  </span>
                 </div>
               </div>
             </div>
@@ -841,56 +850,37 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
         </div>
       )}
 
-      {/* GIANT Full-Screen Object-Transition Card Wipes (5 slow smooth passes from OUTSIDE LEFT -> RIGHT!) */}
+      {/* 5 Dynamic Angled, Curved, Zoomed-Out Normal Calendar Transition Cards sweeping Left -> Right */}
       <AnimatePresence>
         {wipeIdx !== null && ERA_WIPES[wipeIdx] && (
           <motion.div
             key={ERA_WIPES[wipeIdx].id}
-            initial={{ x: '-145vw', rotate: -3 }}
-            animate={{ x: '145vw', rotate: 3 }}
+            initial={{ x: '-128vw', y: 48, rotateZ: -16, rotateY: 22, skewX: -4, scale: 0.96 }}
+            animate={{
+              x: ['-128vw', '0vw', '128vw'],
+              y: [48, -14, 38],
+              rotateZ: [-16, -6, 12],
+              rotateY: [22, 0, -22],
+              skewX: [-4, 0, 4],
+              scale: [0.96, 1.06, 0.94],
+            }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 1.65, ease: [0.42, 0, 0.2, 1] }}
+            transition={{ duration: 1.45, times: [0, 0.48, 1], ease: [0.42, 0, 0.2, 1] }}
+            style={{ transformStyle: 'preserve-3d' }}
             className="fixed inset-0 z-[430] pointer-events-none flex items-center justify-center"
           >
-            {/* Scaled-up Normal Calendar Card acting as the cinematic physical transition object */}
             <div
-              className={`relative w-[132vw] min-w-[480px] h-[126vh] rounded-[48px] border-[4px] flex flex-col items-center justify-center shadow-[0_0_90px_rgba(0,0,0,0.85)] ${
-                isDarkMode || wipeIdx >= 2
-                  ? 'bg-neutral-950 border-neutral-400/70 text-white'
-                  : 'bg-white border-neutral-800 text-neutral-900'
-              }`}
+              className={`relative w-[88vw] max-w-[430px] h-[72vh] max-h-[600px] rounded-[34px] border-2 flex flex-col items-center justify-center shadow-[0_32px_70px_rgba(0,0,0,0.45)] ${cardBg} ${cardBorder}`}
             >
-              {/* Giant Top Calendar Binder Rings silhouette */}
-              <div
-                className={`absolute -top-10 left-[18%] w-32 h-12 rounded-t-3xl border-t-4 border-l-4 border-r-4 ${
-                  isDarkMode || wipeIdx >= 2
-                    ? 'bg-neutral-950 border-neutral-400/70'
-                    : 'bg-white border-neutral-800'
-                }`}
-              />
-              <div
-                className={`absolute -top-10 right-[18%] w-32 h-12 rounded-t-3xl border-t-4 border-l-4 border-r-4 ${
-                  isDarkMode || wipeIdx >= 2
-                    ? 'bg-neutral-950 border-neutral-400/70'
-                    : 'bg-white border-neutral-800'
-                }`}
-              />
+              {/* Natural Top Calendar Binder Rings */}
+              <div className={`absolute -top-4 left-[16%] w-16 h-5 rounded-t-xl border-t-2 border-l-2 border-r-2 ${cardBg} ${cardBorder}`} />
+              <div className={`absolute -top-4 right-[16%] w-16 h-5 rounded-t-xl border-t-2 border-l-2 border-r-2 ${cardBg} ${cardBorder}`} />
 
-              {/* Background faint spinning clock etched on the giant passing card */}
-              <div className="absolute inset-0 flex items-center justify-center opacity-10">
-                <ReverseClock
-                  size={340}
-                  dur={1.8}
-                  opacity={1}
-                  color={isDarkMode || wipeIdx >= 2 ? '#e2e8f0' : '#0f172a'}
-                />
-              </div>
-
-              <div className="relative z-10 text-center px-8">
-                <div className="text-xs sm:text-sm font-bold tracking-[0.45em] uppercase opacity-55 mb-3">
-                  Rewinding Through Time
+              <div className="relative z-10 text-center px-6">
+                <div className={`text-[11px] font-bold tracking-[0.35em] uppercase mb-2 ${textSecondary}`}>
+                  Year
                 </div>
-                <div className="text-6xl sm:text-8xl font-black tracking-tighter leading-none">
+                <div className={`text-5xl sm:text-7xl font-black tracking-tighter leading-none ${textPrimary}`}>
                   {ERA_WIPES[wipeIdx].wipeLabel}
                 </div>
               </div>
