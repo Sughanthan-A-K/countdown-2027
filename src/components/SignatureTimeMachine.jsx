@@ -656,10 +656,10 @@ export default function SignatureTimeMachine({
             50% { opacity: 1; }
           }
           .stm-sync-svg {
-            transition: stroke 0.95s ease-in-out, fill 0.95s ease-in-out, opacity 0.65s ease-out;
+            transition: stroke 0.85s ease-in-out, fill 0.85s ease-in-out, opacity 0.6s ease-out;
           }
           .stm-sync-box {
-            transition: background 0.95s ease-in-out, background-color 0.95s ease-in-out, border-color 0.95s ease-in-out, color 0.95s ease-in-out, box-shadow 0.95s ease-in-out;
+            transition: background-color 0.85s ease-in-out, border-color 0.85s ease-in-out, color 0.85s ease-in-out;
           }
         `}</style>
 
@@ -1375,8 +1375,8 @@ export default function SignatureTimeMachine({
                 <motion.div
                   animate={
                     chargingCrystal === 'hex'
-                      ? { scale: [1, 1.14, 1.08], filter: 'brightness(1.45) drop-shadow(0 0 18px rgba(251,191,36,0.95))' }
-                      : { scale: 1, filter: 'brightness(1)' }
+                      ? { scale: [1, 1.14, 1.08] }
+                      : { scale: 1 }
                   }
                   transition={{ duration: 0.7, ease: 'easeInOut' }}
                   className="relative z-10"
@@ -1422,8 +1422,8 @@ export default function SignatureTimeMachine({
                 <motion.div
                   animate={
                     chargingCrystal === 'circle'
-                      ? { scale: [1, 1.16, 1.1], filter: 'brightness(1.45) drop-shadow(0 0 18px rgba(45,212,191,0.95))' }
-                      : { scale: 1, filter: 'brightness(1)' }
+                      ? { scale: [1, 1.16, 1.1] }
+                      : { scale: 1 }
                   }
                   transition={{ duration: 0.7, ease: 'easeInOut' }}
                   className="relative z-10"
@@ -1470,8 +1470,8 @@ export default function SignatureTimeMachine({
                 <motion.div
                   animate={
                     chargingCrystal === 'tri'
-                      ? { scale: [1, 1.15, 1.09], filter: 'brightness(1.45) drop-shadow(0 0 18px rgba(192,132,252,0.95))' }
-                      : { scale: 1, filter: 'brightness(1)' }
+                      ? { scale: [1, 1.15, 1.09] }
+                      : { scale: 1 }
                   }
                   transition={{ duration: 0.7, ease: 'easeInOut' }}
                   className="relative z-10"

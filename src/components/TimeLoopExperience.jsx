@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import GandhiPic from './GandhiPic';
 import GalaxyEnergyRayLayer, { PLANET_ORDER, getPlanetOrderIdx } from './GalaxyEnergyRayLayer';
 import OrangePlanetLanding from './OrangePlanetLanding';
+import GalaxySky from './GalaxySky';
 import SignatureTimeMachine, {
   SHARED_TIMELINE_LABEL,
   CrystalHexIcon,
@@ -26,18 +27,6 @@ const daysTo2027 = (y, m, d) =>
   Math.round((Date.UTC(2027, 0, 1) - Date.UTC(y, m, d)) / 86400000);
 
 const fmtNum = (n) => n.toLocaleString('en-US');
-
-// Seeded PRNG (Mulberry32) — organic natural star scatter, zero line triplets
-const createRng = (seed) => {
-  let a = seed >>> 0;
-  return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-};
 
 const FLY_ORIGINS = [
   { x: '-65vw', y: '95vh',  rotStart: -30, rotLand: -2.0 },
@@ -945,49 +934,6 @@ export default function TimeLoopExperience({
   const eraTickRef = useRef(0);
   const deckStopRef = useRef(false);
   const deckTimerRef = useRef(null);
-
-  const stars = useMemo(() => {
-    const rng = createRng(20271231);
-    const palette = ['#ffffff', '#e0f2fe', '#fef3c7', '#fde68a', '#ddd6fe', '#ffffff', '#ffffff'];
-    const list = [];
-
-    for (let i = 0; i < 115; i++) {
-      const r = rng();
-      const size = r > 0.94 ? 3.0 : r > 0.78 ? 2.1 : r > 0.45 ? 1.4 : 0.9;
-      list.push({
-        id: `sky-${i}`,
-        left: `${(rng() * 100).toFixed(2)}%`,
-        top: `${(rng() * 100).toFixed(2)}%`,
-        size,
-        color: palette[Math.floor(rng() * palette.length)],
-        dur: 2.2 + rng() * 4.2,
-        delay: rng() * 4.0,
-        minOp: 0.18 + rng() * 0.25,
-        maxOp: 0.7 + rng() * 0.3,
-      });
-    }
-
-    for (let i = 0; i < 65; i++) {
-      const u = rng();
-      const spread = (rng() + rng() + rng() - 1.5) * 18;
-      const x = u * 110 - 5 + spread * 0.5;
-      const y = 18 + u * 62 + spread;
-      if (x < 0 || x > 100 || y < 0 || y > 100) continue;
-      list.push({
-        id: `mw-${i}`,
-        left: `${x.toFixed(2)}%`,
-        top: `${y.toFixed(2)}%`,
-        size: rng() > 0.8 ? 1.8 : 0.95,
-        color: rng() > 0.45 ? '#fffbeb' : '#e0f2fe',
-        dur: 3.0 + rng() * 3.5,
-        delay: rng() * 3.5,
-        minOp: 0.25,
-        maxOp: 0.95,
-      });
-    }
-
-    return list;
-  }, []);
 
   useEffect(() => {
     PRELOAD_IMAGES.forEach((src) => {
@@ -1918,12 +1864,8 @@ export default function TimeLoopExperience({
       }}
       className="fixed inset-0 z-[400] overflow-hidden select-none touch-none flex items-center justify-center"
     >
-      {/* GPU-composited pure CSS star twinkle + subtle crash impact micro-shake */}
+      {/* GPU-composited micro-shake, card glitch & scanline sweep */}
       <style>{`
-        @keyframes tl-twinkle {
-          0%, 100% { opacity: var(--tl-min, 0.25); }
-          50% { opacity: var(--tl-max, 0.95); }
-        }
         @keyframes tl-impact-shake {
           0% { transform: translate3d(0, 0, 0); }
           22% { transform: translate3d(-2.5px, 2px, 0); }
@@ -1932,13 +1874,13 @@ export default function TimeLoopExperience({
           100% { transform: translate3d(0, 0, 0); }
         }
         @keyframes tl-dec31-disturb {
-          0%   { transform: translate3d(0, 0, 0) rotate(0deg); filter: brightness(1); }
-          14%  { transform: translate3d(-4px, 1px, 0) rotate(-1.2deg); filter: brightness(1.18) contrast(1.12); }
-          28%  { transform: translate3d(5px, -2px, 0) rotate(1.4deg); filter: brightness(0.82) contrast(1.22); }
-          44%  { transform: translate3d(-3px, 2px, 0) rotate(-0.8deg); filter: brightness(1.15); }
-          60%  { transform: translate3d(3px, -1px, 0) rotate(0.9deg); filter: brightness(0.9); }
-          76%  { transform: translate3d(-2px, 0, 0) rotate(-0.4deg); filter: brightness(1.12); }
-          100% { transform: translate3d(0, 0, 0) rotate(0deg); filter: brightness(1); }
+          0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
+          14%  { transform: translate3d(-4px, 1px, 0) rotate(-1.2deg); }
+          28%  { transform: translate3d(5px, -2px, 0) rotate(1.4deg); }
+          44%  { transform: translate3d(-3px, 2px, 0) rotate(-0.8deg); }
+          60%  { transform: translate3d(3px, -1px, 0) rotate(0.9deg); }
+          76%  { transform: translate3d(-2px, 0, 0) rotate(-0.4deg); }
+          100% { transform: translate3d(0, 0, 0) rotate(0deg); }
         }
         @keyframes tl-scan-sweep {
           0%   { transform: translate3d(0, -100%, 0); opacity: 0; }
@@ -1986,56 +1928,7 @@ export default function TimeLoopExperience({
             }}
             className={`absolute inset-0 w-full h-full ${galaxyPaused ? 'tl-galaxy-paused' : ''}`}
           >
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{ transform: 'translateZ(0)', backfaceVisibility: 'hidden' }}
-            >
-            <div
-              className="absolute -left-[25%] top-[16%] w-[155vw] h-[48vh] -rotate-[26deg] opacity-75 pointer-events-none"
-              style={{
-                background:
-                  'linear-gradient(90deg, transparent 0%, rgba(56,189,248,0.16) 14%, rgba(129,140,248,0.28) 32%, rgba(251,191,36,0.28) 48%, rgba(244,114,182,0.26) 58%, rgba(99,102,241,0.25) 74%, rgba(14,165,233,0.14) 88%, transparent 100%)',
-                filter: 'blur(38px)',
-                transform: 'rotate(-26deg)',
-              }}
-            />
-            <div
-              className="absolute left-[22%] top-[28%] w-[58vw] max-w-[440px] h-[28vh] -rotate-[26deg] opacity-65 pointer-events-none"
-              style={{
-                background:
-                  'radial-gradient(ellipse at center, rgba(254,243,199,0.42) 0%, rgba(245,158,11,0.22) 30%, rgba(192,132,252,0.16) 58%, transparent 82%)',
-                filter: 'blur(30px)',
-                transform: 'rotate(-26deg)',
-              }}
-            />
-            <div
-              className="absolute -left-[10%] top-[36%] w-[125vw] h-[8vh] -rotate-[26deg] opacity-55 pointer-events-none"
-              style={{
-                background:
-                  'linear-gradient(90deg, transparent 5%, rgba(2,3,12,0.85) 30%, rgba(5,4,18,0.9) 52%, rgba(2,3,12,0.8) 76%, transparent 95%)',
-                filter: 'blur(14px)',
-                transform: 'rotate(-26deg)',
-              }}
-            />
-            </div>
-
-            {stars.map((s) => (
-              <div
-                key={s.id}
-                style={{
-                  left: s.left,
-                  top: s.top,
-                  width: s.size,
-                  height: s.size,
-                  backgroundColor: s.color,
-                  boxShadow: s.size >= 2.1 ? `0 0 ${s.size * 3}px ${s.color}` : undefined,
-                  '--tl-min': s.minOp,
-                  '--tl-max': s.maxOp,
-                  animation: `tl-twinkle ${s.dur}s ease-in-out ${s.delay}s infinite`,
-                }}
-                className="absolute rounded-full pointer-events-none"
-              />
-            ))}
+            <GalaxySky paused={galaxyPaused} />
 
             {/* Signature Time Machine IN FRONT of all 6 distant planets (z-30 > planets z-20)!
                 ONE unbroken continuous rotating fall from full Dec 31 scale straight into Orange — crystals pull out MID-MOTION! */}

@@ -1,18 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import SignatureTimeMachine, { SHARED_TIMELINE_LABEL } from './SignatureTimeMachine';
-
-// Exact same seeded Mulberry32 PRNG as TimeLoopExperience so the sky stars match 100%!
-const createRng = (seed) => {
-  let a = seed >>> 0;
-  return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-};
+import GalaxySky from './GalaxySky';
 
 // Atmospheric cloud bank puffs that rush outward past the camera during descent
 const ENTRY_CLOUDS = [
@@ -244,50 +233,6 @@ export default function OrangePlanetLanding({
   const [showEntryFx, setShowEntryFx] = useState(true);
   const audioCtxRef = useRef(null);
 
-  // Exact same 180 Mulberry32 organic stars + Milky Way dust stars as TimeLoopExperience!
-  const skyStars = useMemo(() => {
-    const rng = createRng(20271231);
-    const palette = ['#ffffff', '#e0f2fe', '#fef3c7', '#fde68a', '#ddd6fe', '#ffffff', '#ffffff'];
-    const list = [];
-
-    for (let i = 0; i < 115; i++) {
-      const r = rng();
-      const size = r > 0.94 ? 3.0 : r > 0.78 ? 2.1 : r > 0.45 ? 1.4 : 0.9;
-      list.push({
-        id: `sky-${i}`,
-        left: `${(rng() * 100).toFixed(2)}%`,
-        top: `${(rng() * 100).toFixed(2)}%`,
-        size,
-        color: palette[Math.floor(rng() * palette.length)],
-        dur: 2.2 + rng() * 4.2,
-        delay: rng() * 4.0,
-        minOp: 0.18 + rng() * 0.25,
-        maxOp: 0.7 + rng() * 0.3,
-      });
-    }
-
-    for (let i = 0; i < 65; i++) {
-      const u = rng();
-      const spread = (rng() + rng() + rng() - 1.5) * 18;
-      const x = u * 110 - 5 + spread * 0.5;
-      const y = 18 + u * 62 + spread;
-      if (x < 0 || x > 100 || y < 0 || y > 100) continue;
-      list.push({
-        id: `mw-${i}`,
-        left: `${x.toFixed(2)}%`,
-        top: `${y.toFixed(2)}%`,
-        size: rng() > 0.8 ? 1.8 : 0.95,
-        color: rng() > 0.45 ? '#fffbeb' : '#e0f2fe',
-        dur: 3.0 + rng() * 3.5,
-        delay: rng() * 3.5,
-        minOp: 0.25,
-        maxOp: 0.95,
-      });
-    }
-
-    return list;
-  }, []);
-
   const playDescentWhoosh = () => {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -343,10 +288,6 @@ export default function OrangePlanetLanding({
   return (
     <div className="fixed inset-0 z-[450] overflow-hidden select-none touch-none pointer-events-auto">
       <style>{`
-        @keyframes op-twinkle {
-          0%, 100% { opacity: var(--tl-min, 0.25); }
-          50% { opacity: var(--tl-max, 0.95); }
-        }
         @keyframes op-ember {
           0% { transform: translateY(0px) translateX(0px); opacity: 0; }
           25% { opacity: 0.85; }
@@ -400,56 +341,7 @@ export default function OrangePlanetLanding({
           className="absolute inset-0 pointer-events-none overflow-hidden"
           style={{ contain: 'layout style paint' }}
         >
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{ transform: 'translateZ(0)', backfaceVisibility: 'hidden' }}
-          >
-          <div
-            className="absolute -left-[25%] top-[16%] w-[155vw] h-[48vh] opacity-75"
-            style={{
-              background:
-                'linear-gradient(90deg, transparent 0%, rgba(56,189,248,0.16) 14%, rgba(129,140,248,0.28) 32%, rgba(251,191,36,0.28) 48%, rgba(244,114,182,0.26) 58%, rgba(99,102,241,0.25) 74%, rgba(14,165,233,0.14) 88%, transparent 100%)',
-              filter: 'blur(38px)',
-              transform: 'rotate(-26deg)',
-            }}
-          />
-          <div
-            className="absolute left-[22%] top-[28%] w-[58vw] max-w-[440px] h-[28vh] opacity-65"
-            style={{
-              background:
-                'radial-gradient(ellipse at center, rgba(254,243,199,0.42) 0%, rgba(245,158,11,0.22) 30%, rgba(192,132,252,0.16) 58%, transparent 82%)',
-              filter: 'blur(30px)',
-              transform: 'rotate(-26deg)',
-            }}
-          />
-          <div
-            className="absolute -left-[10%] top-[36%] w-[125vw] h-[8vh] opacity-55"
-            style={{
-              background:
-                'linear-gradient(90deg, transparent 5%, rgba(2,3,12,0.85) 30%, rgba(5,4,18,0.9) 52%, rgba(2,3,12,0.8) 76%, transparent 95%)',
-              filter: 'blur(14px)',
-              transform: 'rotate(-26deg)',
-            }}
-          />
-          </div>
-
-          {skyStars.map((s) => (
-            <div
-              key={s.id}
-              style={{
-                left: s.left,
-                top: s.top,
-                width: s.size,
-                height: s.size,
-                backgroundColor: s.color,
-                boxShadow: s.size >= 2.1 ? `0 0 ${s.size * 3}px ${s.color}` : undefined,
-                '--tl-min': s.minOp,
-                '--tl-max': s.maxOp,
-                animation: `op-twinkle ${s.dur}s ease-in-out ${s.delay}s infinite`,
-              }}
-              className="absolute rounded-full"
-            />
-          ))}
+          <GalaxySky paused={!landed} />
 
           {/* Distant sky planets stay rock-steady when viewed from the Orange Planet surface */}
           {/* Planet 6: Ultra-Far Pale Blue Dot (Earth / Home) */}
