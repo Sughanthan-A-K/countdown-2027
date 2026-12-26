@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 
 const CLOCK_TICKS = Array.from({ length: 12 }, (_, i) => i * 30);
 
-export const SHARED_TIMELINE_LABEL = '14 Billion Years Ago';
+export const SHARED_TIMELINE_LABEL = '4 Billion Years Ago';
 
 // Reusable faceted crystal visuals exported so Galaxy gravitational extraction matches 1:1
 export function CrystalHexIcon({ className = 'w-10 h-10', glow = true, idSuffix = 'stm' }) {
