@@ -32,15 +32,36 @@ const createRng = (seed) => {
 };
 
 const FLY_ORIGINS = [
-  { x: '-65vw', y: '95vh',  rotStart: -32, rotLand: -2.0 },
-  { x: '70vw',  y: '98vh',  rotStart: 30,  rotLand: 1.7 },
-  { x: '-85vw', y: '40vh',  rotStart: -24, rotLand: -1.3 },
-  { x: '85vw',  y: '35vh',  rotStart: 26,  rotLand: 2.0 },
-  { x: '-35vw', y: '105vh', rotStart: -16, rotLand: 0.8 },
-  { x: '40vw',  y: '105vh', rotStart: 18,  rotLand: -1.0 },
+  { x: '-65vw', y: '95vh',  rotStart: -30, rotLand: -2.0 },
+  { x: '70vw',  y: '98vh',  rotStart: 28,  rotLand: 1.7 },
+  { x: '-85vw', y: '40vh',  rotStart: -22, rotLand: -1.3 },
+  { x: '85vw',  y: '35vh',  rotStart: 24,  rotLand: 2.0 },
+  { x: '-35vw', y: '105vh', rotStart: -15, rotLand: 0.8 },
+  { x: '40vw',  y: '105vh', rotStart: 17,  rotLand: -1.0 },
 ];
 
-// Each Era has its own distinct authentic palette, background, clock color, and bespoke card motif!
+// Progressive speed ramp (ms between cards):
+// Starts VERY slow & readable on Dec 30 -> 29 -> 28 -> ... -> smoothly accelerates to a still-legible 115ms cruise!
+const getCardDelayMs = (cardIndex) => {
+  if (cardIndex === 1) return 720;
+  if (cardIndex === 2) return 540;
+  if (cardIndex === 3) return 410;
+  if (cardIndex === 4) return 320;
+  if (cardIndex === 5) return 260;
+  if (cardIndex === 6) return 220;
+  if (cardIndex < 14) return Math.round(205 - (cardIndex - 6) * 11);
+  return 115;
+};
+
+// Match card fly-in duration smoothly to acceleration ramp
+const getCardFlyDuration = (cardIndex) => {
+  if (cardIndex <= 1) return 0.62;
+  if (cardIndex <= 3) return 0.52;
+  if (cardIndex <= 6) return 0.44;
+  return 0.36;
+};
+
+// Historically & scientifically accurate reverse epochs
 const ERA_THEMES = {
   present: {
     id: 'present',
@@ -81,7 +102,7 @@ const ERA_THEMES = {
     id: 'ancient',
     bg: '#19130c',
     cardBg: '#291f15',
-    cardGradient: 'linear-gradient(165deg, #3b2c1e 0%, #241b12 58%, #140f0a 100%)',
+    cardGradient: 'linear-gradient(165deg, #3f2e1d 0%, #241b12 58%, #140f0a 100%)',
     border: '#d99b66',
     text: '#f5e6cf',
     sub: '#d7a97e',
@@ -91,7 +112,7 @@ const ERA_THEMES = {
     id: 'ice',
     bg: '#061522',
     cardBg: '#0c2336',
-    cardGradient: 'linear-gradient(165deg, #133852 0%, #0b2234 52%, #06131f 100%)',
+    cardGradient: 'linear-gradient(165deg, #133a57 0%, #0b2234 52%, #06131f 100%)',
     border: '#7dd3fc',
     text: '#e0f2fe',
     sub: '#93c5fd',
@@ -101,7 +122,7 @@ const ERA_THEMES = {
     id: 'dino',
     bg: '#07120c',
     cardBg: '#0e2217',
-    cardGradient: 'linear-gradient(165deg, #163322 0%, #0d1f15 58%, #1c100a 100%)',
+    cardGradient: 'linear-gradient(165deg, #183825 0%, #0d1f15 58%, #1f1008 100%)',
     border: '#84cc16',
     text: '#ecfccb',
     sub: '#a3e635',
@@ -129,17 +150,15 @@ const ERA_THEMES = {
   },
 };
 
-// Explicit timeline schedule:
-// First transition fires at 3.5s (within user's 3-5s window!)
-// Exact ~2.9s breathing gap between EVERY transition card!
+// First transition arrives ~4.8s (after slow readable ramp through Dec 30..25), then crisp ~2.9s breathing gaps!
 const WIPE_SCHEDULE = [
-  { id: '20c',         startMs: 3500,  durMs: 2600, label: '20th Century',        sub: '1900 – 1999',       isFinal: false },
-  { id: 'renaissance', startMs: 9000,  durMs: 2600, label: 'Renaissance',         sub: '15th Century',      isFinal: false },
-  { id: 'ancient',     startMs: 14500, durMs: 2600, label: 'Ancient World',       sub: '2nd Century',       isFinal: false },
-  { id: 'ice',         startMs: 20000, durMs: 2600, label: 'Ice Age',             sub: '20,000 Years Ago',  isFinal: false },
-  { id: 'dino',        startMs: 25500, durMs: 2600, label: 'Age of Dinosaurs',    sub: '65 Million Years',  isFinal: false },
-  { id: 'earth',       startMs: 31000, durMs: 2600, label: 'Birth of Earth',      sub: '4.5 Billion Years', isFinal: false },
-  { id: 'cosmos',      startMs: 36500, durMs: 3400, label: 'Very Very Long Ago…', sub: 'Before Time',       isFinal: true },
+  { id: '20c',         startMs: 4800,  durMs: 2600, label: '20th Century',          sub: '1900 – 1999 AD',          isFinal: false },
+  { id: 'renaissance', startMs: 10300, durMs: 2600, label: 'Renaissance',           sub: '14th – 17th Century',     isFinal: false },
+  { id: 'ancient',     startMs: 15800, durMs: 2600, label: 'Ancient Civilizations', sub: '3000 BC – 500 AD',        isFinal: false },
+  { id: 'ice',         startMs: 21300, durMs: 2600, label: 'Last Ice Age',          sub: '11,700 – 115,000 YA',     isFinal: false },
+  { id: 'dino',        startMs: 26800, durMs: 2600, label: 'Age of Dinosaurs',      sub: '66 – 252 Million YA',     isFinal: false },
+  { id: 'earth',       startMs: 32300, durMs: 2600, label: 'Formation of Earth',    sub: '4.5 Billion Years Ago',   isFinal: false },
+  { id: 'cosmos',      startMs: 37800, durMs: 3400, label: 'Very Very Long Ago…',   sub: 'Before Time',             isFinal: true },
 ];
 
 const getThemeColors = (eraId, isDarkMode) => {
@@ -158,7 +177,6 @@ const getThemeColors = (eraId, isDarkMode) => {
   return t;
 };
 
-// Build next reverse card dynamically for the currently active era!
 const makeNextCard = (idx, eraId, eraTick) => {
   const fly = FLY_ORIGINS[idx % FLY_ORIGINS.length];
 
@@ -193,7 +211,7 @@ const makeNextCard = (idx, eraId, eraTick) => {
   }
 
   if (eraId === '20c') {
-    const yr = Math.max(1900, 1998 - eraTick);
+    const yr = Math.max(1900, 1999 - eraTick * 2);
     return {
       id: `c-${idx}`,
       index: idx,
@@ -202,13 +220,13 @@ const makeNextCard = (idx, eraId, eraTick) => {
       dateText: `20th Century · ${yr}`,
       displayCount: fmtNum(daysTo2027(yr, 0, 1)),
       unit: 'days left',
-      pill: '1900 – 1999',
+      pill: '1900 – 1999 AD',
       special: null,
     };
   }
 
   if (eraId === 'renaissance') {
-    const yr = Math.max(1350, 1492 - eraTick * 2);
+    const yr = Math.max(1350, 1620 - eraTick * 6);
     return {
       id: `c-${idx}`,
       index: idx,
@@ -217,43 +235,43 @@ const makeNextCard = (idx, eraId, eraTick) => {
       dateText: `Renaissance · ${yr} AD`,
       displayCount: fmtNum(daysTo2027(yr, 0, 1)),
       unit: 'days ago',
-      pill: '15th Century',
+      pill: '14th – 17th Century',
       special: null,
     };
   }
 
   if (eraId === 'ancient') {
-    const yr = 180 - eraTick * 6;
+    const yr = 500 - eraTick * 75;
     return {
       id: `c-${idx}`,
       index: idx,
       eraId,
       fly,
-      dateText: yr > 0 ? `Ancient Era · ${yr} AD` : `Ancient Era · ${Math.abs(yr)} BC`,
-      displayCount: fmtNum(675000 + eraTick * 2200),
+      dateText: yr > 0 ? `Antiquity · ${yr} AD` : `Ancient Era · ${fmtNum(Math.abs(yr))} BC`,
+      displayCount: fmtNum(557000 + eraTick * 27375),
       unit: 'days ago',
-      pill: 'Ancient World',
+      pill: '3000 BC – 500 AD',
       special: null,
     };
   }
 
   if (eraId === 'ice') {
-    const ya = 20 + eraTick * 4;
+    const ya = Math.min(115, 12 + eraTick * 2);
     return {
       id: `c-${idx}`,
       index: idx,
       eraId,
       fly,
-      dateText: 'Ice Age',
+      dateText: 'Last Ice Age',
       displayCount: `${ya}K`,
       unit: 'years ago',
-      pill: 'Glacial Era',
+      pill: 'Pleistocene',
       special: null,
     };
   }
 
   if (eraId === 'dino') {
-    const mya = 65 + eraTick * 3;
+    const mya = Math.min(252, 66 + eraTick * 4);
     return {
       id: `c-${idx}`,
       index: idx,
@@ -267,13 +285,13 @@ const makeNextCard = (idx, eraId, eraTick) => {
     };
   }
 
-  const bya = Math.min(14.0, 4.5 + eraTick * 0.14).toFixed(1);
+  const bya = Math.min(13.8, 4.5 + eraTick * 0.22).toFixed(1);
   return {
     id: `c-${idx}`,
     index: idx,
     eraId,
     fly,
-    dateText: eraId === 'cosmos' ? 'Before Time' : 'Birth of Earth',
+    dateText: eraId === 'cosmos' ? 'Before Time' : 'Formation of Earth',
     displayCount: `${bya}B`,
     unit: 'years ago',
     pill: 'Deep Time',
@@ -281,13 +299,13 @@ const makeNextCard = (idx, eraId, eraTick) => {
   };
 };
 
-// Bespoke subtle vector artwork drawn inside each Era's big transition card!
+// Iconic Bespoke Vector Silhouettes & Atmosphere on every Era Transition Card!
 function EraCardArtwork({ id }) {
   if (id === '20c') {
-    // Vintage film-strip perforations & art-deco inner frame
     return (
       <>
         <div className="absolute inset-5 rounded-[28px] border border-amber-200/25 pointer-events-none" />
+        {/* Vintage film-strip perforations */}
         <div className="absolute inset-y-10 left-4 w-3.5 flex flex-col justify-between opacity-30 pointer-events-none">
           {Array.from({ length: 10 }).map((_, i) => (
             <div key={i} className="w-full h-4 rounded-sm bg-amber-100/70" />
@@ -298,39 +316,63 @@ function EraCardArtwork({ id }) {
             <div key={i} className="w-full h-4 rounded-sm bg-amber-100/70" />
           ))}
         </div>
+        {/* Retro rocket & classic skyline silhouette */}
+        <svg viewBox="0 0 320 420" className="absolute inset-0 w-full h-full pointer-events-none opacity-25">
+          <path d="M0,420 L0,355 L26,355 L26,330 L48,330 L48,355 L74,355 L74,300 L96,300 L96,340 L122,340 L122,285 L146,285 L146,350 L180,350 L180,320 L206,320 L206,348 L236,348 L236,305 L266,305 L266,342 L292,342 L292,325 L320,325 L320,420 Z" fill="#e7d7b9" />
+          {/* Rising Apollo-style rocket silhouette */}
+          <g transform="translate(232 95) rotate(18)">
+            <path d="M0,-28 Q10,-10 10,18 L-10,18 Q-10,-10 0,-28 Z" fill="#f5ebd6" />
+            <polygon points="-10,10 -18,22 -10,20" fill="#f5ebd6" />
+            <polygon points="10,10 18,22 10,20" fill="#f5ebd6" />
+            <path d="M-4,22 L0,46 L4,22 Z" fill="#f59e0b" opacity="0.8" />
+          </g>
+        </svg>
       </>
     );
   }
 
   if (id === 'renaissance') {
-    // Subtle Da Vinci concentric geometry rings & compass lines
     return (
-      <svg viewBox="0 0 300 400" className="absolute inset-0 w-full h-full opacity-25 pointer-events-none">
-        <circle cx="150" cy="200" r="118" fill="none" stroke="#d4a359" strokeWidth="1.2" />
-        <circle cx="150" cy="200" r="96" fill="none" stroke="#d4a359" strokeWidth="0.9" strokeDasharray="5 7" />
-        <rect x="65" y="115" width="170" height="170" fill="none" stroke="#d4a359" strokeWidth="0.9" />
-        <line x1="150" y1="60" x2="150" y2="340" stroke="#d4a359" strokeWidth="0.7" />
-        <line x1="25" y1="200" x2="275" y2="200" stroke="#d4a359" strokeWidth="0.7" />
+      <svg viewBox="0 0 320 420" className="absolute inset-0 w-full h-full opacity-28 pointer-events-none">
+        <circle cx="160" cy="185" r="118" fill="none" stroke="#d4a359" strokeWidth="1.3" />
+        <circle cx="160" cy="185" r="95" fill="none" stroke="#d4a359" strokeWidth="0.9" strokeDasharray="5 7" />
+        <line x1="160" y1="55" x2="160" y2="315" stroke="#d4a359" strokeWidth="0.7" />
+        <line x1="35" y1="185" x2="285" y2="185" stroke="#d4a359" strokeWidth="0.7" />
+        {/* Classic Age of Discovery sailing caravel silhouette */}
+        <g transform="translate(160 330)">
+          <path d="M-58,10 Q0,30 58,10 L44,28 L-44,28 Z" fill="#d4a359" />
+          <line x1="-22" y1="12" x2="-22" y2="-38" stroke="#d4a359" strokeWidth="2.2" />
+          <line x1="8" y1="12" x2="8" y2="-52" stroke="#d4a359" strokeWidth="2.5" />
+          <line x1="34" y1="12" x2="34" y2="-28" stroke="#d4a359" strokeWidth="1.8" />
+          <path d="M-22,-34 Q-4,-20 -20,2 Z" fill="#f7e9cd" opacity="0.8" />
+          <path d="M8,-48 Q34,-26 8,2 Z" fill="#f7e9cd" opacity="0.85" />
+          <path d="M34,-24 Q48,-12 34,2 Z" fill="#f7e9cd" opacity="0.75" />
+        </g>
+        <path d="M0,362 Q80,352 160,362 T320,362 L320,420 L0,420 Z" fill="rgba(212,163,89,0.22)" />
       </svg>
     );
   }
 
   if (id === 'ancient') {
-    // Classical arch & subtle fluted column lines
     return (
-      <svg viewBox="0 0 300 400" className="absolute inset-0 w-full h-full opacity-25 pointer-events-none">
-        <path d="M40 360 L40 140 Q150 35 260 140 L260 360" fill="none" stroke="#d99b66" strokeWidth="2.2" />
-        <line x1="60" y1="155" x2="60" y2="360" stroke="#d99b66" strokeWidth="1.2" />
-        <line x1="76" y1="145" x2="76" y2="360" stroke="#d99b66" strokeWidth="0.8" />
-        <line x1="240" y1="155" x2="240" y2="360" stroke="#d99b66" strokeWidth="1.2" />
-        <line x1="224" y1="145" x2="224" y2="360" stroke="#d99b66" strokeWidth="0.8" />
-        <line x1="24" y1="360" x2="276" y2="360" stroke="#d99b66" strokeWidth="2.5" />
+      <svg viewBox="0 0 320 420" className="absolute inset-0 w-full h-full pointer-events-none opacity-32">
+        {/* Warm desert sun behind pyramids */}
+        <circle cx="160" cy="308" r="56" fill="rgba(245,158,11,0.26)" />
+        {/* Great Pyramids of Giza silhouettes */}
+        <polygon points="18,370 112,248 206,370" fill="#d99b66" opacity="0.55" />
+        <polygon points="112,248 206,370 148,370" fill="#451a03" opacity="0.4" />
+        <polygon points="154,370 232,272 308,370" fill="#d99b66" opacity="0.42" />
+        {/* Fluted classical columns flanking top corners */}
+        <rect x="26" y="75" width="12" height="105" fill="#d99b66" opacity="0.35" />
+        <rect x="282" y="75" width="12" height="105" fill="#d99b66" opacity="0.35" />
+        <path d="M18,75 Q160,26 302,75" fill="none" stroke="#d99b66" strokeWidth="2.2" opacity="0.45" />
+        <rect x="0" y="368" width="320" height="52" fill="rgba(41,28,16,0.65)" />
       </svg>
     );
   }
 
   if (id === 'ice') {
-    // Glacial frost crystals, snowflake geometry & sharp ice mountain silhouettes!
+    // Glacial frost + icicles + giant snowflake + unmistakable Woolly Mammoth silhouette!
     return (
       <>
         <div
@@ -342,18 +384,36 @@ function EraCardArtwork({ id }) {
         />
         <svg viewBox="0 0 320 420" className="absolute inset-0 w-full h-full pointer-events-none">
           {/* Giant delicate crystal snowflake watermark */}
-          <g stroke="#bae6fd" strokeWidth="1.4" opacity="0.28" transform="translate(160 155)">
+          <g stroke="#bae6fd" strokeWidth="1.4" opacity="0.28" transform="translate(160 142)">
             {[0, 30, 60, 90, 120, 150].map((deg) => (
-              <line key={deg} x1="0" y1="-84" x2="0" y2="84" transform={`rotate(${deg})`} />
+              <line key={deg} x1="0" y1="-78" x2="0" y2="78" transform={`rotate(${deg})`} />
             ))}
-            <circle cx="0" cy="0" r="26" fill="none" />
-            <circle cx="0" cy="0" r="52" fill="none" strokeDasharray="6 6" />
+            <circle cx="0" cy="0" r="24" fill="none" />
+            <circle cx="0" cy="0" r="48" fill="none" strokeDasharray="6 6" />
           </g>
-          {/* Jagged glacier peaks along bottom */}
-          <polygon points="0,420 0,340 52,285 96,332 152,262 212,326 268,278 320,334 320,420" fill="rgba(186,230,253,0.16)" />
-          <polygon points="0,420 0,368 68,318 128,360 198,298 258,348 320,312 320,420" fill="rgba(224,242,254,0.18)" />
+          {/* Jagged glacier peaks */}
+          <polygon points="0,420 0,342 52,285 96,332 152,262 212,326 268,278 320,334 320,420" fill="rgba(186,230,253,0.16)" />
+          <polygon points="0,420 0,368 68,322 140,356 208,320 272,348 320,322 320,420" fill="rgba(12,35,54,0.85)" />
+
+          {/* Woolly Mammoth silhouette walking left-to-right across the glacial ridge! */}
+          <g transform="translate(115 314) scale(0.95)" fill="#e0f2fe" opacity="0.72">
+            {/* Body + shaggy hump + head dome */}
+            <path d="M-38,24 Q-44,-8 -14,-18 Q6,-28 24,-14 Q42,-28 58,-12 Q66,-2 62,16 L54,26 Q66,34 64,46 L54,48 L50,28 L34,28 L34,48 L22,48 L22,28 L-6,28 L-8,48 L-20,48 L-18,28 L-28,28 L-30,48 L-40,48 Z" />
+            {/* Iconic long curving tusks */}
+            <path d="M58,8 Q82,12 94,30 Q98,38 92,42 Q88,28 56,16 Z" />
+            <path d="M54,12 Q72,18 82,34 Q80,36 76,34 Q68,22 52,18 Z" opacity="0.7" />
+            {/* Curled trunk */}
+            <path d="M62,2 Q70,20 68,42 Q66,50 58,48 Q56,42 62,38 Q62,24 54,12 Z" />
+            {/* Shaggy tail */}
+            <path d="M-38,6 Q-48,18 -46,28" stroke="#e0f2fe" strokeWidth="3" fill="none" strokeLinecap="round" />
+          </g>
+          {/* Smaller calf mammoth behind */}
+          <g transform="translate(226 336) scale(0.5)" fill="#bae6fd" opacity="0.58">
+            <path d="M-38,24 Q-44,-8 -14,-18 Q6,-28 24,-14 Q42,-28 58,-12 Q66,-2 62,16 L54,26 L50,28 L34,28 L34,48 L22,48 L22,28 L-6,28 L-8,48 L-20,48 L-18,28 L-28,28 L-30,48 L-40,48 Z" />
+            <path d="M60,4 Q68,20 64,38 Q62,44 56,42 Q56,36 60,34 Q60,22 54,12 Z" />
+          </g>
         </svg>
-        {/* Top icicle shimmer */}
+        {/* Top icicles */}
         <svg viewBox="0 0 320 46" preserveAspectRatio="none" className="absolute top-0 inset-x-0 w-full h-11 opacity-45 pointer-events-none">
           <polygon points="0,0 320,0 320,10 288,36 268,8 238,28 214,6 184,42 156,12 126,32 98,6 68,38 40,10 16,26 0,8" fill="#e0f2fe" />
         </svg>
@@ -362,30 +422,42 @@ function EraCardArtwork({ id }) {
   }
 
   if (id === 'dino') {
-    // Volcanic mountain silhouette + prehistoric jungle fern accents + subtle ember glow
+    // Smoking volcano + lava glow + prehistoric ferns + unmistakable T-Rex & Brachiosaurus silhouettes!
     return (
       <>
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              'radial-gradient(ellipse at 50% 96%, rgba(234,88,12,0.34) 0%, rgba(132,204,22,0.12) 45%, transparent 72%)',
+              'radial-gradient(ellipse at 54% 92%, rgba(234,88,12,0.4) 0%, rgba(132,204,22,0.14) 45%, transparent 74%)',
           }}
         />
         <svg viewBox="0 0 320 420" className="absolute inset-0 w-full h-full pointer-events-none">
-          <polygon points="0,420 45,320 110,360 175,260 220,335 280,295 320,355 320,420" fill="rgba(10,24,15,0.75)" />
-          {/* Rising volcanic ember haze at volcano peak */}
-          <circle cx="175" cy="256" r="22" fill="rgba(249,115,22,0.38)" />
-          {/* Prehistoric fern silhouettes on corners */}
-          <path d="M0,420 Q42,350 96,332 Q50,375 0,420 Z" fill="rgba(132,204,22,0.22)" />
-          <path d="M320,420 Q275,355 225,342 Q268,380 320,420 Z" fill="rgba(132,204,22,0.22)" />
+          {/* Glowing prehistoric volcano & smoke plume */}
+          <circle cx="176" cy="242" r="28" fill="rgba(249,115,22,0.42)" />
+          <path d="M168,242 Q152,205 178,185 Q202,165 224,182 Q238,170 256,184" fill="none" stroke="rgba(251,146,60,0.22)" strokeWidth="14" strokeLinecap="round" />
+          <polygon points="0,420 42,324 108,358 164,244 190,244 238,334 282,296 320,350 320,420" fill="rgba(8,20,13,0.9)" />
+
+          {/* T-Rex silhouette (left foreground!) */}
+          <g transform="translate(88 318) scale(0.92)" fill="#bef264" opacity="0.68">
+            {/* Heavy tail curving left -> body -> thick hind leg -> upright chest -> iconic jaw */}
+            <path d="M-76,22 Q-42,10 -18,12 Q0,-10 18,-12 Q26,-34 38,-46 Q56,-54 68,-44 Q72,-38 64,-34 L46,-32 Q62,-28 60,-20 Q48,-22 36,-24 Q34,-8 32,0 L42,6 L38,10 L28,6 Q22,22 24,42 L32,48 L20,48 L12,30 L4,30 L2,48 L-10,48 L-6,24 Q-32,26 -76,22 Z" />
+          </g>
+
+          {/* Towering Brachiosaurus / Long-neck silhouette (right side!) */}
+          <g transform="translate(244 294) scale(0.86)" fill="#a3e635" opacity="0.58">
+            <path d="M-46,42 Q-26,32 -12,18 Q2,4 16,-40 Q22,-58 34,-58 Q40,-54 36,-46 L26,-44 Q18,-4 24,18 L24,62 L14,62 L12,36 L-8,36 L-12,62 L-22,62 L-20,34 Q-34,42 -46,42 Z" />
+          </g>
+
+          {/* Prehistoric jungle fern fronds framing bottom corners */}
+          <path d="M0,420 Q42,354 96,338 Q48,378 0,420 Z" fill="rgba(132,204,22,0.3)" />
+          <path d="M320,420 Q276,356 226,342 Q268,382 320,420 Z" fill="rgba(132,204,22,0.3)" />
         </svg>
       </>
     );
   }
 
   if (id === 'earth') {
-    // Glowing molten magma veins & fiery planetary horizon arc
     return (
       <>
         <div
@@ -395,17 +467,25 @@ function EraCardArtwork({ id }) {
               'radial-gradient(circle at 50% 92%, rgba(251,146,60,0.48) 0%, rgba(185,28,28,0.28) 42%, transparent 74%)',
           }}
         />
-        <svg viewBox="0 0 320 420" className="absolute inset-0 w-full h-full pointer-events-none opacity-65">
-          <path d="M40,420 L95,335 L138,370 L186,292 L222,350 L278,420" fill="none" stroke="#fdba74" strokeWidth="2" opacity="0.55" />
-          <path d="M95,335 L68,280 M186,292 L205,240" fill="none" stroke="#fb923c" strokeWidth="1.4" opacity="0.45" />
-          <circle cx="160" cy="490" r="190" fill="none" stroke="#fdba74" strokeWidth="2.5" opacity="0.35" />
+        <svg viewBox="0 0 320 420" className="absolute inset-0 w-full h-full pointer-events-none">
+          {/* Glowing proto-Earth molten sphere along bottom */}
+          <circle cx="160" cy="400" r="138" fill="url(#magmaGrad)" opacity="0.52" />
+          <defs>
+            <radialGradient id="magmaGrad" cx="50%" cy="28%" r="70%">
+              <stop offset="0%" stopColor="#fde68a" />
+              <stop offset="35%" stopColor="#f97316" />
+              <stop offset="70%" stopColor="#9a3412" />
+              <stop offset="100%" stopColor="#1c0603" />
+            </radialGradient>
+          </defs>
+          <path d="M74,352 L112,318 L142,340 L182,296 L218,332 L254,364" fill="none" stroke="#fed7aa" strokeWidth="2.2" opacity="0.65" />
+          <path d="M112,318 L94,282 M182,296 L202,262" fill="none" stroke="#fb923c" strokeWidth="1.5" opacity="0.55" />
         </svg>
       </>
     );
   }
 
   if (id === 'cosmos') {
-    // Delicate swirling stardust arcs for the final "Very Very Long Ago…" curtain
     return (
       <>
         <div
@@ -415,7 +495,7 @@ function EraCardArtwork({ id }) {
               'radial-gradient(circle at 50% 48%, rgba(129,140,248,0.24) 0%, rgba(192,132,252,0.16) 35%, transparent 72%)',
           }}
         />
-        <svg viewBox="0 0 320 420" className="absolute inset-0 w-full h-full pointer-events-none opacity-35">
+        <svg viewBox="0 0 320 420" className="absolute inset-0 w-full h-full pointer-events-none opacity-38">
           <ellipse cx="160" cy="210" rx="135" ry="52" fill="none" stroke="#c7d2fe" strokeWidth="1.2" transform="rotate(-24 160 210)" />
           <ellipse cx="160" cy="210" rx="108" ry="38" fill="none" stroke="#fef3c7" strokeWidth="0.9" strokeDasharray="6 10" transform="rotate(18 160 210)" />
         </svg>
@@ -757,7 +837,6 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
   const [eraId, setEraId] = useState('present');
   const [cards, setCards] = useState(() => [makeNextCard(0, 'present', 0)]);
   const [activeWipe, setActiveWipe] = useState(null);
-  // Instant hidden cut behind the full-screen final card curtain!
   const [galaxyCutReady, setGalaxyCutReady] = useState(false);
   const [galaxyTextPhase, setGalaxyTextPhase] = useState('hidden');
 
@@ -765,7 +844,8 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
   const eraIdRef = useRef('present');
   const cardIdxRef = useRef(0);
   const eraTickRef = useRef(0);
-  const deckIntervalRef = useRef(null);
+  const deckStopRef = useRef(false);
+  const deckTimerRef = useRef(null);
 
   const stars = useMemo(() => {
     const rng = createRng(20271231);
@@ -858,6 +938,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
     eraIdRef.current = 'present';
     cardIdxRef.current = 0;
     eraTickRef.current = 0;
+    deckStopRef.current = false;
     setEraId('present');
     setCards([makeNextCard(0, 'present', 0)]);
     setActiveWipe(null);
@@ -873,16 +954,23 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
       timers.push(t);
     };
 
-    // Continuous smooth card-pouring interval (stops cleanly right behind the final curtain card!)
-    deckIntervalRef.current = setInterval(() => {
-      if (cancelled) return;
-      cardIdxRef.current += 1;
-      eraTickRef.current += 1;
-      const next = makeNextCard(cardIdxRef.current, eraIdRef.current, eraTickRef.current);
-      setCards((prev) => [...prev.slice(-8), next]);
-    }, 64);
+    // Progressive accelerating recursive deck spawner:
+    // Dec 30 drops SLOW & clear (720ms) -> 540 -> 410 -> 320 -> 260 -> ... -> readable 115ms cruise!
+    const spawnNextCard = () => {
+      if (cancelled || deckStopRef.current) return;
+      const nextIdx = cardIdxRef.current + 1;
+      const delay = getCardDelayMs(nextIdx);
+      deckTimerRef.current = setTimeout(() => {
+        if (cancelled || deckStopRef.current) return;
+        cardIdxRef.current = nextIdx;
+        eraTickRef.current += 1;
+        const next = makeNextCard(nextIdx, eraIdRef.current, eraTickRef.current);
+        setCards((prev) => [...prev.slice(-8), next]);
+        spawnNextCard();
+      }, delay);
+    };
+    spawnNextCard();
 
-    // Schedule each themed era transition card with generous ~2.9s breathing gaps!
     WIPE_SCHEDULE.forEach((wipe) => {
       schedule(wipe.startMs, () => {
         setActiveWipe(wipe);
@@ -891,22 +979,18 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
         const midpointMs = Math.round(wipe.durMs * 0.49);
 
         if (wipe.isFinal) {
-          // Exact midpoint when the oversized final curtain card covers 100% of the screen:
-          // 1) STOP background card-pouring timer immediately
-          // 2) Instant swap behind the curtain -> pure Milky Way Galaxy only!
           schedule(midpointMs, () => {
-            if (deckIntervalRef.current) {
-              clearInterval(deckIntervalRef.current);
-              deckIntervalRef.current = null;
+            deckStopRef.current = true;
+            if (deckTimerRef.current) {
+              clearTimeout(deckTimerRef.current);
+              deckTimerRef.current = null;
             }
             setGalaxyCutReady(true);
             setEraId('cosmos');
           });
-          // 3) After the final curtain drifts cleanly off-screen right, dissolve "14 Billion Years Ago" IN -> hold -> OUT
           schedule(wipe.durMs + 1200, () => setGalaxyTextPhase('in'));
           schedule(wipe.durMs + 1200 + 3600, () => setGalaxyTextPhase('out'));
         } else {
-          // Exactly as each era card covers center, shift entire page + upcoming card deck to that era's theme!
           schedule(midpointMs, () => {
             eraIdRef.current = wipe.id;
             eraTickRef.current = 0;
@@ -922,10 +1006,11 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
 
     return () => {
       cancelled = true;
+      deckStopRef.current = true;
       timers.forEach(clearTimeout);
-      if (deckIntervalRef.current) {
-        clearInterval(deckIntervalRef.current);
-        deckIntervalRef.current = null;
+      if (deckTimerRef.current) {
+        clearTimeout(deckTimerRef.current);
+        deckTimerRef.current = null;
       }
     };
   }, [active]);
@@ -947,7 +1032,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
       }}
       className="fixed inset-0 z-[400] overflow-hidden select-none touch-none flex items-center justify-center"
     >
-      {/* Pure Approved Milky Way Galaxy & 6 Distinct Planets — mounted at full opacity BEHIND the final curtain card! */}
+      {/* Pure Approved Milky Way Galaxy & 6 Distinct Planets */}
       {galaxyCutReady && (
         <div
           className="absolute inset-0 pointer-events-none overflow-hidden"
@@ -1100,7 +1185,6 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
             }}
           />
 
-          {/* "14 Billion Years Ago" dissolves IN after wipe clears, holds, then dissolves smoothly OUT */}
           <motion.div
             initial={false}
             animate={
@@ -1120,7 +1204,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
         </div>
       )}
 
-      {/* Time Loop Clocks & Orbiting Dial — UNMOUNTED immediately behind final curtain card! */}
+      {/* Time Loop Clocks — unmounted cleanly behind final curtain */}
       {!galaxyCutReady && (
         <div className="absolute inset-0 pointer-events-none">
           {FLOATING_CLOCKS.map((clk) => (
@@ -1144,7 +1228,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
         </div>
       )}
 
-      {/* Continuous Pouring Card Stack — UNMOUNTED immediately behind final curtain card! */}
+      {/* Progressive Accelerating Pouring Card Stack */}
       {!galaxyCutReady && (
         <div className="relative z-10 w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px]">
           {cards.map((card, i) => {
@@ -1170,7 +1254,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
                   scale: 1,
                   opacity: 1,
                 }}
-                transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: getCardFlyDuration(card.index), ease: [0.22, 1, 0.36, 1] }}
                 style={{ zIndex: 10 + i }}
                 className="absolute inset-0"
               >
@@ -1181,7 +1265,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
         </div>
       )}
 
-      {/* Themed Zero-G Transition Cards + Full-Screen Final "Very Very Long Ago…" Curtain Wipe */}
+      {/* Themed Zero-G Transition Cards w/ Iconic Silhouettes + Full-Screen Final Curtain */}
       <AnimatePresence>
         {activeWipe && (() => {
           const wt = ERA_THEMES[activeWipe.id] || ERA_THEMES.cosmos;
@@ -1237,7 +1321,6 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
                     : 'relative w-[104vw] max-w-[540px] h-[82vh] max-h-[710px] rounded-[42px] border-[2.5px] flex flex-col items-center justify-center overflow-hidden shadow-[0_38px_90px_rgba(0,0,0,0.62)]'
                 }
               >
-                {/* Bespoke Era Artwork (Ice Age crystals, Dinosaurs volcano, Earth magma, etc.) */}
                 <EraCardArtwork id={activeWipe.id} />
 
                 {!isFinal && (
