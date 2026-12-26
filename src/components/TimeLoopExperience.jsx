@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import GandhiPic from './GandhiPic';
+import GalaxyEnergyRayLayer, { PLANET_ORDER } from './GalaxyEnergyRayLayer';
 import { addDays, formatDate, getDaysRemaining } from '../utils/date';
 
 const PRELOAD_IMAGES = [
@@ -847,6 +848,20 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
   const [galaxyCutReady, setGalaxyCutReady] = useState(false);
   const [galaxyTextPhase, setGalaxyTextPhase] = useState('hidden');
 
+  // Stage 1 — Cosmic Energy Ray Galaxy Navigation State
+  const [galaxyInteractive, setGalaxyInteractive] = useState(false);
+  const [navStarted, setNavStarted] = useState(false);
+  const [activePlanetIdx, setActivePlanetIdx] = useState(0); // 0..5 (Saturn -> Ocean -> Terracotta -> Violet -> Ruby -> Earth)
+  const [completedCount, setCompletedCount] = useState(0);   // planets < completedCount are dimmed & done
+  const [planetReady, setPlanetReady] = useState(false);     // true ONLY when ray has arrived and planet glows
+  const [enteredPlanetIdx, setEnteredPlanetIdx] = useState(null); // null | 0..5 (temporary Stage 1 placeholder)
+  const [galaxySize, setGalaxySize] = useState({ width: 0, height: 0 });
+  const [planetPoints, setPlanetPoints] = useState([]);
+
+  const galaxyBoxRef = useRef(null);
+  const planetRefs = useRef([]);
+  const rayArrivalTimerRef = useRef(null);
+
   const audioCtxRef = useRef(null);
   const eraIdRef = useRef('present');
   const cardIdxRef = useRef(0);
@@ -941,6 +956,73 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
     } catch (_) {}
   };
 
+  const playCosmicChime = (freq = 330, dur = 1.1, vol = 0.045) => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current) audioCtxRef.current = new AudioCtx();
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.05);
+    } catch (_) {}
+  };
+
+  // Measure live planet centers inside the galaxy container (accounts for slow drift + responsive phones)
+  const measurePlanets = () => {
+    const box = galaxyBoxRef.current;
+    if (!box) return;
+    const br = box.getBoundingClientRect();
+    if (!br.width || !br.height) return;
+    const pts = PLANET_ORDER.map((_, idx) => {
+      const el = planetRefs.current[idx];
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      // Normalize back to unscaled container coords
+      const cx = r.left - br.left + r.width * 0.5;
+      const cy = r.top - br.top + r.height * 0.5;
+      // Clamp partially-clipped edge planet (Terracotta) to its visible sunlit dome inside viewport
+      return {
+        x: Math.max(26, Math.min(br.width - 26, cx)),
+        y: Math.max(26, Math.min(br.height - 26, cy)),
+      };
+    });
+    if (pts.every(Boolean)) {
+      setGalaxySize({ width: br.width, height: br.height });
+      setPlanetPoints(pts);
+    }
+  };
+
+  // Keep live energy ray anchored cleanly to slowly drifting planets while camera is idle at scale 1
+  useEffect(() => {
+    if (!galaxyCutReady || enteredPlanetIdx !== null) return;
+    let id = null;
+    const isFirstMount = completedCount === 0 && !navStarted;
+    const delay = isFirstMount ? 50 : 1200; // Wait for zoom-out transition to settle before re-measuring
+    const starter = setTimeout(() => {
+      measurePlanets();
+      id = setInterval(measurePlanets, 260);
+    }, delay);
+    const onResize = () => measurePlanets();
+    window.addEventListener('resize', onResize);
+    return () => {
+      clearTimeout(starter);
+      if (id) clearInterval(id);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [galaxyCutReady, enteredPlanetIdx, completedCount, navStarted]);
+
   useEffect(() => {
     if (!active) return;
 
@@ -953,6 +1035,16 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
     setActiveWipe(null);
     setGalaxyCutReady(false);
     setGalaxyTextPhase('hidden');
+    setGalaxyInteractive(false);
+    setNavStarted(false);
+    setActivePlanetIdx(0);
+    setCompletedCount(0);
+    setPlanetReady(false);
+    setEnteredPlanetIdx(null);
+    if (rayArrivalTimerRef.current) {
+      clearTimeout(rayArrivalTimerRef.current);
+      rayArrivalTimerRef.current = null;
+    }
 
     let cancelled = false;
     const timers = [];
@@ -999,6 +1091,12 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
           });
           schedule(wipe.durMs + 1200, () => setGalaxyTextPhase('in'));
           schedule(wipe.durMs + 1200 + 3600, () => setGalaxyTextPhase('out'));
+          // Galaxy becomes interactive strictly AFTER "14 Billion Years Ago" completely fades out (1.8s)
+          schedule(wipe.durMs + 1200 + 3600 + 1850, () => {
+            setGalaxyTextPhase('done');
+            setGalaxyInteractive(true);
+            measurePlanets();
+          });
         } else {
           schedule(midpointMs, () => {
             eraIdRef.current = wipe.id;
@@ -1021,8 +1119,131 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
         clearTimeout(deckTimerRef.current);
         deckTimerRef.current = null;
       }
+      if (rayArrivalTimerRef.current) {
+        clearTimeout(rayArrivalTimerRef.current);
+        rayArrivalTimerRef.current = null;
+      }
     };
   }, [active]);
+
+  // Stage 1 Handlers
+  const handleGalaxyFirstTap = () => {
+    if (!galaxyInteractive || navStarted || enteredPlanetIdx !== null) return;
+    measurePlanets();
+    setNavStarted(true);
+    setActivePlanetIdx(0);
+    setPlanetReady(true); // First destination planet (Golden Saturn) glows immediately & ray emerges toward Ocean!
+    if (navigator.vibrate) navigator.vibrate(18);
+    playCosmicChime(293.66, 1.5, 0.05);
+  };
+
+  const handlePlanetTap = (idx, e) => {
+    e.stopPropagation();
+    // Strict rule: ONLY the currently glowing & ready planet is clickable
+    if (!galaxyInteractive || !navStarted || !planetReady || enteredPlanetIdx !== null) return;
+    if (idx !== activePlanetIdx || idx < completedCount) return;
+    measurePlanets();
+    if (navigator.vibrate) navigator.vibrate(28);
+    playCosmicChime(392 + idx * 45, 1.4, 0.055);
+    setEnteredPlanetIdx(idx);
+  };
+
+  const handleReturnToGalaxy = (e) => {
+    e.stopPropagation();
+    const justDoneIdx = enteredPlanetIdx;
+    if (justDoneIdx === null) return;
+
+    setEnteredPlanetIdx(null);
+    const nextCompleted = Math.max(completedCount, justDoneIdx + 1);
+    setCompletedCount(nextCompleted);
+
+    if (nextCompleted < PLANET_ORDER.length) {
+      // Wait for the camera pull-back slightly, then travel power energy ray -> next planet
+      setActivePlanetIdx(nextCompleted);
+      setPlanetReady(false);
+      playCosmicChime(246.94, 1.8, 0.04);
+
+      if (rayArrivalTimerRef.current) clearTimeout(rayArrivalTimerRef.current);
+      // Ray travels ~2.3s; ONLY when it reaches the next planet does that planet ignite & become clickable!
+      rayArrivalTimerRef.current = setTimeout(() => {
+        setPlanetReady(true);
+        if (navigator.vibrate) navigator.vibrate(15);
+        playCosmicChime(440 + nextCompleted * 52, 1.2, 0.045);
+      }, 2400);
+    } else {
+      // Returned from Pale Blue Home (all 6 visited)
+      setPlanetReady(false);
+      playCosmicChime(523.25, 2.2, 0.055);
+    }
+  };
+
+  // Build active + residual cosmic energy ray segments
+  const raySegments = useMemo(() => {
+    if (!navStarted) return [];
+    const list = [];
+
+    if (completedCount === 0) {
+      // First tap: soft glowing cosmic ray emerges from Golden Saturn -> Emerald Ocean
+      list.push({
+        key: 'ray-0-1-tease',
+        fromIdx: 0,
+        toIdx: 1,
+        intensity: 'tease',
+        duration: 2.6,
+        isResidual: false,
+      });
+      return list;
+    }
+
+    // Prior completed segments stay as thin subtle residual filaments across space
+    for (let i = 0; i < completedCount - 1; i++) {
+      list.push({
+        key: `ray-res-${i}-${i + 1}`,
+        fromIdx: i,
+        toIdx: i + 1,
+        isResidual: true,
+      });
+    }
+
+    // Active energy ray powering from the just-completed planet -> next destination planet!
+    if (completedCount < PLANET_ORDER.length) {
+      list.push({
+        key: `ray-pow-${completedCount - 1}-${completedCount}`,
+        fromIdx: completedCount - 1,
+        toIdx: completedCount,
+        intensity: 'power',
+        duration: 2.35,
+        isResidual: false,
+      });
+    } else {
+      // Journey complete: keep final link softly lit into Home (Pale Blue Earth)
+      list.push({
+        key: `ray-res-${PLANET_ORDER.length - 2}-${PLANET_ORDER.length - 1}`,
+        fromIdx: PLANET_ORDER.length - 2,
+        toIdx: PLANET_ORDER.length - 1,
+        isResidual: true,
+      });
+    }
+
+    return list;
+  }, [navStarted, completedCount]);
+
+  // Smooth GPU camera zoom transform targeting the entered planet while preserving surrounding cosmos
+  const cameraTarget = useMemo(() => {
+    if (enteredPlanetIdx === null || !galaxySize.width || !planetPoints[enteredPlanetIdx]) {
+      return { scale: 1, x: 0, y: 0 };
+    }
+    const p = planetPoints[enteredPlanetIdx];
+    const meta = PLANET_ORDER[enteredPlanetIdx];
+    const scale = meta.zoomScale;
+    const cx = galaxySize.width * 0.5;
+    const cy = galaxySize.height * 0.5;
+    return {
+      scale,
+      x: (cx - p.x) * scale,
+      y: (cy - p.y) * scale,
+    };
+  }, [enteredPlanetIdx, galaxySize, planetPoints]);
 
   if (!active) return null;
 
@@ -1052,201 +1273,438 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
         }
       `}</style>
 
-      {/* Pure Approved Milky Way Galaxy & 6 Distinct Planets (GPU-cached blurred layers + pure CSS stars) */}
+      {/* Stage 1 Galaxy Scene: exact preserved Milky Way + 6 Planets + GPU Camera Zoom + Natural Cosmic Energy Rays */}
       {galaxyCutReady && (
         <div
-          className="absolute inset-0 pointer-events-none overflow-hidden"
+          ref={galaxyBoxRef}
+          onClick={handleGalaxyFirstTap}
+          className={`absolute inset-0 overflow-hidden ${galaxyInteractive ? 'pointer-events-auto' : 'pointer-events-none'}`}
           style={{
             contain: 'layout style paint',
             background:
               'radial-gradient(ellipse at 52% 48%, rgba(30,27,75,0.65) 0%, rgba(7,10,28,0.96) 55%, #010208 100%)',
           }}
         >
-          <div
-            className="absolute -left-[25%] top-[16%] w-[155vw] h-[48vh] -rotate-[26deg] opacity-75"
-            style={{
-              background:
-                'linear-gradient(90deg, transparent 0%, rgba(56,189,248,0.16) 14%, rgba(129,140,248,0.28) 32%, rgba(251,191,36,0.28) 48%, rgba(244,114,182,0.26) 58%, rgba(99,102,241,0.25) 74%, rgba(14,165,233,0.14) 88%, transparent 100%)',
-              filter: 'blur(38px)',
-              transform: 'rotate(-26deg) translateZ(0)',
-              willChange: 'transform',
-            }}
-          />
-          <div
-            className="absolute left-[22%] top-[28%] w-[58vw] max-w-[440px] h-[28vh] -rotate-[26deg] opacity-65"
-            style={{
-              background:
-                'radial-gradient(ellipse at center, rgba(254,243,199,0.42) 0%, rgba(245,158,11,0.22) 30%, rgba(192,132,252,0.16) 58%, transparent 82%)',
-              filter: 'blur(30px)',
-              transform: 'rotate(-26deg) translateZ(0)',
-              willChange: 'transform',
-            }}
-          />
-          <div
-            className="absolute -left-[10%] top-[36%] w-[125vw] h-[8vh] -rotate-[26deg] opacity-55"
-            style={{
-              background:
-                'linear-gradient(90deg, transparent 5%, rgba(2,3,12,0.85) 30%, rgba(5,4,18,0.9) 52%, rgba(2,3,12,0.8) 76%, transparent 95%)',
-              filter: 'blur(14px)',
-              transform: 'rotate(-26deg) translateZ(0)',
-              willChange: 'transform',
-            }}
-          />
-
-          {stars.map((s) => (
-            <div
-              key={s.id}
-              style={{
-                left: s.left,
-                top: s.top,
-                width: s.size,
-                height: s.size,
-                backgroundColor: s.color,
-                boxShadow: s.size >= 2.1 ? `0 0 ${s.size * 3}px ${s.color}` : undefined,
-                '--tl-min': s.minOp,
-                '--tl-max': s.maxOp,
-                animation: `tl-twinkle ${s.dur}s ease-in-out ${s.delay}s infinite`,
-                willChange: 'opacity',
-              }}
-              className="absolute rounded-full"
-            />
-          ))}
-
-          {/* Planet 6: Ultra-Far Pale Blue Dot */}
+          {/* GPU-Accelerated Camera Zoom Wrapper */}
           <motion.div
-            animate={{ x: [0, 3, 0], y: [0, -2, 0] }}
-            transition={{ duration: 40, repeat: Infinity, ease: 'easeInOut' }}
-            className="absolute left-[46%] top-[16%] w-[18px] h-[18px] rounded-full opacity-80"
-            style={{
-              willChange: 'transform',
-              backfaceVisibility: 'hidden',
-              background: 'radial-gradient(circle at 30% 30%, #e0f2fe 0%, #38bdf8 48%, #0c4a6e 88%, #020617 100%)',
-              boxShadow: '0 0 10px rgba(125,211,252,0.45)',
-            }}
-          />
-
-          {/* Planet 5: Far Ruby-Gold Ringed Dwarf (exact 3-layer back-ring -> planet -> front-ring wrap!) */}
-          <motion.div
-            animate={{ x: [0, 5, 0], y: [0, -4, 0], rotate: [12, 16, 12] }}
-            transition={{ duration: 34, repeat: Infinity, ease: 'easeInOut' }}
-            style={{ willChange: 'transform', backfaceVisibility: 'hidden' }}
-            className="absolute left-[11%] top-[12%] w-[72px] h-[58px] flex items-center justify-center opacity-90"
-          >
-            {/* Back ring half (behind planet) */}
-            <div
-              className="absolute z-0 w-[68px] h-[16px] rounded-[50%] border-[2.5px] border-rose-200/45"
-              style={{ transform: 'rotate(20deg)', boxShadow: '0 0 8px rgba(251,113,133,0.3)' }}
-            />
-            {/* Planet sphere centered inside the ring */}
-            <div
-              className="relative z-10 w-[30px] h-[30px] rounded-full"
-              style={{
-                background: 'radial-gradient(circle at 32% 28%, #fecdd3 0%, #e11d48 45%, #4c0519 88%)',
-                boxShadow: '0 0 16px rgba(244,63,94,0.38), inset -5px -6px 10px rgba(0,0,0,0.75)',
-              }}
-            />
-            {/* Front ring half (wraps cleanly in front of planet equator!) */}
-            <div
-              className="absolute z-20 w-[68px] h-[16px] rounded-[50%] border-b-[2.5px] border-l-[2px] border-r-[2px] border-rose-100/75 border-t-transparent"
-              style={{ transform: 'rotate(20deg)', filter: 'drop-shadow(0 0 4px rgba(251,113,133,0.4))' }}
-            />
-          </motion.div>
-
-          {/* Planet 3: Vivid Amethyst-Violet Ice Giant */}
-          <motion.div
-            animate={{ x: [0, 11, 0], y: [0, -8, 0] }}
-            transition={{ duration: 26, repeat: Infinity, ease: 'easeInOut' }}
-            className="absolute left-[6%] sm:left-[12%] top-[36%] w-[68px] sm:w-[82px] h-[68px] sm:h-[82px] rounded-full overflow-hidden"
-            style={{
-              willChange: 'transform',
-              backfaceVisibility: 'hidden',
-              background: 'radial-gradient(circle at 28% 26%, #f5d0fe 0%, #a855f7 32%, #4c1d95 68%, #0f0722 95%)',
-              boxShadow: '0 0 28px rgba(192,132,252,0.42), inset -12px -12px 22px rgba(0,0,0,0.82)',
-            }}
-          >
-            <div className="absolute inset-x-[-10%] top-[36%] h-3 bg-fuchsia-200/20 blur-[2.5px] rotate-[10deg]" />
-            <div className="absolute inset-x-[-10%] top-[62%] h-2.5 bg-purple-100/18 blur-[2px] rotate-[10deg]" />
-          </motion.div>
-
-          {/* Planet 2: Radiant Emerald-Turquoise & Azure Ocean World */}
-          <motion.div
-            animate={{ x: [0, -10, 0], y: [0, 11, 0] }}
-            transition={{ duration: 24, repeat: Infinity, ease: 'easeInOut' }}
-            className="absolute right-[8%] sm:right-[14%] bottom-[16%] w-[82px] sm:w-[98px] h-[82px] sm:h-[98px] rounded-full overflow-hidden"
-            style={{
-              willChange: 'transform',
-              backfaceVisibility: 'hidden',
-              background: 'radial-gradient(circle at 30% 28%, #a7f3d0 0%, #14b8a6 30%, #0369a1 64%, #082f49 92%)',
-              boxShadow: '0 0 34px rgba(45,212,191,0.45), inset -14px -15px 26px rgba(0,0,0,0.80)',
-            }}
-          >
-            <div className="absolute left-[14%] top-[24%] w-10 h-3 rounded-full bg-white/30 blur-[2.5px] -rotate-[12deg]" />
-            <div className="absolute right-[10%] top-[54%] w-12 h-3.5 rounded-full bg-cyan-100/25 blur-[3px] rotate-[8deg]" />
-          </motion.div>
-
-          {/* Planet 1: Golden Honey Saturn-Style Ringed Gas Giant */}
-          <motion.div
-            animate={{ x: [-10, 14, -10], y: [-7, 9, -7], rotate: [-15, -10, -15] }}
-            transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
-            style={{ willChange: 'transform', backfaceVisibility: 'hidden' }}
-            className="absolute right-[-4%] sm:right-[6%] top-[9%] sm:top-[11%] w-[210px] sm:w-[255px] h-[210px] sm:h-[255px] flex items-center justify-center"
+            animate={cameraTarget}
+            transition={{ duration: 1.15, ease: [0.22, 1, 0.36, 1] }}
+            style={{ transformOrigin: '50% 50%', willChange: 'transform', backfaceVisibility: 'hidden' }}
+            className="absolute inset-0 w-full h-full"
           >
             <div
-              className="absolute w-[250px] sm:w-[310px] h-[62px] sm:h-[76px] rounded-[50%] border-[10px] border-amber-100/32"
-              style={{ transform: 'rotate(-16deg)', boxShadow: '0 0 24px rgba(251,191,36,0.22)' }}
-            />
-            <div
-              className="absolute w-[215px] sm:w-[266px] h-[48px] sm:h-[58px] rounded-[50%] border-[4px] border-orange-200/30"
-              style={{ transform: 'rotate(-16deg)' }}
-            />
-            <div
-              className="relative w-[124px] sm:w-[154px] h-[124px] sm:h-[154px] rounded-full overflow-hidden"
+              className="absolute -left-[25%] top-[16%] w-[155vw] h-[48vh] -rotate-[26deg] opacity-75 pointer-events-none"
               style={{
                 background:
-                  'radial-gradient(circle at 28% 26%, #fef9c3 0%, #f59e0b 28%, #b45309 58%, #451a03 86%, #120602 100%)',
-                boxShadow:
-                  '0 0 46px rgba(251,191,36,0.38), inset -20px -22px 36px rgba(0,0,0,0.82), inset 8px 6px 20px rgba(254,249,199,0.5)',
+                  'linear-gradient(90deg, transparent 0%, rgba(56,189,248,0.16) 14%, rgba(129,140,248,0.28) 32%, rgba(251,191,36,0.28) 48%, rgba(244,114,182,0.26) 58%, rgba(99,102,241,0.25) 74%, rgba(14,165,233,0.14) 88%, transparent 100%)',
+                filter: 'blur(38px)',
+                transform: 'rotate(-26deg) translateZ(0)',
+                willChange: 'transform',
               }}
-            >
-              <div className="absolute inset-x-[-20%] top-[24%] h-4 bg-amber-100/24 blur-[2px] -rotate-[7deg]" />
-              <div className="absolute inset-x-[-20%] top-[46%] h-6 bg-orange-950/32 blur-[3px] -rotate-[7deg]" />
-              <div className="absolute inset-x-[-20%] top-[68%] h-3.5 bg-yellow-100/20 blur-[2px] -rotate-[7deg]" />
-            </div>
-            <div
-              className="absolute w-[250px] sm:w-[310px] h-[62px] sm:h-[76px] rounded-[50%] border-b-[11px] border-l-[6px] border-r-[6px] border-amber-100/48 border-t-transparent"
-              style={{ transform: 'rotate(-16deg)' }}
             />
+            <div
+              className="absolute left-[22%] top-[28%] w-[58vw] max-w-[440px] h-[28vh] -rotate-[26deg] opacity-65 pointer-events-none"
+              style={{
+                background:
+                  'radial-gradient(ellipse at center, rgba(254,243,199,0.42) 0%, rgba(245,158,11,0.22) 30%, rgba(192,132,252,0.16) 58%, transparent 82%)',
+                filter: 'blur(30px)',
+                transform: 'rotate(-26deg) translateZ(0)',
+                willChange: 'transform',
+              }}
+            />
+            <div
+              className="absolute -left-[10%] top-[36%] w-[125vw] h-[8vh] -rotate-[26deg] opacity-55 pointer-events-none"
+              style={{
+                background:
+                  'linear-gradient(90deg, transparent 5%, rgba(2,3,12,0.85) 30%, rgba(5,4,18,0.9) 52%, rgba(2,3,12,0.8) 76%, transparent 95%)',
+                filter: 'blur(14px)',
+                transform: 'rotate(-26deg) translateZ(0)',
+                willChange: 'transform',
+              }}
+            />
+
+            {stars.map((s) => (
+              <div
+                key={s.id}
+                style={{
+                  left: s.left,
+                  top: s.top,
+                  width: s.size,
+                  height: s.size,
+                  backgroundColor: s.color,
+                  boxShadow: s.size >= 2.1 ? `0 0 ${s.size * 3}px ${s.color}` : undefined,
+                  '--tl-min': s.minOp,
+                  '--tl-max': s.maxOp,
+                  animation: `tl-twinkle ${s.dur}s ease-in-out ${s.delay}s infinite`,
+                  willChange: 'opacity',
+                }}
+                className="absolute rounded-full pointer-events-none"
+              />
+            ))}
+
+            {/* Continuous Natural Cosmic Energy Rays connecting planets in sequence */}
+            <GalaxyEnergyRayLayer
+              size={galaxySize}
+              points={planetPoints}
+              raySegments={raySegments}
+            />
+
+            {/* Planet 6 (Order #5): Ultra-Far Pale Blue Dot (Earth / Home) */}
+            {(() => {
+              const idx = 5;
+              const meta = PLANET_ORDER[idx];
+              const isCompleted = idx < completedCount && completedCount < PLANET_ORDER.length;
+              const isActiveReady = navStarted && planetReady && idx === activePlanetIdx && idx >= completedCount;
+              const isAllDoneHome = completedCount >= PLANET_ORDER.length;
+              return (
+                <motion.div
+                  ref={(el) => { planetRefs.current[idx] = el; }}
+                  animate={{ x: [0, 3, 0], y: [0, -2, 0] }}
+                  transition={{ duration: 40, repeat: Infinity, ease: 'easeInOut' }}
+                  onClick={(e) => handlePlanetTap(idx, e)}
+                  className="absolute left-[46%] top-[16%] w-[18px] h-[18px] rounded-full flex items-center justify-center z-20"
+                  style={{
+                    willChange: 'transform, opacity',
+                    backfaceVisibility: 'hidden',
+                    opacity: isCompleted ? 0.34 : isAllDoneHome ? 1 : 0.85,
+                    cursor: isActiveReady ? 'pointer' : 'default',
+                    pointerEvents: isActiveReady ? 'auto' : 'none',
+                    transition: 'opacity 1.1s ease, filter 1.1s ease',
+                    background: 'radial-gradient(circle at 30% 30%, #e0f2fe 0%, #38bdf8 48%, #0c4a6e 88%, #020617 100%)',
+                    boxShadow: isActiveReady || isAllDoneHome
+                      ? `0 0 22px ${meta.glow}, 0 0 46px ${meta.halo}`
+                      : '0 0 10px rgba(125,211,252,0.45)',
+                  }}
+                >
+                  {(isActiveReady || isAllDoneHome) && (
+                    <motion.div
+                      animate={{ scale: [1.3, 2.6, 1.3], opacity: [0.85, 0.2, 0.85] }}
+                      transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+                      style={{ background: `radial-gradient(circle, ${meta.glow} 0%, transparent 72%)` }}
+                      className="absolute w-10 h-10 rounded-full pointer-events-none"
+                    />
+                  )}
+                  {/* Generous invisible mobile tap target when active */}
+                  {isActiveReady && <div className="absolute w-14 h-14 rounded-full" />}
+                </motion.div>
+              );
+            })()}
+
+            {/* Planet 5 (Order #4): Far Ruby-Gold Ringed Dwarf (exact 3-layer back-ring -> planet -> front-ring wrap!) */}
+            {(() => {
+              const idx = 4;
+              const meta = PLANET_ORDER[idx];
+              const isCompleted = idx < completedCount;
+              const isActiveReady = navStarted && planetReady && idx === activePlanetIdx && !isCompleted;
+              return (
+                <motion.div
+                  ref={(el) => { planetRefs.current[idx] = el; }}
+                  animate={{ x: [0, 5, 0], y: [0, -4, 0], rotate: [12, 16, 12] }}
+                  transition={{ duration: 34, repeat: Infinity, ease: 'easeInOut' }}
+                  onClick={(e) => handlePlanetTap(idx, e)}
+                  style={{
+                    willChange: 'transform, opacity',
+                    backfaceVisibility: 'hidden',
+                    opacity: isCompleted ? 0.34 : 0.92,
+                    filter: isCompleted ? 'saturate(0.32) brightness(0.72)' : 'none',
+                    cursor: isActiveReady ? 'pointer' : 'default',
+                    pointerEvents: isActiveReady ? 'auto' : 'none',
+                    transition: 'opacity 1.1s ease, filter 1.1s ease',
+                  }}
+                  className="absolute left-[11%] top-[12%] w-[72px] h-[58px] flex items-center justify-center z-20"
+                >
+                  {isActiveReady && (
+                    <motion.div
+                      animate={{ scale: [0.95, 1.4, 0.95], opacity: [0.75, 0.25, 0.75] }}
+                      transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+                      style={{ background: `radial-gradient(circle, ${meta.glow} 0%, transparent 70%)` }}
+                      className="absolute w-20 h-20 rounded-full pointer-events-none"
+                    />
+                  )}
+                  <div
+                    className="absolute z-0 w-[68px] h-[16px] rounded-[50%] border-[2.5px] border-rose-200/45"
+                    style={{ transform: 'rotate(20deg)', boxShadow: '0 0 8px rgba(251,113,133,0.3)' }}
+                  />
+                  <div
+                    className="relative z-10 w-[30px] h-[30px] rounded-full"
+                    style={{
+                      background: 'radial-gradient(circle at 32% 28%, #fecdd3 0%, #e11d48 45%, #4c0519 88%)',
+                      boxShadow: isActiveReady
+                        ? `0 0 28px ${meta.glow}, inset -5px -6px 10px rgba(0,0,0,0.7)`
+                        : '0 0 16px rgba(244,63,94,0.38), inset -5px -6px 10px rgba(0,0,0,0.75)',
+                    }}
+                  />
+                  <div
+                    className="absolute z-20 w-[68px] h-[16px] rounded-[50%] border-b-[2.5px] border-l-[2px] border-r-[2px] border-rose-100/75 border-t-transparent"
+                    style={{ transform: 'rotate(20deg)', filter: 'drop-shadow(0 0 4px rgba(251,113,133,0.4))' }}
+                  />
+                </motion.div>
+              );
+            })()}
+
+            {/* Planet 3 (Order #3): Vivid Amethyst-Violet Ice Giant */}
+            {(() => {
+              const idx = 3;
+              const meta = PLANET_ORDER[idx];
+              const isCompleted = idx < completedCount;
+              const isActiveReady = navStarted && planetReady && idx === activePlanetIdx && !isCompleted;
+              return (
+                <motion.div
+                  ref={(el) => { planetRefs.current[idx] = el; }}
+                  animate={{ x: [0, 11, 0], y: [0, -8, 0] }}
+                  transition={{ duration: 26, repeat: Infinity, ease: 'easeInOut' }}
+                  onClick={(e) => handlePlanetTap(idx, e)}
+                  className="absolute left-[6%] sm:left-[12%] top-[36%] w-[68px] sm:w-[82px] h-[68px] sm:h-[82px] rounded-full flex items-center justify-center z-20"
+                  style={{
+                    willChange: 'transform, opacity',
+                    backfaceVisibility: 'hidden',
+                    opacity: isCompleted ? 0.34 : 1,
+                    filter: isCompleted ? 'saturate(0.32) brightness(0.72)' : 'none',
+                    cursor: isActiveReady ? 'pointer' : 'default',
+                    pointerEvents: isActiveReady ? 'auto' : 'none',
+                    transition: 'opacity 1.1s ease, filter 1.1s ease',
+                  }}
+                >
+                  {isActiveReady && (
+                    <motion.div
+                      animate={{ scale: [0.95, 1.38, 0.95], opacity: [0.8, 0.25, 0.8] }}
+                      transition={{ duration: 2.3, repeat: Infinity, ease: 'easeInOut' }}
+                      style={{ background: `radial-gradient(circle, ${meta.glow} 0%, transparent 72%)` }}
+                      className="absolute -inset-6 rounded-full pointer-events-none"
+                    />
+                  )}
+                  <div
+                    className="relative w-full h-full rounded-full overflow-hidden"
+                    style={{
+                      background: 'radial-gradient(circle at 28% 26%, #f5d0fe 0%, #a855f7 32%, #4c1d95 68%, #0f0722 95%)',
+                      boxShadow: isActiveReady
+                        ? `0 0 42px ${meta.glow}, inset -12px -12px 22px rgba(0,0,0,0.8)`
+                        : '0 0 28px rgba(192,132,252,0.42), inset -12px -12px 22px rgba(0,0,0,0.82)',
+                    }}
+                  >
+                    <div className="absolute inset-x-[-10%] top-[36%] h-3 bg-fuchsia-200/20 blur-[2.5px] rotate-[10deg]" />
+                    <div className="absolute inset-x-[-10%] top-[62%] h-2.5 bg-purple-100/18 blur-[2px] rotate-[10deg]" />
+                  </div>
+                </motion.div>
+              );
+            })()}
+
+            {/* Planet 2 (Order #1): Radiant Emerald-Turquoise & Azure Ocean World */}
+            {(() => {
+              const idx = 1;
+              const meta = PLANET_ORDER[idx];
+              const isCompleted = idx < completedCount;
+              const isActiveReady = navStarted && planetReady && idx === activePlanetIdx && !isCompleted;
+              return (
+                <motion.div
+                  ref={(el) => { planetRefs.current[idx] = el; }}
+                  animate={{ x: [0, -10, 0], y: [0, 11, 0] }}
+                  transition={{ duration: 24, repeat: Infinity, ease: 'easeInOut' }}
+                  onClick={(e) => handlePlanetTap(idx, e)}
+                  className="absolute right-[8%] sm:right-[14%] bottom-[16%] w-[82px] sm:w-[98px] h-[82px] sm:h-[98px] rounded-full flex items-center justify-center z-20"
+                  style={{
+                    willChange: 'transform, opacity',
+                    backfaceVisibility: 'hidden',
+                    opacity: isCompleted ? 0.34 : 1,
+                    filter: isCompleted ? 'saturate(0.32) brightness(0.72)' : 'none',
+                    cursor: isActiveReady ? 'pointer' : 'default',
+                    pointerEvents: isActiveReady ? 'auto' : 'none',
+                    transition: 'opacity 1.1s ease, filter 1.1s ease',
+                  }}
+                >
+                  {isActiveReady && (
+                    <motion.div
+                      animate={{ scale: [0.95, 1.38, 0.95], opacity: [0.8, 0.25, 0.8] }}
+                      transition={{ duration: 2.3, repeat: Infinity, ease: 'easeInOut' }}
+                      style={{ background: `radial-gradient(circle, ${meta.glow} 0%, transparent 72%)` }}
+                      className="absolute -inset-6 rounded-full pointer-events-none"
+                    />
+                  )}
+                  <div
+                    className="relative w-full h-full rounded-full overflow-hidden"
+                    style={{
+                      background: 'radial-gradient(circle at 30% 28%, #a7f3d0 0%, #14b8a6 30%, #0369a1 64%, #082f49 92%)',
+                      boxShadow: isActiveReady
+                        ? `0 0 48px ${meta.glow}, inset -14px -15px 26px rgba(0,0,0,0.78)`
+                        : '0 0 34px rgba(45,212,191,0.45), inset -14px -15px 26px rgba(0,0,0,0.80)',
+                    }}
+                  >
+                    <div className="absolute left-[14%] top-[24%] w-10 h-3 rounded-full bg-white/30 blur-[2.5px] -rotate-[12deg]" />
+                    <div className="absolute right-[10%] top-[54%] w-12 h-3.5 rounded-full bg-cyan-100/25 blur-[3px] rotate-[8deg]" />
+                  </div>
+                </motion.div>
+              );
+            })()}
+
+            {/* Planet 1 (Order #0): Golden Honey Saturn-Style Ringed Gas Giant */}
+            {(() => {
+              const idx = 0;
+              const meta = PLANET_ORDER[idx];
+              const isCompleted = idx < completedCount;
+              const isActiveReady = navStarted && planetReady && idx === activePlanetIdx && !isCompleted;
+              return (
+                <motion.div
+                  ref={(el) => { planetRefs.current[idx] = el; }}
+                  animate={{ x: [-10, 14, -10], y: [-7, 9, -7], rotate: [-15, -10, -15] }}
+                  transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
+                  onClick={(e) => handlePlanetTap(idx, e)}
+                  style={{
+                    willChange: 'transform, opacity',
+                    backfaceVisibility: 'hidden',
+                    opacity: isCompleted ? 0.34 : 1,
+                    filter: isCompleted ? 'saturate(0.32) brightness(0.72)' : 'none',
+                    cursor: isActiveReady ? 'pointer' : 'default',
+                    pointerEvents: isActiveReady ? 'auto' : 'none',
+                    transition: 'opacity 1.1s ease, filter 1.1s ease',
+                  }}
+                  className="absolute right-[-4%] sm:right-[6%] top-[9%] sm:top-[11%] w-[210px] sm:w-[255px] h-[210px] sm:h-[255px] flex items-center justify-center z-20"
+                >
+                  {isActiveReady && (
+                    <motion.div
+                      animate={{ scale: [0.95, 1.32, 0.95], opacity: [0.78, 0.22, 0.78] }}
+                      transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
+                      style={{ background: `radial-gradient(circle, ${meta.glow} 0%, transparent 72%)` }}
+                      className="absolute inset-0 rounded-full pointer-events-none"
+                    />
+                  )}
+                  <div
+                    className="absolute w-[250px] sm:w-[310px] h-[62px] sm:h-[76px] rounded-[50%] border-[10px] border-amber-100/32"
+                    style={{ transform: 'rotate(-16deg)', boxShadow: '0 0 24px rgba(251,191,36,0.22)' }}
+                  />
+                  <div
+                    className="absolute w-[215px] sm:w-[266px] h-[48px] sm:h-[58px] rounded-[50%] border-[4px] border-orange-200/30"
+                    style={{ transform: 'rotate(-16deg)' }}
+                  />
+                  <div
+                    className="relative w-[124px] sm:w-[154px] h-[124px] sm:h-[154px] rounded-full overflow-hidden"
+                    style={{
+                      background:
+                        'radial-gradient(circle at 28% 26%, #fef9c3 0%, #f59e0b 28%, #b45309 58%, #451a03 86%, #120602 100%)',
+                      boxShadow: isActiveReady
+                        ? `0 0 64px ${meta.glow}, inset -20px -22px 36px rgba(0,0,0,0.8), inset 8px 6px 20px rgba(254,249,199,0.6)`
+                        : '0 0 46px rgba(251,191,36,0.38), inset -20px -22px 36px rgba(0,0,0,0.82), inset 8px 6px 20px rgba(254,249,199,0.5)',
+                    }}
+                  >
+                    <div className="absolute inset-x-[-20%] top-[24%] h-4 bg-amber-100/24 blur-[2px] -rotate-[7deg]" />
+                    <div className="absolute inset-x-[-20%] top-[46%] h-6 bg-orange-950/32 blur-[3px] -rotate-[7deg]" />
+                    <div className="absolute inset-x-[-20%] top-[68%] h-3.5 bg-yellow-100/20 blur-[2px] -rotate-[7deg]" />
+                  </div>
+                  <div
+                    className="absolute w-[250px] sm:w-[310px] h-[62px] sm:h-[76px] rounded-[50%] border-b-[11px] border-l-[6px] border-r-[6px] border-amber-100/48 border-t-transparent"
+                    style={{ transform: 'rotate(-16deg)' }}
+                  />
+                </motion.div>
+              );
+            })()}
+
+            {/* Planet 4 (Order #2): Fiery Terracotta / Coral World */}
+            {(() => {
+              const idx = 2;
+              const meta = PLANET_ORDER[idx];
+              const isCompleted = idx < completedCount;
+              const isActiveReady = navStarted && planetReady && idx === activePlanetIdx && !isCompleted;
+              return (
+                <motion.div
+                  ref={(el) => { planetRefs.current[idx] = el; }}
+                  animate={{ x: [-5, 7, -5], y: [5, -6, 5] }}
+                  transition={{ duration: 30, repeat: Infinity, ease: 'easeInOut' }}
+                  onClick={(e) => handlePlanetTap(idx, e)}
+                  className="absolute -left-10 -bottom-8 sm:left-[3%] sm:bottom-[5%] w-[112px] sm:w-[138px] h-[112px] sm:h-[138px] rounded-full flex items-center justify-center z-20"
+                  style={{
+                    willChange: 'transform, opacity',
+                    backfaceVisibility: 'hidden',
+                    opacity: isCompleted ? 0.34 : 1,
+                    filter: isCompleted ? 'saturate(0.32) brightness(0.72)' : 'none',
+                    cursor: isActiveReady ? 'pointer' : 'default',
+                    pointerEvents: isActiveReady ? 'auto' : 'none',
+                    transition: 'opacity 1.1s ease, filter 1.1s ease',
+                  }}
+                >
+                  {isActiveReady && (
+                    <motion.div
+                      animate={{ scale: [0.95, 1.38, 0.95], opacity: [0.8, 0.25, 0.8] }}
+                      transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+                      style={{ background: `radial-gradient(circle, ${meta.glow} 0%, transparent 72%)` }}
+                      className="absolute -inset-6 rounded-full pointer-events-none"
+                    />
+                  )}
+                  <div
+                    className="relative w-full h-full rounded-full overflow-hidden"
+                    style={{
+                      background: 'radial-gradient(circle at 68% 26%, #fed7aa 0%, #f97316 28%, #be123c 62%, #2e0712 92%)',
+                      boxShadow: isActiveReady
+                        ? `0 0 54px ${meta.glow}, inset 16px -18px 32px rgba(0,0,0,0.82)`
+                        : '0 0 38px rgba(249,115,22,0.34), inset 16px -18px 32px rgba(0,0,0,0.85)',
+                    }}
+                  />
+                </motion.div>
+              );
+            })()}
           </motion.div>
 
-          {/* Planet 4: Fiery Terracotta / Coral World */}
-          <motion.div
-            animate={{ x: [-5, 7, -5], y: [5, -6, 5] }}
-            transition={{ duration: 30, repeat: Infinity, ease: 'easeInOut' }}
-            className="absolute -left-10 -bottom-8 sm:left-[3%] sm:bottom-[5%] w-[112px] sm:w-[138px] h-[112px] sm:h-[138px] rounded-full overflow-hidden"
-            style={{
-              willChange: 'transform',
-              backfaceVisibility: 'hidden',
-              background: 'radial-gradient(circle at 68% 26%, #fed7aa 0%, #f97316 28%, #be123c 62%, #2e0712 92%)',
-              boxShadow: '0 0 38px rgba(249,115,22,0.34), inset 16px -18px 32px rgba(0,0,0,0.85)',
-            }}
-          />
-
+          {/* Existing "14 Billion Years Ago" dissolve (untouched!) */}
           <motion.div
             initial={false}
             animate={
               galaxyTextPhase === 'in'
                 ? { opacity: 0.92, filter: 'blur(0px)', scale: 1 }
-                : galaxyTextPhase === 'out'
+                : galaxyTextPhase === 'out' || galaxyTextPhase === 'done'
                   ? { opacity: 0, filter: 'blur(10px)', scale: 1.04 }
                   : { opacity: 0, filter: 'blur(8px)', scale: 0.96 }
             }
             transition={{ duration: galaxyTextPhase === 'out' ? 1.8 : 1.6, ease: 'easeInOut' }}
-            className="absolute inset-0 flex items-center justify-center px-6"
+            className="absolute inset-0 flex items-center justify-center px-6 pointer-events-none"
           >
             <span className="text-base sm:text-xl font-bold tracking-[0.38em] uppercase text-amber-100/90 drop-shadow-[0_0_24px_rgba(251,191,36,0.45)] text-center">
               14 Billion Years Ago
             </span>
           </motion.div>
+
+          {/* Temporary Stage 1 Planet Entry Placeholder (no puzzle or landing environment yet!) */}
+          <AnimatePresence>
+            {enteredPlanetIdx !== null && PLANET_ORDER[enteredPlanetIdx] && (() => {
+              const meta = PLANET_ORDER[enteredPlanetIdx];
+              return (
+                <motion.div
+                  key={`stage1-placeholder-${meta.id}`}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.65, delay: 0.35, ease: 'easeOut' }}
+                  style={{
+                    background: `radial-gradient(circle at 50% 45%, ${meta.halo} 0%, rgba(4,6,18,0.82) 55%, rgba(1,2,8,0.92) 100%)`,
+                  }}
+                  className="absolute inset-0 z-40 flex flex-col items-center justify-center px-8 text-center backdrop-blur-[2px]"
+                >
+                  <motion.div
+                    initial={{ opacity: 0, y: 12, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ duration: 0.6, delay: 0.45 }}
+                    className="flex flex-col items-center"
+                  >
+                    <div
+                      style={{ color: meta.color, textShadow: `0 0 24px ${meta.glow}` }}
+                      className="text-2xl sm:text-3xl font-black tracking-[0.22em] uppercase"
+                    >
+                      {meta.name}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleReturnToGalaxy}
+                      style={{
+                        borderColor: meta.color,
+                        color: meta.color,
+                        boxShadow: `0 0 22px ${meta.halo}`,
+                      }}
+                      className="mt-10 px-6 py-2.5 rounded-full border bg-black/45 hover:bg-white/10 text-xs font-bold tracking-[0.25em] uppercase backdrop-blur-md cursor-pointer transition active:scale-95"
+                    >
+                      Return to Galaxy
+                    </button>
+                  </motion.div>
+                </motion.div>
+              );
+            })()}
+          </AnimatePresence>
         </div>
       )}
 
