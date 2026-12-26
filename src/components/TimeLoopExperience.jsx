@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import GandhiPic from './GandhiPic';
 import { addDays, formatDate, getDaysRemaining } from '../utils/date';
 
-// Preload special card artwork so fast reverse refill has zero white flash
+// Preload special card artwork so reverse refill has zero white flash
 const PRELOAD_IMAGES = [
   '/Christmas/christmas_tree.png',
   '/Christmas/gift_box.png',
@@ -20,6 +20,18 @@ const daysTo2027 = (y, m, d) =>
 
 const fmtNum = (n) => n.toLocaleString('en-US');
 
+// Seeded PRNG (Mulberry32) so star positions are genuinely organic — ZERO grid/line triplets!
+const createRng = (seed) => {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
 // Deterministic fly-in origins so cards fall naturally onto the pile in reverse
 const FLY_ORIGINS = [
   { x: '-65vw', y: '95vh',  rotStart: -32, rotLand: -2.0 },
@@ -31,9 +43,8 @@ const FLY_ORIGINS = [
 ];
 
 // Single UNINTERRUPTED continuous reverse deck:
-// 0..99   -> real Dec 31, 2026 .. Sep 23, 2026 (with real Special Card final faces!)
-// 100..end -> continuous unbroken refill flowing past 2020 -> 2000 -> 1900 -> 2nd Century -> 14.10B YA!
-// ZERO stalls! Even while a zero-G transition card drifts across, cards keep stacking underneath!
+// 0..99    -> real Dec 31, 2026 .. Sep 23, 2026 (with real Special Card final faces!)
+// 100..343 -> continuous unbroken refill flowing past 2020 -> 2000 -> 1900 -> 2nd Century -> Very Very Long Ago / 14B YA!
 const buildContinuousDeck = () => {
   const deck = [];
   const pushCard = (data) => {
@@ -74,8 +85,8 @@ const buildContinuousDeck = () => {
     });
   }
 
-  // Segment 1: Break right past Day 100 -> into 2020 (34 continuous cards)
-  for (let i = 0; i < 12; i++) {
+  // Segment 1: Past Day 100 -> 2020 (48 continuous cards)
+  for (let i = 0; i < 14; i++) {
     const d = addDays(start2026, -(100 + i));
     pushCard({
       dateText: formatDate(d),
@@ -87,7 +98,7 @@ const buildContinuousDeck = () => {
     });
   }
   const base2020 = new Date(2020, 9, 14);
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 34; i++) {
     const d = addDays(base2020, -i);
     pushCard({
       dateText: `${formatDate(d)} · ${d.getFullYear()}`,
@@ -99,9 +110,9 @@ const buildContinuousDeck = () => {
     });
   }
 
-  // Segment 2: 2000 Millennium Era (34 continuous cards)
+  // Segment 2: 2000 Millennium Era (48 continuous cards)
   const base2000 = new Date(2000, 0, 1);
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 48; i++) {
     const d = addDays(base2000, -i);
     pushCard({
       dateText: `${formatDate(d)} · ${d.getFullYear()}`,
@@ -109,13 +120,13 @@ const buildContinuousDeck = () => {
       unit: 'days left',
       pill: '2000 Timeline',
       special: null,
-      eraLevel: 0.45,
+      eraLevel: 0.46,
     });
   }
 
-  // Segment 3: 1900s Era (34 continuous cards)
+  // Segment 3: 1900s Era (48 continuous cards)
   const base1900 = new Date(1900, 0, 1);
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 48; i++) {
     const d = addDays(base1900, -i);
     pushCard({
       dateText: `${formatDate(d)} · ${d.getFullYear()}`,
@@ -123,12 +134,12 @@ const buildContinuousDeck = () => {
       unit: 'days left',
       pill: '1900s Timeline',
       special: null,
-      eraLevel: 0.65,
+      eraLevel: 0.66,
     });
   }
 
-  // Segment 4: 2nd Century / 150 AD (34 continuous cards)
-  for (let i = 0; i < 34; i++) {
+  // Segment 4: 2nd Century / 150 AD (48 continuous cards)
+  for (let i = 0; i < 48; i++) {
     const yr = 150 - i;
     pushCard({
       dateText: `2nd Century · ${yr} AD`,
@@ -136,26 +147,26 @@ const buildContinuousDeck = () => {
       unit: 'days ago',
       pill: 'Ancient Timeline',
       special: null,
-      eraLevel: 0.82,
+      eraLevel: 0.84,
     });
   }
 
-  // Segment 5: Deep Cosmic Time -> 14.10B YA (34 continuous cards fading into galaxy!)
+  // Segment 5: Deep Time -> 14 Billion Years Ago (52 continuous cards under final rotating card)
   const cosmicLabels = [
     '65M YA', '120M YA', '250M YA', '450M YA', '800M YA', '1.5B YA',
     '2.8B YA', '4.6B YA', '6.2B YA', '8.4B YA', '10.1B YA', '12.5B YA',
   ];
-  for (let i = 0; i < 34; i++) {
-    const frac = i / 33;
-    const yearsVal = (0.065 + frac * 14.035).toFixed(2);
+  for (let i = 0; i < 52; i++) {
+    const frac = i / 51;
+    const yearsVal = (0.065 + frac * 13.935).toFixed(1);
     const label = i < 12 ? cosmicLabels[i] : `${yearsVal}B YA`;
     pushCard({
-      dateText: i >= 28 ? 'Origin of Time' : 'Deep Time',
-      displayCount: i >= 32 ? '14.10B' : label.replace(' YA', ''),
-      unit: i >= 32 ? 'years ago' : 'ago',
-      pill: '14.10B YA',
+      dateText: i >= 42 ? 'Origin of Time' : 'Deep Time',
+      displayCount: i >= 48 ? '14B' : label.replace(' YA', ''),
+      unit: i >= 48 ? 'years ago' : 'ago',
+      pill: '14 Billion Years Ago',
       special: null,
-      eraLevel: 0.86 + frac * 0.14,
+      eraLevel: 0.88 + frac * 0.12,
     });
   }
 
@@ -164,41 +175,41 @@ const buildContinuousDeck = () => {
 
 const REVERSE_DECK = buildContinuousDeck();
 
-// Zero-gravity floating transition cards triggered SEAMLESSLY along the unbroken deck index!
+// Larger, clearly readable (~3.1s) zero-G transition cards + Final rotating "Very Very Long Ago..." card (~3.9s)
 const FLOATING_WIPES = [
-  { id: 'w-2020',   triggerAt: 100, label: '2020',        sub: 'Era Shift',     tone: 0.18 },
-  { id: 'w-2000',   triggerAt: 134, label: '2000',        sub: 'Millennium',    tone: 0.40 },
-  { id: 'w-1900',   triggerAt: 168, label: '1900',        sub: 'Century Back',  tone: 0.62 },
-  { id: 'w-2nd',    triggerAt: 202, label: '2nd Century', sub: '150 AD',        tone: 0.80 },
-  { id: 'w-cosmic', triggerAt: 236, label: '14.10B YA',   sub: 'Origin of Time', tone: 1.0 },
+  { id: 'w-2020', triggerAt: 100, label: '2020',                 sub: 'Rewinding Era',   tone: 0.18, dur: 3.1,  isFinal: false },
+  { id: 'w-2000', triggerAt: 148, label: '2000',                 sub: 'Millennium Back', tone: 0.40, dur: 3.1,  isFinal: false },
+  { id: 'w-1900', triggerAt: 196, label: '1900',                 sub: 'Century Back',    tone: 0.62, dur: 3.1,  isFinal: false },
+  { id: 'w-2nd',  triggerAt: 244, label: '2nd Century',          sub: '150 AD',          tone: 0.80, dur: 3.1,  isFinal: false },
+  { id: 'w-very', triggerAt: 292, label: 'Very Very Long Ago…',  sub: 'Before Time',     tone: 1.0,  dur: 3.9,  isFinal: true },
 ];
 
-// Interpolate natural RGB color toward deep galaxy indigo-slate (#0b1026) as spaceProgress goes 0 -> 1
+// Interpolate natural RGB color toward deep midnight cosmic indigo-slate (#060919)
 const lerp = (a, b, t) => Math.round(a + (b - a) * t);
 const getCardSurfaceStyle = (t, isDarkMode) => {
   const c = Math.max(0, Math.min(1, t));
   if (isDarkMode) {
-    const bg = `rgb(${lerp(23, 8, c)}, ${lerp(23, 12, c)}, ${lerp(23, 34, c)})`;
-    const border = `rgba(${lerp(212, 125, c)}, ${lerp(212, 211, c)}, ${lerp(216, 252, c)}, ${(0.88 - c * 0.42).toFixed(2)})`;
-    const text = `rgb(${lerp(245, 224, c)}, ${lerp(245, 242, c)}, ${lerp(245, 254, c)})`;
-    const sub = `rgb(${lerp(163, 148, c)}, ${lerp(163, 184, c)}, ${lerp(163, 230, c)})`;
+    const bg = `rgb(${lerp(23, 6, c)}, ${lerp(23, 9, c)}, ${lerp(23, 28, c)})`;
+    const border = `rgba(${lerp(212, 165, c)}, ${lerp(212, 210, c)}, ${lerp(216, 255, c)}, ${(0.88 - c * 0.36).toFixed(2)})`;
+    const text = `rgb(${lerp(245, 240, c)}, ${lerp(245, 245, c)}, ${lerp(245, 255, c)})`;
+    const sub = `rgb(${lerp(163, 165, c)}, ${lerp(163, 195, c)}, ${lerp(163, 238, c)})`;
     return { bg, border, text, sub };
   }
-  const bg = `rgb(${lerp(255, 8, c)}, ${lerp(255, 12, c)}, ${lerp(255, 34, c)})`;
-  const border = `rgba(${lerp(38, 125, c)}, ${lerp(38, 211, c)}, ${lerp(38, 252, c)}, ${(0.95 - c * 0.48).toFixed(2)})`;
-  const text = `rgb(${lerp(38, 224, c)}, ${lerp(38, 242, c)}, ${lerp(38, 254, c)})`;
-  const sub = `rgb(${lerp(115, 148, c)}, ${lerp(115, 184, c)}, ${lerp(115, 230, c)})`;
+  const bg = `rgb(${lerp(255, 6, c)}, ${lerp(255, 9, c)}, ${lerp(255, 28, c)})`;
+  const border = `rgba(${lerp(38, 165, c)}, ${lerp(38, 210, c)}, ${lerp(38, 255, c)}, ${(0.95 - c * 0.42).toFixed(2)})`;
+  const text = `rgb(${lerp(38, 240, c)}, ${lerp(38, 245, c)}, ${lerp(38, 255, c)})`;
+  const sub = `rgb(${lerp(115, 165, c)}, ${lerp(115, 195, c)}, ${lerp(115, 238, c)})`;
   return { bg, border, text, sub };
 };
 
-// Scattered looping reverse-spinning analog clocks
+// Clearly visible scattered reverse-spinning analog clocks
 const FLOATING_CLOCKS = [
-  { id: 'clk-1', left: '6%',  top: '10%', size: 80, opacity: 0.24, dur: 2.3 },
-  { id: 'clk-2', left: '78%', top: '13%', size: 64, opacity: 0.20, dur: 1.7 },
-  { id: 'clk-3', left: '9%',  top: '72%', size: 90, opacity: 0.19, dur: 3.1 },
-  { id: 'clk-4', left: '79%', top: '69%', size: 74, opacity: 0.22, dur: 2.0 },
-  { id: 'clk-5', left: '46%', top: '6%',  size: 48, opacity: 0.15, dur: 1.4 },
-  { id: 'clk-6', left: '34%', top: '83%', size: 56, opacity: 0.15, dur: 2.6 },
+  { id: 'clk-1', left: '5%',  top: '8%',  size: 88, opacity: 0.38, dur: 2.1 },
+  { id: 'clk-2', left: '76%', top: '12%', size: 70, opacity: 0.34, dur: 1.55 },
+  { id: 'clk-3', left: '7%',  top: '70%', size: 96, opacity: 0.32, dur: 2.9 },
+  { id: 'clk-4', left: '78%', top: '67%', size: 80, opacity: 0.36, dur: 1.85 },
+  { id: 'clk-5', left: '44%', top: '5%',  size: 54, opacity: 0.28, dur: 1.3 },
+  { id: 'clk-6', left: '32%', top: '81%', size: 62, opacity: 0.28, dur: 2.4 },
 ];
 
 const REVERSE_TICK_MARKS = Array.from({ length: 12 }, (_, i) => i * 30);
@@ -206,8 +217,8 @@ const REVERSE_TICK_MARKS = Array.from({ length: 12 }, (_, i) => i * 30);
 function ReverseClock({ size, dur, opacity, color }) {
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" style={{ opacity }} className="pointer-events-none select-none">
-      <circle cx="50" cy="50" r="45" fill="none" stroke={color} strokeWidth="2.2" />
-      <circle cx="50" cy="50" r="40" fill="none" stroke={color} strokeWidth="0.7" strokeDasharray="3 5" opacity="0.6" />
+      <circle cx="50" cy="50" r="45" fill="none" stroke={color} strokeWidth="2.4" />
+      <circle cx="50" cy="50" r="40" fill="none" stroke={color} strokeWidth="0.9" strokeDasharray="3 5" opacity="0.7" />
       {REVERSE_TICK_MARKS.map((deg) => (
         <line
           key={deg}
@@ -216,7 +227,7 @@ function ReverseClock({ size, dur, opacity, color }) {
           x2="50"
           y2={deg % 90 === 0 ? '17' : '13'}
           stroke={color}
-          strokeWidth={deg % 90 === 0 ? '2.4' : '1.3'}
+          strokeWidth={deg % 90 === 0 ? '2.5' : '1.4'}
           transform={`rotate(${deg} 50 50)`}
         />
       ))}
@@ -224,9 +235,9 @@ function ReverseClock({ size, dur, opacity, color }) {
         x1="50"
         y1="50"
         x2="50"
-        y2="29"
+        y2="28"
         stroke={color}
-        strokeWidth="3.2"
+        strokeWidth="3.4"
         strokeLinecap="round"
         style={{ originX: '50px', originY: '50px' }}
         animate={{ rotate: [0, -360] }}
@@ -236,20 +247,20 @@ function ReverseClock({ size, dur, opacity, color }) {
         x1="50"
         y1="50"
         x2="50"
-        y2="16"
+        y2="15"
         stroke={color}
-        strokeWidth="2"
+        strokeWidth="2.2"
         strokeLinecap="round"
         style={{ originX: '50px', originY: '50px' }}
         animate={{ rotate: [0, -360] }}
         transition={{ duration: dur, repeat: Infinity, ease: 'linear' }}
       />
-      <circle cx="50" cy="50" r="3" fill={color} />
+      <circle cx="50" cy="50" r="3.4" fill={color} />
     </svg>
   );
 }
 
-// Renders each real calendar card (normal with smooth color interpolation OR real special final face!)
+// Renders each real calendar card (normal with smooth color shift OR real special final face!)
 function RealDeckCard({ card, isDarkMode }) {
   const s = getCardSurfaceStyle(card.eraLevel || 0, isDarkMode);
 
@@ -459,7 +470,6 @@ function RealDeckCard({ card, isDarkMode }) {
     );
   }
 
-  // Normal Calendar Card with smooth natural-to-galaxy color interpolation
   const numLen = card.displayCount.length;
   const numClass =
     numLen >= 7
@@ -485,9 +495,7 @@ function RealDeckCard({ card, isDarkMode }) {
         className="relative w-full h-full rounded-3xl border-2 flex flex-col justify-between items-center overflow-hidden shadow-[0_16px_38px_rgba(0,0,0,0.28)] transition-colors duration-300"
       >
         <div className="pt-8 sm:pt-10 px-6 flex flex-col items-center w-full text-center">
-          <h2 className="text-base sm:text-lg font-black tracking-widest uppercase">
-            {card.dateText}
-          </h2>
+          <h2 className="text-base sm:text-lg font-black tracking-widest uppercase">{card.dateText}</h2>
         </div>
 
         <div className="flex-1 flex flex-col items-center justify-center relative w-full mt-2 px-4">
@@ -511,9 +519,7 @@ function RealDeckCard({ card, isDarkMode }) {
             style={{ backgroundColor: s.bg, borderColor: s.border, color: s.text }}
             className="px-6 py-2 rounded-full border-2"
           >
-            <span className="text-[10px] sm:text-xs font-bold tracking-[0.2em] uppercase">
-              {card.pill}
-            </span>
+            <span className="text-[10px] sm:text-xs font-bold tracking-[0.2em] uppercase">{card.pill}</span>
           </div>
         </div>
       </div>
@@ -524,24 +530,56 @@ function RealDeckCard({ card, isDarkMode }) {
 export default function TimeLoopExperience({ active, isDarkMode = true }) {
   const [landedCount, setLandedCount] = useState(1);
   const [activeWipe, setActiveWipe] = useState(null);
-  const [stackReleased, setStackReleased] = useState(false); // gently dissolves final card into full multi-planet galaxy!
+  const [galaxyOpen, setGalaxyOpen] = useState(false); // ONLY blooms open when final "Very Very Long Ago..." card passes!
 
   const audioCtxRef = useRef(null);
   const droneNodesRef = useRef(null);
 
-  // Rich starfield (110 multi-depth stars)
-  const stars = useMemo(
-    () =>
-      Array.from({ length: 110 }, (_, i) => ({
-        id: i,
-        left: `${(i * 17.3 + 5) % 98}%`,
-        top: `${(i * 29.1 + 3) % 97}%`,
-        size: i % 11 === 0 ? 3.1 : i % 4 === 0 ? 2.0 : 1.15,
-        dur: 2.4 + (i % 6) * 0.75,
-        delay: (i * 0.21) % 3.5,
-      })),
-    []
-  );
+  // Truly organic, randomly scattered stars (Mulberry32 PRNG — ZERO lined-up rows!)
+  const stars = useMemo(() => {
+    const rng = createRng(20271231);
+    const palette = ['#ffffff', '#e0f2fe', '#fef3c7', '#fde68a', '#ddd6fe', '#ffffff', '#ffffff'];
+    const list = [];
+
+    // 115 full-sky random stars with natural size distribution
+    for (let i = 0; i < 115; i++) {
+      const r = rng();
+      const size = r > 0.94 ? 3.0 : r > 0.78 ? 2.1 : r > 0.45 ? 1.4 : 0.9;
+      list.push({
+        id: `sky-${i}`,
+        left: `${(rng() * 100).toFixed(2)}%`,
+        top: `${(rng() * 100).toFixed(2)}%`,
+        size,
+        color: palette[Math.floor(rng() * palette.length)],
+        dur: 2.2 + rng() * 4.2,
+        delay: rng() * 4.0,
+        minOp: 0.18 + rng() * 0.25,
+        maxOp: 0.7 + rng() * 0.3,
+      });
+    }
+
+    // 65 extra fine dust stars clustered naturally along the diagonal Milky Way ribbon!
+    for (let i = 0; i < 65; i++) {
+      const u = rng(); // along the ribbon (top-left -> bottom-right)
+      const spread = (rng() + rng() + rng() - 1.5) * 18; // Gaussian-like scatter perpendicular to band
+      const x = u * 110 - 5 + spread * 0.5;
+      const y = 18 + u * 62 + spread;
+      if (x < 0 || x > 100 || y < 0 || y > 100) continue;
+      list.push({
+        id: `mw-${i}`,
+        left: `${x.toFixed(2)}%`,
+        top: `${y.toFixed(2)}%`,
+        size: rng() > 0.8 ? 1.8 : 0.95,
+        color: rng() > 0.45 ? '#fffbeb' : '#e0f2fe',
+        dur: 3.0 + rng() * 3.5,
+        delay: rng() * 3.5,
+        minOp: 0.25,
+        maxOp: 0.95,
+      });
+    }
+
+    return list;
+  }, []);
 
   useEffect(() => {
     PRELOAD_IMAGES.forEach((src) => {
@@ -568,7 +606,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
     try {
       const master = ctx.createGain();
       master.gain.setValueAtTime(0.0001, ctx.currentTime);
-      master.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 2.4);
+      master.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 2.2);
       master.connect(ctx.destination);
 
       const osc1 = ctx.createOscillator();
@@ -622,12 +660,11 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
     } catch (_) {}
   };
 
-  const playZeroGSwoosh = () => {
+  const playZeroGSwoosh = (dur = 1.9) => {
     const ctx = audioCtxRef.current;
     if (!ctx || ctx.state !== 'running') return;
     try {
       const now = ctx.currentTime;
-      const dur = 1.6;
       const bufSize = Math.floor(ctx.sampleRate * dur);
       const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
       const data = buf.getChannelData(0);
@@ -644,7 +681,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
 
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.042, now + dur * 0.45);
+      gain.gain.linearRampToValueAtTime(0.045, now + dur * 0.45);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
       src.connect(filter);
@@ -654,7 +691,6 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
     } catch (_) {}
   };
 
-  // Single unbroken continuous timeline (NO pauses, NO stalls at 100, smooth color & galaxy bloom!)
   useEffect(() => {
     if (!active) {
       stopDrone();
@@ -664,7 +700,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
     startDrone();
     setLandedCount(1);
     setActiveWipe(null);
-    setStackReleased(false);
+    setGalaxyOpen(false);
 
     let cancelled = false;
     const timers = [];
@@ -675,7 +711,6 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
       timers.push(t);
     };
 
-    // Mildly slower, silky continuous refill: 68ms per card ALL THE WAY from Day 1 -> 14.10B YA!
     const CARD_INTERVAL = 68;
     const wipeMap = new Map(FLOATING_WIPES.map((w) => [w.triggerAt, w]));
 
@@ -687,30 +722,31 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
           playCardLandTick(Boolean(card.special));
         }
 
-        // Launch zero-G floating transition card smoothly right OVER the still-refilling stack!
         const wipe = wipeMap.get(i);
         if (wipe) {
           setActiveWipe(wipe);
-          playZeroGSwoosh();
+          playZeroGSwoosh(wipe.isFinal ? 2.4 : 1.9);
           if (droneNodesRef.current && audioCtxRef.current) {
             try {
               droneNodesRef.current.lp.frequency.setTargetAtTime(
                 180 + wipe.tone * 280,
                 audioCtxRef.current.currentTime,
-                1.0
+                1.2
               );
             } catch (_) {}
           }
-          schedule(2250, () => {
+
+          // Only OPEN the full Milky Way Galaxy when the final "Very Very Long Ago..." rotating card sweeps across center!
+          if (wipe.isFinal) {
+            schedule(1850, () => setGalaxyOpen(true));
+          }
+
+          schedule(Math.round(wipe.dur * 1000) + 120, () => {
             setActiveWipe((cur) => (cur?.id === wipe.id ? null : cur));
           });
         }
       });
     }
-
-    // After the final card lands & final zero-G wipe drifts away, smoothly dissolve the stack into full galaxy!
-    const endMs = REVERSE_DECK.length * CARD_INTERVAL;
-    schedule(endMs + 450, () => setStackReleased(true));
 
     return () => {
       cancelled = true;
@@ -721,15 +757,15 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
 
   if (!active) return null;
 
-  // Smooth continuous progress from 0 (natural normal app color) -> 1 (full multi-planet galaxy!)
-  const spaceProgress = Math.max(
-    0,
-    Math.min(1, (landedCount - 100) / Math.max(1, REVERSE_DECK.length - 100))
-  );
+  // Smooth darkness/indigo color shift behind cards from Day 100 -> final card (NO planets revealed yet!)
+  const darkShift = Math.max(0, Math.min(1, (landedCount - 100) / 192));
+  const bgStyle = isDarkMode
+    ? `rgb(${lerp(0, 2, darkShift)}, ${lerp(0, 3, darkShift)}, ${lerp(0, 12, darkShift)})`
+    : `rgb(${lerp(245, 2, darkShift)}, ${lerp(245, 3, darkShift)}, ${lerp(245, 12, darkShift)})`;
 
-  // Only keep the top 9 cards in DOM so the stack physically thickens at silky 60fps
   const visibleStack = REVERSE_DECK.slice(Math.max(0, landedCount - 9), landedCount);
-  const clockColor = isDarkMode || spaceProgress > 0.35 ? '#cbd5e1' : '#475569';
+  const clockColor = isDarkMode || darkShift > 0.35 ? '#cbd5e1' : '#334155';
+  const showInitialRewindCue = landedCount <= 42;
 
   return (
     <motion.div
@@ -737,171 +773,228 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.25 }}
-      style={{ perspective: '1200px' }}
-      className={`fixed inset-0 z-[400] overflow-hidden select-none touch-none flex items-center justify-center ${
-        isDarkMode ? 'bg-black' : 'bg-neutral-100'
-      }`}
+      style={{ perspective: '1300px', backgroundColor: bgStyle, transition: 'background-color 0.55s linear' }}
+      className="fixed inset-0 z-[400] overflow-hidden select-none touch-none flex items-center justify-center"
     >
-      {/* Rich Multi-Planet Galaxy Backdrop — smoothly fades in from 0 -> 1 behind cards from Day 100 onward! */}
-      <div
-        className="absolute inset-0 pointer-events-none"
+      {/* Full Milky Way Galaxy & Unique Multi-Distance Planets — opens ONLY when "Very Very Long Ago..." card passes! */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: galaxyOpen ? 1 : 0 }}
+        transition={{ duration: 2.2, ease: 'easeInOut' }}
+        className="absolute inset-0 pointer-events-none overflow-hidden"
         style={{
-          opacity: spaceProgress,
-          transition: 'opacity 0.55s linear',
           background:
-            'radial-gradient(ellipse at 72% 28%, rgba(56,189,248,0.20) 0%, rgba(88,28,135,0.28) 32%, rgba(8,12,34,0.96) 66%, #02030a 100%)',
+            'radial-gradient(ellipse at 52% 48%, rgba(30,27,75,0.65) 0%, rgba(7,10,28,0.96) 55%, #010208 100%)',
         }}
       >
-        {/* Diagonal Milky Way Galactic Band & Nebula Dust */}
+        {/* Realistic Diagonal Milky Way Galaxy Ribbon (warm golden core + violet/blue outer arms + dust rift!) */}
         <div
-          className="absolute -left-[25%] top-[18%] w-[150vw] h-[44vh] -rotate-[22deg] opacity-40"
+          className="absolute -left-[25%] top-[16%] w-[155vw] h-[48vh] -rotate-[26deg] opacity-75"
           style={{
             background:
-              'linear-gradient(90deg, transparent 0%, rgba(99,102,241,0.28) 25%, rgba(56,189,248,0.34) 50%, rgba(192,132,252,0.26) 75%, transparent 100%)',
-            filter: 'blur(46px)',
+              'linear-gradient(90deg, transparent 0%, rgba(56,189,248,0.16) 14%, rgba(129,140,248,0.28) 32%, rgba(251,191,36,0.28) 48%, rgba(244,114,182,0.26) 58%, rgba(99,102,241,0.25) 74%, rgba(14,165,233,0.14) 88%, transparent 100%)',
+            filter: 'blur(38px)',
           }}
         />
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 110, repeat: Infinity, ease: 'linear' }}
-          className="absolute left-[14%] top-[8%] w-[70vw] max-w-[460px] h-[70vw] max-h-[460px] rounded-full opacity-28"
+        {/* Luminous Milky Way Core Bulge */}
+        <div
+          className="absolute left-[22%] top-[28%] w-[58vw] max-w-[440px] h-[28vh] -rotate-[26deg] opacity-65"
           style={{
             background:
-              'conic-gradient(from 0deg, rgba(14,165,233,0.22), rgba(139,92,246,0.34), rgba(236,72,153,0.18), rgba(16,185,129,0.16), rgba(14,165,233,0.22))',
-            filter: 'blur(44px)',
+              'radial-gradient(ellipse at center, rgba(254,243,199,0.42) 0%, rgba(245,158,11,0.22) 30%, rgba(192,132,252,0.16) 58%, transparent 82%)',
+            filter: 'blur(30px)',
+          }}
+        />
+        {/* Subtle Dark Cosmic Dust Lane running along the Milky Way center */}
+        <div
+          className="absolute -left-[10%] top-[36%] w-[125vw] h-[8vh] -rotate-[26deg] opacity-55"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent 5%, rgba(2,3,12,0.85) 30%, rgba(5,4,18,0.9) 52%, rgba(2,3,12,0.8) 76%, transparent 95%)',
+            filter: 'blur(14px)',
           }}
         />
 
-        {/* Multi-depth twinkling starfield */}
+        {/* Truly Organic Randomly Scattered Multi-Size & Multi-Color Stars (ZERO grid lines!) */}
         {stars.map((s) => (
           <motion.div
             key={s.id}
-            animate={{ opacity: [0.22, 1, 0.22] }}
+            animate={{ opacity: [s.minOp, s.maxOp, s.minOp] }}
             transition={{ duration: s.dur, delay: s.delay, repeat: Infinity, ease: 'easeInOut' }}
-            style={{ left: s.left, top: s.top, width: s.size, height: s.size }}
-            className="absolute rounded-full bg-white shadow-[0_0_5px_rgba(186,230,253,0.75)]"
+            style={{
+              left: s.left,
+              top: s.top,
+              width: s.size,
+              height: s.size,
+              backgroundColor: s.color,
+              boxShadow: s.size >= 2.1 ? `0 0 ${s.size * 3}px ${s.color}` : undefined,
+            }}
+            className="absolute rounded-full"
           />
         ))}
 
-        {/* Planet 1: Main Gas Giant with Double Tilted Rings (Upper Right) */}
+        {/* Ultra-Far Planet 6: Tiny Pale Blue Dot / Distant Pearl Moon (farthest depth) */}
         <motion.div
-          animate={{ x: [-8, 12, -8], y: [-6, 8, -6], rotate: [-15, -11, -15] }}
-          transition={{ duration: 24, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute right-[4%] sm:right-[8%] top-[10%] sm:top-[12%] w-[180px] sm:w-[230px] h-[180px] sm:h-[230px] flex items-center justify-center"
+          animate={{ x: [0, 3, 0], y: [0, -2, 0] }}
+          transition={{ duration: 40, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute left-[46%] top-[16%] w-[18px] h-[18px] rounded-full opacity-80"
+          style={{
+            background: 'radial-gradient(circle at 30% 30%, #e0f2fe 0%, #38bdf8 48%, #0c4a6e 88%, #020617 100%)',
+            boxShadow: '0 0 10px rgba(125,211,252,0.45)',
+          }}
+        />
+
+        {/* Far Distance Planet 5: Bright Ruby-Gold Ringed Dwarf (upper-left far back) */}
+        <motion.div
+          animate={{ x: [0, 5, 0], y: [0, -4, 0], rotate: [12, 16, 12] }}
+          transition={{ duration: 34, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute left-[11%] top-[12%] w-[58px] h-[58px] flex items-center justify-center opacity-90"
         >
           <div
-            className="absolute w-[235px] sm:w-[295px] h-[56px] sm:h-[72px] rounded-[50%] border-[9px] border-cyan-200/20"
+            className="absolute w-[68px] h-[15px] rounded-[50%] border-[2.5px] border-rose-200/55"
+            style={{ transform: 'rotate(20deg)', boxShadow: '0 0 8px rgba(251,113,133,0.35)' }}
+          />
+          <div
+            className="w-[30px] h-[30px] rounded-full"
+            style={{
+              background: 'radial-gradient(circle at 32% 28%, #fecdd3 0%, #e11d48 45%, #4c0519 88%)',
+              boxShadow: '0 0 16px rgba(244,63,94,0.38)',
+            }}
+          />
+        </motion.div>
+
+        {/* Mid-Distance Planet 3: Vivid Amethyst-Violet Ice Giant (mid-left) */}
+        <motion.div
+          animate={{ x: [0, 11, 0], y: [0, -8, 0] }}
+          transition={{ duration: 26, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute left-[6%] sm:left-[12%] top-[36%] w-[68px] sm:w-[82px] h-[68px] sm:h-[82px] rounded-full overflow-hidden"
+          style={{
+            background: 'radial-gradient(circle at 28% 26%, #f5d0fe 0%, #a855f7 32%, #4c1d95 68%, #0f0722 95%)',
+            boxShadow: '0 0 28px rgba(192,132,252,0.42), inset -12px -12px 22px rgba(0,0,0,0.82)',
+          }}
+        >
+          <div className="absolute inset-x-[-10%] top-[36%] h-3 bg-fuchsia-200/20 blur-[2.5px] rotate-[10deg]" />
+          <div className="absolute inset-x-[-10%] top-[62%] h-2.5 bg-purple-100/18 blur-[2px] rotate-[10deg]" />
+        </motion.div>
+
+        {/* Mid-Ground Planet 2: Radiant Emerald-Turquoise & Azure Ocean World (lower-right) */}
+        <motion.div
+          animate={{ x: [0, -10, 0], y: [0, 11, 0] }}
+          transition={{ duration: 24, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute right-[8%] sm:right-[14%] bottom-[16%] w-[82px] sm:w-[98px] h-[82px] sm:h-[98px] rounded-full overflow-hidden"
+          style={{
+            background: 'radial-gradient(circle at 30% 28%, #a7f3d0 0%, #14b8a6 30%, #0369a1 64%, #082f49 92%)',
+            boxShadow: '0 0 34px rgba(45,212,191,0.45), inset -14px -15px 26px rgba(0,0,0,0.80)',
+          }}
+        >
+          <div className="absolute left-[14%] top-[24%] w-10 h-3 rounded-full bg-white/30 blur-[2.5px] -rotate-[12deg]" />
+          <div className="absolute right-[10%] top-[54%] w-12 h-3.5 rounded-full bg-cyan-100/25 blur-[3px] rotate-[8deg]" />
+        </motion.div>
+
+        {/* Foreground Giant Planet 1: Golden Honey Saturn-Style Ringed Gas Giant (upper-right) */}
+        <motion.div
+          animate={{ x: [-10, 14, -10], y: [-7, 9, -7], rotate: [-15, -10, -15] }}
+          transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute right-[-4%] sm:right-[6%] top-[9%] sm:top-[11%] w-[210px] sm:w-[255px] h-[210px] sm:h-[255px] flex items-center justify-center"
+        >
+          <div
+            className="absolute w-[250px] sm:w-[310px] h-[62px] sm:h-[76px] rounded-[50%] border-[10px] border-amber-100/32"
+            style={{ transform: 'rotate(-16deg)', boxShadow: '0 0 24px rgba(251,191,36,0.22)' }}
+          />
+          <div
+            className="absolute w-[215px] sm:w-[266px] h-[48px] sm:h-[58px] rounded-[50%] border-[4px] border-orange-200/30"
             style={{ transform: 'rotate(-16deg)' }}
           />
           <div
-            className="absolute w-[205px] sm:w-[258px] h-[44px] sm:h-[56px] rounded-[50%] border-[3px] border-violet-200/22"
-            style={{ transform: 'rotate(-16deg)' }}
-          />
-          <div
-            className="relative w-[116px] sm:w-[148px] h-[116px] sm:h-[148px] rounded-full overflow-hidden"
+            className="relative w-[124px] sm:w-[154px] h-[124px] sm:h-[154px] rounded-full overflow-hidden"
             style={{
               background:
-                'radial-gradient(circle at 30% 28%, #93c5fd 0%, #3b82f6 24%, #312e81 58%, #090b1a 88%, #000000 100%)',
+                'radial-gradient(circle at 28% 26%, #fef9c3 0%, #f59e0b 28%, #b45309 58%, #451a03 86%, #120602 100%)',
               boxShadow:
-                '0 0 42px rgba(56,189,248,0.32), inset -18px -20px 34px rgba(0,0,0,0.85), inset 6px 5px 18px rgba(186,230,253,0.42)',
+                '0 0 46px rgba(251,191,36,0.38), inset -20px -22px 36px rgba(0,0,0,0.82), inset 8px 6px 20px rgba(254,249,199,0.5)',
             }}
           >
-            <div className="absolute inset-x-[-20%] top-[28%] h-4 bg-cyan-200/15 blur-[3px] -rotate-[8deg]" />
-            <div className="absolute inset-x-[-20%] top-[54%] h-5 bg-violet-300/15 blur-[4px] -rotate-[8deg]" />
+            <div className="absolute inset-x-[-20%] top-[24%] h-4 bg-amber-100/24 blur-[2px] -rotate-[7deg]" />
+            <div className="absolute inset-x-[-20%] top-[46%] h-6 bg-orange-950/32 blur-[3px] -rotate-[7deg]" />
+            <div className="absolute inset-x-[-20%] top-[68%] h-3.5 bg-yellow-100/20 blur-[2px] -rotate-[7deg]" />
           </div>
           <div
-            className="absolute w-[235px] sm:w-[295px] h-[56px] sm:h-[72px] rounded-[50%] border-b-[10px] border-l-[5px] border-r-[5px] border-cyan-100/32 border-t-transparent"
+            className="absolute w-[250px] sm:w-[310px] h-[62px] sm:h-[76px] rounded-[50%] border-b-[11px] border-l-[6px] border-r-[6px] border-amber-100/48 border-t-transparent"
             style={{ transform: 'rotate(-16deg)' }}
           />
         </motion.div>
 
-        {/* Planet 2: Crimson / Amber Rocky World (Mid Left) */}
+        {/* Close Edge Accent Planet 4: Fiery Terracotta / Coral Sunlit World (lower-left corner) */}
         <motion.div
-          animate={{ x: [0, 10, 0], y: [0, -9, 0] }}
-          transition={{ duration: 28, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute left-[6%] sm:left-[12%] top-[34%] w-[64px] sm:w-[82px] h-[64px] sm:h-[82px] rounded-full"
+          animate={{ x: [-5, 7, -5], y: [5, -6, 5] }}
+          transition={{ duration: 30, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -left-10 -bottom-8 sm:left-[3%] sm:bottom-[5%] w-[112px] sm:w-[138px] h-[112px] sm:h-[138px] rounded-full overflow-hidden"
           style={{
-            background:
-              'radial-gradient(circle at 34% 30%, #fdba74 0%, #c2410c 36%, #451a03 78%, #0b0402 100%)',
-            boxShadow:
-              '0 0 24px rgba(249,115,22,0.28), inset -10px -12px 18px rgba(0,0,0,0.85)',
+            background: 'radial-gradient(circle at 68% 26%, #fed7aa 0%, #f97316 28%, #be123c 62%, #2e0712 92%)',
+            boxShadow: '0 0 38px rgba(249,115,22,0.34), inset 16px -18px 32px rgba(0,0,0,0.85)',
           }}
         />
 
-        {/* Planet 3: Teal / Emerald Ice-Ocean Planet (Lower Right) */}
+        {/* Quiet cosmic label after full galaxy opens */}
         <motion.div
-          animate={{ x: [0, -8, 0], y: [0, 10, 0] }}
-          transition={{ duration: 32, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute right-[10%] sm:right-[16%] bottom-[16%] w-[52px] sm:w-[68px] h-[52px] sm:h-[68px] rounded-full"
-          style={{
-            background:
-              'radial-gradient(circle at 30% 26%, #99f6e4 0%, #0d9488 38%, #082f49 78%, #020617 100%)',
-            boxShadow:
-              '0 0 26px rgba(45,212,191,0.3), inset -9px -10px 18px rgba(0,0,0,0.82)',
-          }}
-        />
-
-        {/* Planet 4: Distant Pale Ringed Moon (Upper Left) */}
-        <motion.div
-          animate={{ y: [0, -6, 0], rotate: [10, 15, 10] }}
-          transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute left-[14%] top-[14%] w-[46px] h-[46px] flex items-center justify-center opacity-85"
-        >
-          <div
-            className="absolute w-[64px] h-[14px] rounded-[50%] border-[2px] border-slate-200/35"
-            style={{ transform: 'rotate(18deg)' }}
-          />
-          <div
-            className="w-[26px] h-[26px] rounded-full"
-            style={{
-              background: 'radial-gradient(circle at 32% 30%, #f1f5f9 0%, #64748b 62%, #0f172a 100%)',
-              boxShadow: '0 0 12px rgba(226,232,240,0.28)',
-            }}
-          />
-        </motion.div>
-
-        {/* Planet 5: Warm Golden Horizon Giant (Lower Left edge) */}
-        <motion.div
-          animate={{ x: [-4, 6, -4], y: [4, -5, 4] }}
-          transition={{ duration: 36, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -left-10 bottom-[-28px] sm:left-[4%] sm:bottom-[6%] w-[124px] sm:w-[150px] h-[124px] sm:h-[150px] rounded-full opacity-85"
-          style={{
-            background:
-              'radial-gradient(circle at 66% 24%, #fde68a 0%, #b45309 34%, #3b1d0c 70%, #050205 100%)',
-            boxShadow:
-              '0 0 36px rgba(251,191,36,0.24), inset 14px -18px 34px rgba(0,0,0,0.9)',
-          }}
-        />
-
-        {/* Minimal cosmic whisper once galaxy takes over */}
-        <motion.div
-          animate={{ opacity: stackReleased ? 0.78 : spaceProgress > 0.85 ? 0.4 : 0 }}
-          transition={{ duration: 1.5 }}
+          animate={{ opacity: galaxyOpen ? 0.85 : 0 }}
+          transition={{ duration: 1.6, delay: 0.9 }}
           className="absolute bottom-[9%] inset-x-0 text-center px-6"
         >
-          <span className="text-[11px] sm:text-xs font-bold tracking-[0.38em] uppercase text-cyan-100/80">
-            14.10 Billion Years Ago
+          <span className="text-[11px] sm:text-xs font-bold tracking-[0.38em] uppercase text-amber-100/85 drop-shadow-[0_0_12px_rgba(251,191,36,0.4)]">
+            14 Billion Years Ago
           </span>
         </motion.div>
-      </div>
+      </motion.div>
 
-      {/* Scattered Looping Reverse-Spinning Clocks (softly fade into the deep galaxy) */}
+      {/* Clearly Visible Looping Reverse-Spinning Clocks + Orbiting Reverse Dial Ring */}
       <div
         className="absolute inset-0 pointer-events-none transition-opacity duration-1000"
-        style={{ opacity: stackReleased ? 0.12 : 1 }}
+        style={{ opacity: galaxyOpen ? 0.1 : 1 }}
       >
         {FLOATING_CLOCKS.map((clk) => (
           <div key={clk.id} style={{ left: clk.left, top: clk.top }} className="absolute">
             <ReverseClock size={clk.size} dur={clk.dur} opacity={clk.opacity} color={clockColor} />
           </div>
         ))}
+
+        {/* Orbiting counter-clockwise rewind dial behind the center stack so reverse-time feels instant */}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <motion.svg
+            viewBox="0 0 420 420"
+            animate={{ rotate: -360 }}
+            transition={{ duration: 7.5, repeat: Infinity, ease: 'linear' }}
+            className="w-[96vw] max-w-[460px] h-auto opacity-30"
+          >
+            <circle cx="210" cy="210" r="196" fill="none" stroke={clockColor} strokeWidth="1.2" strokeDasharray="8 14" />
+            <circle cx="210" cy="210" r="176" fill="none" stroke={clockColor} strokeWidth="1.6" strokeDasharray="48 16 12 16" />
+          </motion.svg>
+        </div>
       </div>
 
-      {/* Continuous Unbroken Reverse Card Stack — NEVER stops pouring until full galaxy! */}
+      {/* Early Rewind Cue Whisper (first ~2.8s only, disappears cleanly!) */}
+      <AnimatePresence>
+        {showInitialRewindCue && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: [0.35, 0.9, 0.35], y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 1.1, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ color: clockColor }}
+            className="fixed top-[9%] inset-x-0 z-[420] text-center pointer-events-none"
+          >
+            <span className="text-[11px] font-black tracking-[0.34em] uppercase">
+              ◀◀ Rewinding Time
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Continuous Unbroken Reverse Card Stack — softly dissolves right as "Very Very Long Ago..." opens the galaxy! */}
       <motion.div
         animate={{
-          opacity: stackReleased ? 0 : 1,
-          scale: stackReleased ? 0.88 : 1,
+          opacity: galaxyOpen ? 0 : 1,
+          scale: galaxyOpen ? 0.84 : 1,
         }}
         transition={{ duration: 1.6, ease: 'easeOut' }}
         className="relative z-10 w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px]"
@@ -942,26 +1035,45 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
         })}
       </motion.div>
 
-      {/* Zero-Gravity Weightless Floating Era Transition Cards — drift slowly Left -> Right RIGHT OVER the pouring stack! */}
+      {/* Bigger, Clearer, Slower (~3.1s) Zero-G Floating Transition Cards + Rotating Final "Very Very Long Ago..." (~3.9s) */}
       <AnimatePresence>
         {activeWipe && (() => {
           const ws = getCardSurfaceStyle(activeWipe.tone, isDarkMode);
+          const isFinal = activeWipe.isFinal;
           return (
             <motion.div
               key={activeWipe.id}
-              initial={{ x: '-125vw', y: 38, rotateZ: -15, rotateY: 20, scale: 0.94, opacity: 0.92 }}
-              animate={{
-                x: ['-125vw', '-35vw', '0vw', '35vw', '125vw'],
-                y: [38, -22, 12, -14, 28],
-                rotateZ: [-15, -8, -3, 5, 13],
-                rotateY: [20, 8, 0, -10, -22],
-                scale: [0.94, 1.02, 1.05, 1.0, 0.92],
-                opacity: [0.85, 0.98, 1, 0.96, 0.8],
+              initial={{
+                x: '-128vw',
+                y: 44,
+                rotateZ: isFinal ? -24 : -14,
+                rotateY: 20,
+                scale: 0.95,
+                opacity: 0.92,
               }}
+              animate={
+                isFinal
+                  ? {
+                      x: ['-128vw', '-32vw', '0vw', '34vw', '128vw'],
+                      y: [44, -26, 8, -22, 34],
+                      rotateZ: [-24, -10, 4, 20, 38],
+                      rotateY: [22, 10, 0, -14, -28],
+                      scale: [0.95, 1.02, 1.06, 1.0, 0.9],
+                      opacity: [0.88, 1, 1, 0.96, 0.72],
+                    }
+                  : {
+                      x: ['-128vw', '-24vw', '0vw', '22vw', '128vw'],
+                      y: [44, -18, 6, -12, 30],
+                      rotateZ: [-14, -6, -2, 5, 12],
+                      rotateY: [20, 6, 0, -6, -20],
+                      scale: [0.95, 1.02, 1.05, 1.02, 0.93],
+                      opacity: [0.86, 1, 1, 1, 0.82],
+                    }
+              }
               exit={{ opacity: 0 }}
               transition={{
-                duration: 2.2,
-                times: [0, 0.25, 0.5, 0.75, 1],
+                duration: activeWipe.dur,
+                times: isFinal ? [0, 0.28, 0.5, 0.74, 1] : [0, 0.26, 0.5, 0.74, 1],
                 ease: [0.37, 0, 0.63, 1],
               }}
               style={{ transformStyle: 'preserve-3d' }}
@@ -969,25 +1081,29 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
             >
               <div
                 style={{ backgroundColor: ws.bg, borderColor: ws.border, color: ws.text }}
-                className="relative w-[84vw] max-w-[400px] h-[66vh] max-h-[540px] rounded-[34px] border-2 flex flex-col items-center justify-center shadow-[0_28px_68px_rgba(0,0,0,0.48)]"
+                className="relative w-[92vw] max-w-[460px] h-[75vh] max-h-[630px] rounded-[38px] border-[2.5px] flex flex-col items-center justify-center shadow-[0_34px_80px_rgba(0,0,0,0.52)]"
               >
                 <div
                   style={{ backgroundColor: ws.bg, borderColor: ws.border }}
-                  className="absolute -top-4 left-[16%] w-16 h-5 rounded-t-xl border-t-2 border-l-2 border-r-2"
+                  className="absolute -top-5 left-[16%] w-20 h-6 rounded-t-xl border-t-[2.5px] border-l-[2.5px] border-r-[2.5px]"
                 />
                 <div
                   style={{ backgroundColor: ws.bg, borderColor: ws.border }}
-                  className="absolute -top-4 right-[16%] w-16 h-5 rounded-t-xl border-t-2 border-l-2 border-r-2"
+                  className="absolute -top-5 right-[16%] w-20 h-6 rounded-t-xl border-t-[2.5px] border-l-[2.5px] border-r-[2.5px]"
                 />
 
-                <div className="relative z-10 text-center px-6">
+                <div className="relative z-10 text-center px-8">
                   <div
                     style={{ color: ws.sub }}
-                    className="text-[11px] font-bold tracking-[0.35em] uppercase mb-2"
+                    className="text-xs sm:text-sm font-bold tracking-[0.38em] uppercase mb-3"
                   >
                     {activeWipe.sub}
                   </div>
-                  <div className="text-5xl sm:text-7xl font-black tracking-tighter leading-none">
+                  <div
+                    className={`font-black tracking-tight leading-tight ${
+                      isFinal ? 'text-4xl sm:text-6xl' : 'text-6xl sm:text-8xl'
+                    }`}
+                  >
                     {activeWipe.label}
                   </div>
                 </div>
