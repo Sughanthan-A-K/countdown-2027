@@ -663,19 +663,19 @@ function SignatureTimeMachine({
             50% { opacity: 1; }
           }
           .stm-sync-svg {
-            transition: stroke 0.85s ease-in-out, fill 0.85s ease-in-out, opacity 0.6s ease-out;
+            transition: opacity 0.45s ease-out;
           }
           .stm-sync-box {
-            transition: background-color 0.85s ease-in-out, border-color 0.85s ease-in-out, color 0.85s ease-in-out;
+            transition: border-color 0.35s ease-out, color 0.35s ease-out;
           }
         `}</style>
 
-        {/* Full-viewport atmospheric energy aura ONLY as ambient light field behind Dec 31 */}
+        {/* Ambient atmospheric energy aura behind Dec 31 (trimmed 640->460 for ~48% less Mobile Chrome fillrate!) */}
         {isBackdrop && (
           <div
-            className="stm-sync-box absolute w-[640px] h-[640px] rounded-full pointer-events-none"
+            className="absolute w-[460px] h-[460px] rounded-full pointer-events-none"
             style={{
-              background: `radial-gradient(circle, rgba(${borderRgb}, 0.14) 0%, rgba(${subRgb}, 0.10) 34%, rgba(${clockRgb}, 0.06) 56%, transparent 74%)`,
+              background: `radial-gradient(circle, rgba(${borderRgb}, 0.14) 0%, rgba(${subRgb}, 0.10) 36%, rgba(${clockRgb}, 0.05) 58%, transparent 74%)`,
             }}
           />
         )}
@@ -1617,8 +1617,8 @@ function SignatureTimeMachine({
     </div>
   );
 
-  // Subtle calm zero-G drift ONLY in backdrop mode (Galaxy owns its own continuous feather-like trajectory!)
-  if (isBackdrop) {
+  // Subtle calm zero-G drift ONLY in backdrop mode when not already wrapped by outer animated container
+  if (isBackdrop && !externalScaled) {
     return (
       <div
         style={{ animation: 'stm-float-bkd 16s ease-in-out infinite', willChange: 'transform' }}

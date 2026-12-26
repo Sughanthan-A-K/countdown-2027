@@ -1863,7 +1863,7 @@ export default function TimeLoopExperience({
       transition={{ duration: 0.2 }}
       style={{
         backgroundColor: galaxyCutReady ? '#010208' : activeTheme.bg,
-        transition: galaxyCutReady ? 'none' : 'background-color 0.85s ease-in-out',
+        transition: galaxyCutReady ? 'none' : 'background-color 0.3s ease-out',
       }}
       className="fixed inset-0 z-[400] overflow-hidden select-none touch-none flex items-center justify-center"
     >
@@ -1903,6 +1903,22 @@ export default function TimeLoopExperience({
           90% { transform: translate3d(0, 0, 0); }
           95% { transform: translate3d(2px, -1px, 0); }
           97% { transform: translate3d(-1px, 0, 0); }
+        }
+        @keyframes tl-card-fly {
+          from {
+            transform: translate3d(var(--cx, 0px), var(--cy, 0px), 0) rotate(var(--cr0, 0deg)) scale(1.08);
+          }
+          to {
+            transform: translate3d(0, 0, 0) rotate(var(--cr1, 0deg)) scale(1);
+          }
+        }
+        @keyframes tl-wipe-cross {
+          from {
+            transform: translate3d(var(--wx0, -124vw), var(--wy0, 3vh), 0) rotate(var(--wr0, -18deg));
+          }
+          to {
+            transform: translate3d(var(--wx1, 124vw), var(--wy1, -2vh), 0) rotate(var(--wr1, 18deg));
+          }
         }
       `}</style>
 
@@ -2487,7 +2503,7 @@ export default function TimeLoopExperience({
         </div>
       )}
 
-      {/* Progressive Accelerating Pouring Card Stack — exact CalendarPage outer frame for 0px shift! */}
+      {/* Progressive Accelerating Pouring Card Stack — pure CSS compositor @keyframes (off JS main-thread for Mobile Chrome!) */}
       {!galaxyCutReady && (
         <div
           style={{
@@ -2497,114 +2513,100 @@ export default function TimeLoopExperience({
         >
           {cards.map((card, i) => {
             const isFirstBase = card.index === 0;
+            const flyDur = getCardFlyDuration(card.index, card.eraId);
             return (
-              <motion.div
+              <div
                 key={card.id}
-                initial={
+                style={
                   isFirstBase
-                    ? { x: 0, y: 0, rotateZ: 0, scale: 1, opacity: 1 }
+                    ? { zIndex: 10 + i, transformOrigin: 'top center', backfaceVisibility: 'hidden' }
                     : {
-                        x: card.fly.x,
-                        y: card.fly.y,
-                        rotateZ: card.fly.rotStart,
-                        scale: 1.1,
-                        opacity: 0.96,
+                        zIndex: 10 + i,
+                        transformOrigin: 'top center',
+                        backfaceVisibility: 'hidden',
+                        willChange: 'transform',
+                        '--cx': card.fly.x,
+                        '--cy': card.fly.y,
+                        '--cr0': `${card.fly.rotStart}deg`,
+                        '--cr1': `${card.fly.rotLand}deg`,
+                        animation: `tl-card-fly ${flyDur}s cubic-bezier(0.22, 1, 0.36, 1) forwards`,
                       }
                 }
-                animate={{
-                  x: 0,
-                  y: 0,
-                  rotateZ: isFirstBase ? 0 : card.fly.rotLand,
-                  scale: 1,
-                  opacity: 1,
-                }}
-                transition={{ duration: getCardFlyDuration(card.index, card.eraId), ease: [0.22, 1, 0.36, 1] }}
-                style={{ zIndex: 10 + i, transformOrigin: 'top center', willChange: 'transform', backfaceVisibility: 'hidden' }}
                 className="absolute inset-0 flex items-center justify-center"
               >
                 <RealDeckCard card={card} isDarkMode={isDarkMode} />
-              </motion.div>
+              </div>
             );
           })}
         </div>
       )}
 
-      {/* Themed Zero-G Transition Cards w/ Iconic Silhouettes + Full-Screen Final Curtain */}
-      <AnimatePresence>
-        {activeWipe && (() => {
-          const wt = ERA_THEMES[activeWipe.id] || ERA_THEMES.cosmos;
-          const isFinal = activeWipe.isFinal;
-          return (
-            <motion.div
-              key={activeWipe.id}
-              initial={{
-                x: isFinal ? '-145vw' : '-124vw',
-                y: activeWipe.yFrom || '3vh',
-                rotateZ: activeWipe.rotFrom ?? (isFinal ? -14 : -18),
-                opacity: 1,
+      {/* Themed Zero-G Transition Cards — pure CSS compositor @keyframes (zero JS-thread jank on Mobile Chrome!) */}
+      {activeWipe && (() => {
+        const wt = ERA_THEMES[activeWipe.id] || ERA_THEMES.cosmos;
+        const isFinal = activeWipe.isFinal;
+        return (
+          <div
+            key={activeWipe.id}
+            style={{
+              willChange: 'transform',
+              backfaceVisibility: 'hidden',
+              '--wx0': isFinal ? '-145vw' : '-124vw',
+              '--wx1': isFinal ? '145vw' : '124vw',
+              '--wy0': activeWipe.yFrom || '3vh',
+              '--wy1': activeWipe.yTo || '-2vh',
+              '--wr0': `${activeWipe.rotFrom ?? (isFinal ? -14 : -18)}deg`,
+              '--wr1': `${activeWipe.rotTo ?? (isFinal ? 14 : 18)}deg`,
+              animation: `tl-wipe-cross ${activeWipe.durMs / 1000}s linear forwards`,
+            }}
+            className="fixed inset-0 z-[430] pointer-events-none flex items-center justify-center"
+          >
+            <div
+              style={{
+                background: wt.cardGradient || wt.cardBg,
+                borderColor: wt.border,
+                color: wt.text,
               }}
-              animate={{
-                x: isFinal ? '145vw' : '124vw',
-                y: activeWipe.yTo || '-2vh',
-                rotateZ: activeWipe.rotTo ?? (isFinal ? 14 : 18),
-                opacity: 1,
-              }}
-              exit={{ opacity: 0 }}
-              transition={{
-                duration: activeWipe.durMs / 1000,
-                ease: 'linear',
-              }}
-              style={{ willChange: 'transform', backfaceVisibility: 'hidden', transform: 'translateZ(0)' }}
-              className="fixed inset-0 z-[430] pointer-events-none flex items-center justify-center"
+              className={
+                isFinal
+                  ? 'relative w-[138vw] min-w-[138vw] h-[138vh] min-h-[138vh] rounded-[48px] border-[3px] flex flex-col items-center justify-center overflow-hidden'
+                  : 'relative w-[104vw] max-w-[540px] h-[82vh] max-h-[710px] rounded-[42px] border-[2.5px] flex flex-col items-center justify-center overflow-hidden shadow-[0_10px_24px_rgba(0,0,0,0.42)]'
+              }
             >
-              <div
-                style={{
-                  background: wt.cardGradient || wt.cardBg,
-                  borderColor: wt.border,
-                  color: wt.text,
-                  transform: 'translateZ(0)',
-                }}
-                className={
-                  isFinal
-                    ? 'relative w-[138vw] min-w-[138vw] h-[138vh] min-h-[138vh] rounded-[48px] border-[3px] flex flex-col items-center justify-center overflow-hidden'
-                    : 'relative w-[104vw] max-w-[540px] h-[82vh] max-h-[710px] rounded-[42px] border-[2.5px] flex flex-col items-center justify-center overflow-hidden shadow-[0_10px_24px_rgba(0,0,0,0.42)]'
-                }
-              >
-                <EraCardArtwork id={activeWipe.id} />
+              <EraCardArtwork id={activeWipe.id} />
 
-                {!isFinal && (
-                  <>
-                    <div
-                      style={{ backgroundColor: wt.cardBg, borderColor: wt.border }}
-                      className="absolute -top-5 left-[16%] w-24 h-6 rounded-t-xl border-t-[2.5px] border-l-[2.5px] border-r-[2.5px]"
-                    />
-                    <div
-                      style={{ backgroundColor: wt.cardBg, borderColor: wt.border }}
-                      className="absolute -top-5 right-[16%] w-24 h-6 rounded-t-xl border-t-[2.5px] border-l-[2.5px] border-r-[2.5px]"
-                    />
-                  </>
-                )}
+              {!isFinal && (
+                <>
+                  <div
+                    style={{ backgroundColor: wt.cardBg, borderColor: wt.border }}
+                    className="absolute -top-5 left-[16%] w-24 h-6 rounded-t-xl border-t-[2.5px] border-l-[2.5px] border-r-[2.5px]"
+                  />
+                  <div
+                    style={{ backgroundColor: wt.cardBg, borderColor: wt.border }}
+                    className="absolute -top-5 right-[16%] w-24 h-6 rounded-t-xl border-t-[2.5px] border-l-[2.5px] border-r-[2.5px]"
+                  />
+                </>
+              )}
 
-                <div className="relative z-10 text-center px-8">
-                  <div
-                    style={{ color: wt.sub }}
-                    className="text-xs sm:text-sm font-bold tracking-[0.38em] uppercase mb-3"
-                  >
-                    {activeWipe.sub}
-                  </div>
-                  <div
-                    className={`font-black tracking-tight leading-tight drop-shadow-[0_4px_20px_rgba(0,0,0,0.55)] ${
-                      isFinal ? 'text-4xl sm:text-6xl' : 'text-5xl sm:text-7xl'
-                    }`}
-                  >
-                    {activeWipe.label}
-                  </div>
+              <div className="relative z-10 text-center px-8">
+                <div
+                  style={{ color: wt.sub }}
+                  className="text-xs sm:text-sm font-bold tracking-[0.38em] uppercase mb-3"
+                >
+                  {activeWipe.sub}
+                </div>
+                <div
+                  className={`font-black tracking-tight leading-tight drop-shadow-[0_4px_20px_rgba(0,0,0,0.55)] ${
+                    isFinal ? 'text-4xl sm:text-6xl' : 'text-5xl sm:text-7xl'
+                  }`}
+                >
+                  {activeWipe.label}
                 </div>
               </div>
-            </motion.div>
-          );
-        })()}
-      </AnimatePresence>
+            </div>
+          </div>
+        );
+      })()}
     </motion.div>
   );
 }
