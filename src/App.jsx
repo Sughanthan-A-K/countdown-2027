@@ -532,45 +532,6 @@ function App() {
   const [timeLoopInitialStage, setTimeLoopInitialStage] = useState('rewind'); // 'rewind' | 'galaxy'
   const [timeLoopJumpNonce, setTimeLoopJumpNonce] = useState(0);
   const [timeLoopDevPlanet, setTimeLoopDevPlanet] = useState(null); // null | { idx: 0..5, nonce }
-  const timeTravelBgmRef = useRef(null);
-
-  // Preload Time Travel BGM when Dec 31 is visible so tap playback starts instantly on mobile
-  useEffect(() => {
-    if (!isDec31TimeLoopCard) return;
-    if (!timeTravelBgmRef.current) {
-      const a = new Audio(encodeURI('/New Year/Time Travel bgm.mp3'));
-      a.preload = 'auto';
-      a.loop = false; // Play strictly ONCE all the way to its natural end
-      a.volume = 0.85;
-      timeTravelBgmRef.current = a;
-    }
-  }, [isDec31TimeLoopCard]);
-
-  const startTimeTravelBgm = () => {
-    try {
-      if (!timeTravelBgmRef.current) {
-        const a = new Audio(encodeURI('/New Year/Time Travel bgm.mp3'));
-        a.preload = 'auto';
-        a.loop = false;
-        a.volume = 0.85;
-        timeTravelBgmRef.current = a;
-      }
-      const bgm = timeTravelBgmRef.current;
-      bgm.loop = false;
-      bgm.currentTime = 0;
-      bgm.volume = 0.85;
-      bgm.play().catch(() => {});
-    } catch (_) {}
-  };
-
-  const stopTimeTravelBgm = () => {
-    const bgm = timeTravelBgmRef.current;
-    if (!bgm) return;
-    try {
-      bgm.pause();
-      bgm.currentTime = 0;
-    } catch (_) {}
-  };
   const forceDec16Dark = isDec16Card || doomsdayMediaPhase === 'video';
   const effectiveDarkMode = isSharedCardView 
     ? (sharedCardData?.type === 'diwali' ? isDarkMode : false) 
@@ -2299,7 +2260,6 @@ function App() {
                       isDec31Blocked={page.index === 0 && isDec31TimeLoopCard}
                       onDec31Trigger={() => {
                         if (isDec31TimeLoopCard && !showTimeLoop) {
-                          startTimeTravelBgm();
                           setTimeLoopInitialStage('rewind');
                           setTimeLoopDevPlanet(null);
                           setShowTimeLoop(true);
@@ -2544,7 +2504,6 @@ function App() {
             stageJumpNonce={timeLoopJumpNonce}
             devPlanetJump={timeLoopDevPlanet}
             onClose={() => {
-              stopTimeTravelBgm();
               setShowTimeLoop(false);
             }}
           />
@@ -2570,7 +2529,6 @@ function App() {
                   <button
                     type="button"
                     onClick={() => {
-                      stopTimeTravelBgm();
                       setShowTimeLoop(false);
                       setTimeLoopDevPlanet(null);
                     }}
@@ -2594,7 +2552,6 @@ function App() {
               <button
                 type="button"
                 onClick={() => {
-                  startTimeTravelBgm();
                   setTimeLoopInitialStage('rewind');
                   setTimeLoopDevPlanet(null);
                   setTimeLoopJumpNonce((n) => n + 1);
@@ -2611,7 +2568,6 @@ function App() {
               <button
                 type="button"
                 onClick={() => {
-                  stopTimeTravelBgm();
                   setTimeLoopInitialStage('galaxy');
                   setTimeLoopDevPlanet(null);
                   setTimeLoopJumpNonce((n) => n + 1);

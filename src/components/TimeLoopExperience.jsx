@@ -48,24 +48,28 @@ const FLY_ORIGINS = [
   { x: '40vw',  y: '105vh', rotStart: 17,  rotLand: -1.0 },
 ];
 
-// Brisk progressive speed ramp compressed smoothly to reach Galaxy strictly within 30 seconds!
-const getCardDelayMs = (cardIndex) => {
-  if (cardIndex === 1) return 460;
-  if (cardIndex === 2) return 350;
-  if (cardIndex === 3) return 270;
-  if (cardIndex === 4) return 210;
-  if (cardIndex === 5) return 170;
-  if (cardIndex === 6) return 145;
-  if (cardIndex < 14) return Math.round(135 - (cardIndex - 6) * 7);
-  return 85;
+// Readable per-era speed ramp:
+// First 2-3 eras stay clearly readable so users see each timeline passing, then accelerate fast!
+const getCardDelayMs = (cardIndex, eraId = 'present') => {
+  if (eraId === 'present') {
+    if (cardIndex === 1) return 380;
+    if (cardIndex === 2) return 310;
+    if (cardIndex <= 4) return 260;
+    return 205;
+  }
+  if (eraId === '20c') return 195;
+  if (eraId === 'renaissance') return 165;
+  if (eraId === 'ancient') return 138;
+  if (eraId === 'ice') return 105;
+  if (eraId === 'dino') return 88;
+  return 76;
 };
 
-// Match card fly-in duration smoothly to brisk acceleration ramp
-const getCardFlyDuration = (cardIndex) => {
-  if (cardIndex <= 1) return 0.46;
-  if (cardIndex <= 3) return 0.39;
-  if (cardIndex <= 6) return 0.33;
-  return 0.28;
+// Match card fly-in duration smoothly to the readable-then-fast era ramp
+const getCardFlyDuration = (cardIndex, eraId = 'present') => {
+  if (eraId === 'present' || eraId === '20c') return 0.36;
+  if (eraId === 'renaissance' || eraId === 'ancient') return 0.30;
+  return 0.24;
 };
 
 // Historically & scientifically accurate reverse epochs
@@ -87,33 +91,33 @@ const ERA_THEMES = {
   },
   '20c': {
     id: '20c',
-    bg: '#1c1712',
-    cardBg: '#272019',
-    cardGradient: 'linear-gradient(160deg, #332920 0%, #1c1610 60%, #120e0a 100%)',
-    border: '#c2a26d',
-    text: '#f5ebd6',
-    sub: '#cbb082',
-    clock: '#d6be96',
+    bg: '#0f1923',
+    cardBg: '#1a2b3b',
+    cardGradient: 'linear-gradient(160deg, #273e54 0%, #162432 60%, #0b131c 100%)',
+    border: '#60a5fa',
+    text: '#e2e8f0',
+    sub: '#93c5fd',
+    clock: '#93c5fd',
   },
   renaissance: {
     id: 'renaissance',
-    bg: '#170d0c',
-    cardBg: '#241412',
-    cardGradient: 'linear-gradient(160deg, #361d19 0%, #20110f 58%, #120908 100%)',
-    border: '#d4a359',
-    text: '#f7e9cd',
-    sub: '#d9b57c',
-    clock: '#deb97c',
+    bg: '#240812',
+    cardBg: '#3c1020',
+    cardGradient: 'linear-gradient(160deg, #54172c 0%, #310c19 58%, #1a050d 100%)',
+    border: '#f59e0b',
+    text: '#fef3c7',
+    sub: '#fcd34d',
+    clock: '#fbbf24',
   },
   ancient: {
     id: 'ancient',
-    bg: '#19130c',
-    cardBg: '#291f15',
-    cardGradient: 'linear-gradient(165deg, #3f2e1d 0%, #241b12 58%, #140f0a 100%)',
-    border: '#d99b66',
-    text: '#f5e6cf',
-    sub: '#d7a97e',
-    clock: '#dfb284',
+    bg: '#2a1809',
+    cardBg: '#472a11',
+    cardGradient: 'linear-gradient(165deg, #633b18 0%, #3b220d 58%, #1f1106 100%)',
+    border: '#eab308',
+    text: '#fef9c3',
+    sub: '#fde047',
+    clock: '#facc15',
   },
   ice: {
     id: 'ice',
@@ -1591,7 +1595,7 @@ export default function TimeLoopExperience({
     const spawnNextCard = (firstImmediate = false) => {
       if (cancelled || deckStopRef.current) return;
       const nextIdx = cardIdxRef.current + 1;
-      const delay = firstImmediate ? 60 : getCardDelayMs(nextIdx);
+      const delay = firstImmediate ? 60 : getCardDelayMs(nextIdx, eraIdRef.current);
       deckTimerRef.current = setTimeout(() => {
         if (cancelled || deckStopRef.current) return;
         cardIdxRef.current = nextIdx;
@@ -2581,7 +2585,7 @@ export default function TimeLoopExperience({
                   scale: 1,
                   opacity: 1,
                 }}
-                transition={{ duration: getCardFlyDuration(card.index), ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: getCardFlyDuration(card.index, card.eraId), ease: [0.22, 1, 0.36, 1] }}
                 style={{ zIndex: 10 + i, transformOrigin: 'top center', willChange: 'transform', backfaceVisibility: 'hidden' }}
                 className="absolute inset-0 flex items-center justify-center"
               >
