@@ -1018,6 +1018,9 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
   if (!active) return null;
 
   const activeTheme = getThemeColors(eraId, isDarkMode);
+  const latestCardIdx = cards.length > 0 ? cards[cards.length - 1].index : 0;
+  // Keep clocks hidden on initial slow taps; fade them in smoothly as cards accelerate (cards 5..16 -> 0..1)
+  const clockFadeOpacity = Math.min(1, Math.max(0, (latestCardIdx - 4) / 12));
 
   return (
     <motion.div
@@ -1204,9 +1207,15 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
         </div>
       )}
 
-      {/* Time Loop Clocks — unmounted cleanly behind final curtain */}
+      {/* Time Loop Clocks — fade in smoothly as card speed ramps up; unmounted cleanly behind final curtain */}
       {!galaxyCutReady && (
-        <div className="absolute inset-0 pointer-events-none">
+        <div
+          style={{
+            opacity: clockFadeOpacity,
+            transition: 'opacity 0.9s ease-out',
+          }}
+          className="absolute inset-0 pointer-events-none"
+        >
           {FLOATING_CLOCKS.map((clk) => (
             <div key={clk.id} style={{ left: clk.left, top: clk.top }} className="absolute">
               <ReverseClock size={clk.size} dur={clk.dur} opacity={clk.opacity} color={activeTheme.clock} />
