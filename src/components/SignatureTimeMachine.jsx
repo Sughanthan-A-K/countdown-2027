@@ -1180,18 +1180,31 @@ export default function SignatureTimeMachine({
                     boxShadow: '0 4px 10px rgba(0,0,0,0.88)',
                   }}
                 >
-                  {/* Tiny lightning / hazard warning bar */}
+                  {/* Digital LED percentage readout — switches completely OFF when battery dies (0%) */}
                   <div
-                    className="w-full h-[8px] rounded-[2px] border border-black/60 flex items-center justify-center overflow-hidden"
+                    className="w-full h-[9px] rounded-[2px] border border-black/80 flex items-center justify-center overflow-hidden"
                     style={{
                       background: isBurnt
-                        ? 'repeating-linear-gradient(-55deg, #1b0b06 0px, #1b0b06 3px, #5c2c16 3px, #5c2c16 6px)'
-                        : 'repeating-linear-gradient(-55deg, #111827 0px, #111827 3px, #d97706 3px, #d97706 6px)',
+                        ? '#090403'
+                        : 'linear-gradient(180deg, #05080f 0%, #0b111c 100%)',
+                      boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.95)',
                     }}
                   >
-                    <span className="text-[4.8px] font-black tracking-[0.04em] text-amber-100 bg-black/85 px-[2.5px] leading-none rounded-[1px]">
-                      {Math.round(batteryPct)}%
-                    </span>
+                    {!isBurnt && (
+                      <span
+                        className="font-mono tabular-nums text-[5.5px] font-bold tracking-[0.06em] leading-none select-none"
+                        style={{
+                          color: isCrit ? '#f87171' : isMid ? '#fde047' : '#4ade80',
+                          textShadow: isCrit
+                            ? '0 0 5px rgba(239,68,68,0.9)'
+                            : isMid
+                              ? '0 0 5px rgba(250,204,21,0.85)'
+                              : '0 0 5px rgba(74,222,128,0.9)',
+                        }}
+                      >
+                        {Math.round(batteryPct)}%
+                      </span>
+                    )}
                   </div>
                   {/* Tiny bottom vent dots */}
                   <div className="flex items-center gap-[2px]">
