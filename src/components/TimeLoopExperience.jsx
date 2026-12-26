@@ -1281,41 +1281,22 @@ export default function TimeLoopExperience({
     ];
   }, [navStarted, rayVisible, rayFading, completedCount]);
 
-  // Smooth GPU progressive camera zoom:
-  // - Overview zooms progressively deeper (1.0 -> 1.88) toward Tiny Pale-Blue Earth as planets are completed!
-  // - Pan offsets are strictly clamped inside the viewport so black void edges never appear!
+  // Keep ALL 6 planets 100% visible in overview mode (scale: 1)!
+  // Only zoom the camera smoothly when the user taps into a specific planet.
   const cameraTarget = useMemo(() => {
-    if (!galaxySize.width || !galaxySize.height) return { scale: 1, x: 0, y: 0 };
-    const cx = galaxySize.width * 0.5;
-    const cy = galaxySize.height * 0.5;
-
-    if (enteredPlanetIdx !== null && planetPoints[enteredPlanetIdx]) {
-      const p = planetPoints[enteredPlanetIdx];
-      const scale = PLANET_ORDER[enteredPlanetIdx].zoomScale;
-      return {
-        scale,
-        x: (cx - p.x) * scale,
-        y: (cy - p.y) * scale,
-      };
-    }
-
-    // Progressive overview zoom toward the active/next planet
-    const targetIdx = Math.min(PLANET_ORDER.length - 1, completedCount);
-    const scale = PLANET_ORDER[targetIdx]?.overviewZoom || 1;
-    if (scale <= 1.001 || !planetPoints[targetIdx]) {
+    if (enteredPlanetIdx === null || !galaxySize.width || !galaxySize.height || !planetPoints[enteredPlanetIdx]) {
       return { scale: 1, x: 0, y: 0 };
     }
-    const p = planetPoints[targetIdx];
-    const maxTx = (galaxySize.width * (scale - 1)) * 0.5;
-    const maxTy = (galaxySize.height * (scale - 1)) * 0.5;
-    const rawTx = (cx - p.x) * (scale - 0.55);
-    const rawTy = (cy - p.y) * (scale - 0.55);
+    const p = planetPoints[enteredPlanetIdx];
+    const scale = PLANET_ORDER[enteredPlanetIdx].zoomScale;
+    const cx = galaxySize.width * 0.5;
+    const cy = galaxySize.height * 0.5;
     return {
       scale,
-      x: Math.max(-maxTx, Math.min(maxTx, rawTx)),
-      y: Math.max(-maxTy, Math.min(maxTy, rawTy)),
+      x: (cx - p.x) * scale,
+      y: (cy - p.y) * scale,
     };
-  }, [enteredPlanetIdx, completedCount, galaxySize, planetPoints]);
+  }, [enteredPlanetIdx, galaxySize, planetPoints]);
 
   if (!active) return null;
 

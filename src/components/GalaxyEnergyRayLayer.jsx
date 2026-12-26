@@ -2,9 +2,10 @@ import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
 
 /**
- * MANUALLY DEFINED PLANET SEQUENCE (edit this array anytime to change the exploration order!)
- * Intentionally does NOT pick the largest planet first; uses a curated perimeter journey
- * ending at Tiny Pale-Blue Earth (Home).
+ * MANUALLY DEFINED PLANET SEQUENCE (edit this array anytime to change the order!)
+ * Orange -> Green -> Violet -> Yellow Ring -> Red Ring -> Blue (Home)
+ * `smokeRadius` sets the half-width (px) of the continuous tapered smoke stream at each planet
+ * so the wisp gracefully narrows down smaller than tiny destinations like Pale Blue Earth!
  */
 export const PLANET_ORDER = [
   {
@@ -12,11 +13,11 @@ export const PLANET_ORDER = [
     name: 'Terracotta Ember World',
     color: '#fdba74',
     cloudRgb: '249, 115, 22',
-    accentRgb: '251, 146, 60',
+    accentRgb: '254, 215, 170',
     glow: 'rgba(249, 115, 22, 0.78)',
     halo: 'rgba(253, 186, 116, 0.42)',
     zoomScale: 1.95,
-    overviewZoom: 1.0,
+    smokeRadius: 24,
     curveBend: 0.16,
   },
   {
@@ -24,11 +25,11 @@ export const PLANET_ORDER = [
     name: 'Emerald Ocean World',
     color: '#5eead4',
     cloudRgb: '45, 212, 191',
-    accentRgb: '56, 189, 248',
+    accentRgb: '153, 246, 228',
     glow: 'rgba(45, 212, 191, 0.76)',
     halo: 'rgba(153, 246, 228, 0.40)',
     zoomScale: 2.05,
-    overviewZoom: 1.08,
+    smokeRadius: 19,
     curveBend: 0.18,
   },
   {
@@ -36,11 +37,11 @@ export const PLANET_ORDER = [
     name: 'Amethyst Ice Giant',
     color: '#e9d5ff',
     cloudRgb: '168, 85, 247',
-    accentRgb: '216, 180, 254',
+    accentRgb: '245, 208, 254',
     glow: 'rgba(192, 132, 252, 0.78)',
     halo: 'rgba(233, 213, 255, 0.42)',
     zoomScale: 2.15,
-    overviewZoom: 1.18,
+    smokeRadius: 16,
     curveBend: -0.18,
   },
   {
@@ -48,11 +49,11 @@ export const PLANET_ORDER = [
     name: 'Golden Ringed Giant',
     color: '#fde68a',
     cloudRgb: '245, 158, 11',
-    accentRgb: '254, 240, 138',
+    accentRgb: '254, 249, 195',
     glow: 'rgba(251, 191, 36, 0.76)',
     halo: 'rgba(253, 230, 138, 0.40)',
     zoomScale: 1.75,
-    overviewZoom: 1.28,
+    smokeRadius: 20,
     curveBend: 0.16,
   },
   {
@@ -60,11 +61,11 @@ export const PLANET_ORDER = [
     name: 'Ruby Ringed Dwarf',
     color: '#fda4af',
     cloudRgb: '225, 29, 72',
-    accentRgb: '251, 191, 36',
+    accentRgb: '254, 205, 211',
     glow: 'rgba(244, 63, 94, 0.80)',
     halo: 'rgba(254, 205, 211, 0.45)',
     zoomScale: 2.55,
-    overviewZoom: 1.44,
+    smokeRadius: 9,
     curveBend: -0.26, // arcs softly above Tiny Blue Earth so Earth stays untouched until last
   },
   {
@@ -76,103 +77,75 @@ export const PLANET_ORDER = [
     glow: 'rgba(125, 211, 252, 0.90)',
     halo: 'rgba(186, 230, 253, 0.56)',
     zoomScale: 2.95,
-    overviewZoom: 1.88,
+    smokeRadius: 4.5, // whisper-fine wisp narrower than the 18px Pale Blue Earth!
     curveBend: -0.14,
   },
 ];
 
 export const getPlanetOrderIdx = (id) => PLANET_ORDER.findIndex((p) => p.id === id);
 
-// Deterministic pseudo-random helper so cloud wisps stay organic & never jump on re-render
-const hash01 = (n) => {
-  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
-  return x - Math.floor(x);
-};
-
-// Interpolate RGB triplets for seamless Milky Way gas blending from source planet -> galactic core -> target planet
-const parseRgb = (str) => str.split(',').map((v) => Number(v.trim()));
-const mixRgb = (a, b, t) => {
-  const pa = parseRgb(a);
-  const pb = parseRgb(b);
-  return `${Math.round(pa[0] + (pb[0] - pa[0]) * t)}, ${Math.round(pa[1] + (pb[1] - pa[1]) * t)}, ${Math.round(pa[2] + (pb[2] - pa[2]) * t)}`;
-};
-
-// Build billowing multi-layered cosmic gas puffs + embedded stardust along a curved organic path
-function buildNebulaPuffs(p0, p1, fromMeta, toMeta, bend, segSeed, isResidual) {
+/**
+ * Generates a single continuous closed tapered smoke-ribbon SVG path between p0 and p1,
+ * plus the smooth centerline path used for the continuous liquid mask reveal!
+ */
+function buildTaperedSmokeRibbon(p0, p1, r0, r1, bend, waveAmp = 0, wavePhase = 0) {
   const dx = p1.x - p0.x;
   const dy = p1.y - p0.y;
   const len = Math.max(1, Math.hypot(dx, dy));
   const nx = -dy / len;
   const ny = dx / len;
-  const angleDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
 
-  const bendAmt = len * bend;
-  const cx = (p0.x + p1.x) * 0.5 + nx * bendAmt;
-  const cy = (p0.y + p1.y) * 0.5 + ny * bendAmt;
+  const cx = (p0.x + p1.x) * 0.5 + nx * (len * bend);
+  const cy = (p0.y + p1.y) * 0.5 + ny * (len * bend);
 
-  const count = Math.max(11, Math.min(18, Math.round(len / 28)));
-  const puffs = [];
+  const steps = 28;
+  const centerPts = [];
+  const leftEdge = [];
+  const rightEdge = [];
 
-  for (let i = 0; i < count; i++) {
-    const t = i / Math.max(1, count - 1);
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
     const inv = 1 - t;
-    // Quadratic Bezier point + gentle sinusoidal gas drift
-    const bx = inv * inv * p0.x + 2 * inv * t * cx + t * t * p1.x;
-    const by = inv * inv * p0.y + 2 * inv * t * cy + t * t * p1.y;
+    let x = inv * inv * p0.x + 2 * inv * t * cx + t * t * p1.x;
+    let y = inv * inv * p0.y + 2 * inv * t * cy + t * t * p1.y;
 
-    const r1 = hash01(segSeed + i * 3.1);
-    const r2 = hash01(segSeed + i * 7.3);
-    const r3 = hash01(segSeed + i * 11.9);
+    // Gentle organic S-wave drift in the middle (pinned cleanly to 0 at both planet ends)
+    const envelope = Math.sin(t * Math.PI);
+    const wave = Math.sin(t * Math.PI * 2 + wavePhase) * waveAmp * envelope;
+    x += nx * wave;
+    y += ny * wave;
 
-    // Natural perpendicular billowing offset so clouds feel wild & swirling, NOT a neat line!
-    const swirlOffset = Math.sin(t * Math.PI * 2.4 + segSeed) * 14 + (r1 - 0.5) * 26;
-    const x = bx + nx * swirlOffset;
-    const y = by + ny * swirlOffset;
+    centerPts.push({ x, y });
 
-    // Gradually tapers in size as we zoom deeper toward smaller distant worlds
-    const depthTaper = Math.max(0.58, 1 - (segSeed % 17) * 0.015);
-    const energyRamp = 0.55 + t * 0.65;
-    const baseW = (50 + r2 * 44) * (0.82 + t * 0.25) * depthTaper;
-    const baseH = (30 + r3 * 28) * (0.82 + t * 0.22) * depthTaper;
+    // Local tangent normal for smooth perpendicular width taper
+    const tx = 2 * inv * (cx - p0.x) + 2 * t * (p1.x - cx);
+    const ty = 2 * inv * (cy - p0.y) + 2 * t * (p1.y - cy);
+    const tLen = Math.max(1, Math.hypot(tx, ty));
+    const pnx = -ty / tLen;
+    const pny = tx / tLen;
 
-    // Blend color seamlessly through soft indigo-ivory galactic gas in the middle
-    const midTint = '165, 180, 252';
-    const rgb = t < 0.5
-      ? mixRgb(fromMeta.cloudRgb, midTint, t * 2)
-      : mixRgb(midTint, toMeta.cloudRgb, (t - 0.5) * 2);
+    // Smoothly taper from source planet's smokeRadius -> destination planet's smokeRadius
+    // with a gentle airy swell in the middle (unless destination is tiny!)
+    const baseR = r0 + (r1 - r0) * t;
+    const swell = Math.min(r0, r1) < 8 ? 0 : Math.sin(t * Math.PI) * 5;
+    const r = Math.max(1.8, baseR + swell);
 
-    const accentRgb = t < 0.4 ? fromMeta.accentRgb : toMeta.accentRgb;
-    const targetOp = isResidual
-      ? (0.11 + t * 0.08)
-      : (0.20 + energyRamp * 0.24);
-
-    puffs.push({
-      id: `p-${segSeed}-${i}`,
-      x,
-      y,
-      w: baseW,
-      h: baseH,
-      rot: angleDeg + (r1 - 0.5) * 52,
-      rgb,
-      accentRgb,
-      t,
-      op: Math.min(0.56, targetOp),
-      swirlDur: 9 + r2 * 7,
-      swirlDir: r3 > 0.5 ? 1 : -1,
-      hasMote: i % 2 === 0 || t > 0.72,
-      moteSize: 1.8 + r2 * 2.4,
-      moteOx: (r3 - 0.5) * 24,
-      moteOy: (r1 - 0.5) * 20,
-    });
+    leftEdge.push(`${(x + pnx * r).toFixed(1)} ${(y + pny * r).toFixed(1)}`);
+    rightEdge.unshift(`${(x - pnx * r).toFixed(1)} ${(y - pny * r).toFixed(1)}`);
   }
 
-  return puffs;
+  const ribbonD = `M ${leftEdge[0]} L ${leftEdge.slice(1).join(' L ')} L ${rightEdge.join(' L ')} Z`;
+  const centerD = centerPts
+    .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
+    .join(' ');
+
+  return { ribbonD, centerD, maxR: Math.max(r0, r1) + 18 };
 }
 
 /**
- * Natural Milky Way–style Cosmic Nebula Cloud Trail.
- * Pure GPU radial-gradient gas clouds + mix-blend-mode: screen (ZERO lines, ZERO beams, ZERO dashes!).
- * Mounted BELOW the planets so planets naturally float inside/above the swirling cosmic clouds.
+ * Continuous Flowing Cosmic Smoke Trail (ZERO dots, ZERO dashes, ZERO puff steps!).
+ * Uses tapered closed SVG smoke ribbons revealed continuously through an animated solid mask
+ * so it flows like silky glowing galaxy smoke from one planet and narrows cleanly to the next!
  */
 export default function GalaxyEnergyRayLayer({
   size,
@@ -181,120 +154,133 @@ export default function GalaxyEnergyRayLayer({
 }) {
   const renderedSegments = useMemo(() => {
     if (!size.width || !size.height || !points || points.length < 6) return [];
-    return raySegments.map((seg, sIdx) => {
+    return raySegments.map((seg) => {
       const p0 = points[seg.fromIdx];
       const p1 = points[seg.toIdx];
       const fromMeta = PLANET_ORDER[seg.fromIdx];
       const toMeta = PLANET_ORDER[seg.toIdx];
       if (!p0 || !p1 || !fromMeta || !toMeta) return null;
 
-      const puffs = buildNebulaPuffs(
-        p0,
-        p1,
-        fromMeta,
-        toMeta,
-        toMeta.curveBend,
-        (seg.fromIdx + 1) * 19 + (seg.toIdx + 1) * 37 + sIdx,
-        Boolean(seg.isResidual)
-      );
-      return { ...seg, puffs, toMeta };
+      const r0 = fromMeta.smokeRadius;
+      const r1 = toMeta.smokeRadius;
+      const outer = buildTaperedSmokeRibbon(p0, p1, r0 * 1.45, r1 * 1.4, toMeta.curveBend, 10, 0);
+      const swirl = buildTaperedSmokeRibbon(p0, p1, r0 * 0.9, r1 * 0.85, toMeta.curveBend, -12, 1.1);
+      const core = buildTaperedSmokeRibbon(p0, p1, r0 * 0.42, r1 * 0.42, toMeta.curveBend, 4, 0.4);
+
+      return { ...seg, p0, p1, fromMeta, toMeta, outer, swirl, core };
     }).filter(Boolean);
   }, [size.width, size.height, points, raySegments]);
 
   if (!renderedSegments.length) return null;
 
   return (
-    <div
-      className="absolute inset-0 w-full h-full pointer-events-none z-[5] overflow-hidden"
-      style={{ contain: 'layout style', willChange: 'opacity' }}
+    <svg
+      width={size.width}
+      height={size.height}
+      viewBox={`0 0 ${size.width} ${size.height}`}
+      className="absolute inset-0 w-full h-full pointer-events-none z-[5]"
+      style={{ overflow: 'visible', mixBlendMode: 'screen', willChange: 'opacity' }}
     >
-      <style>{`
-        @keyframes neb-drift {
-          0%, 100% { transform: rotate(var(--neb-rot, 0deg)) scale(1); }
-          50% { transform: rotate(calc(var(--neb-rot, 0deg) + var(--neb-spin, 14deg))) scale(1.1); }
-        }
-        @keyframes neb-mote {
-          0%, 100% { opacity: 0.25; transform: scale(0.8); }
-          50% { opacity: 0.95; transform: scale(1.25); }
-        }
-      `}</style>
+      <defs>
+        <filter id="smoke-blur-outer" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="12" />
+        </filter>
+        <filter id="smoke-blur-mid" x="-25%" y="-25%" width="150%" height="150%">
+          <feGaussianBlur stdDeviation="6" />
+        </filter>
+        <filter id="smoke-blur-core" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="2.5" />
+        </filter>
 
-      {renderedSegments.map((seg) => {
-        const dur = seg.duration || 2.35;
-        const isFading = Boolean(seg.fading);
-        // Taper gently per destination planet index so trail matches smaller planets gracefully
-        const segScale = Math.max(0.56, 1 - seg.fromIdx * 0.1);
+        {renderedSegments.map((seg) => (
+          <React.Fragment key={`defs-${seg.key}`}>
+            {/* Natural color gradient blending from source planet -> soft galactic haze -> destination planet */}
+            <linearGradient
+              id={`smoke-grad-${seg.key}`}
+              gradientUnits="userSpaceOnUse"
+              x1={seg.p0.x}
+              y1={seg.p0.y}
+              x2={seg.p1.x}
+              y2={seg.p1.y}
+            >
+              <stop offset="0%" stopColor={`rgb(${seg.fromMeta.cloudRgb})`} stopOpacity="0.65" />
+              <stop offset="48%" stopColor="#c7d2fe" stopOpacity="0.58" />
+              <stop offset="100%" stopColor={`rgb(${seg.toMeta.cloudRgb})`} stopOpacity="0.92" />
+            </linearGradient>
 
-        return (
-          <div
-            key={seg.key}
-            style={{
-              opacity: isFading ? 0 : 1,
-              transition: isFading ? 'opacity 1.35s ease-out' : 'opacity 0.25s ease-in',
-            }}
-            className="absolute inset-0"
-          >
-            {seg.puffs.map((puff) => {
-              const delay = puff.t * dur * 0.86;
-              const pw = puff.w * segScale;
-              const ph = puff.h * segScale;
+            <linearGradient
+              id={`smoke-core-grad-${seg.key}`}
+              gradientUnits="userSpaceOnUse"
+              x1={seg.p0.x}
+              y1={seg.p0.y}
+              x2={seg.p1.x}
+              y2={seg.p1.y}
+            >
+              <stop offset="0%" stopColor={`rgb(${seg.fromMeta.accentRgb})`} stopOpacity="0.5" />
+              <stop offset="55%" stopColor="#ffffff" stopOpacity="0.65" />
+              <stop offset="100%" stopColor={`rgb(${seg.toMeta.accentRgb})`} stopOpacity="0.95" />
+            </linearGradient>
 
-              return (
-                <motion.div
-                  key={puff.id}
-                  initial={{ opacity: 0, scale: 0.28 }}
-                  animate={{
-                    opacity: [0, puff.op * 1.15, puff.op],
-                    scale: [0.28, 1.08, 1],
-                  }}
-                  transition={{
-                    duration: 0.95,
-                    delay,
-                    ease: [0.22, 0.9, 0.32, 1],
-                  }}
-                  style={{
-                    left: `${puff.x - pw * 0.5}px`,
-                    top: `${puff.y - ph * 0.5}px`,
-                    width: `${pw}px`,
-                    height: `${ph}px`,
-                    mixBlendMode: 'screen',
-                    willChange: 'transform, opacity',
-                  }}
-                  className="absolute pointer-events-none"
-                >
-                  {/* Inner swirling gas cloud (separate layer so CSS transform never conflicts with Framer Motion scale!) */}
-                  <div
-                    style={{
-                      '--neb-rot': `${puff.rot.toFixed(1)}deg`,
-                      '--neb-spin': `${(puff.swirlDir * 16).toFixed(1)}deg`,
-                      animation: `neb-drift ${puff.swirlDur.toFixed(1)}s ease-in-out infinite`,
-                      willChange: 'transform',
-                      background: `radial-gradient(ellipse at center, rgba(${puff.accentRgb}, 0.58) 0%, rgba(${puff.rgb}, 0.36) 38%, rgba(${puff.rgb}, 0.14) 64%, rgba(${puff.rgb}, 0) 100%)`,
-                    }}
-                    className="relative w-full h-full rounded-full"
-                  >
-                    {/* Soft nested stardust speck inside the swirling cosmic gas */}
-                    {puff.hasMote && (
-                      <div
-                        style={{
-                          left: `calc(50% + ${puff.moteOx.toFixed(1)}px)`,
-                          top: `calc(50% + ${puff.moteOy.toFixed(1)}px)`,
-                          width: `${puff.moteSize}px`,
-                          height: `${puff.moteSize}px`,
-                          backgroundColor: `rgb(${puff.accentRgb})`,
-                          boxShadow: `0 0 ${puff.moteSize * 3}px rgb(${puff.accentRgb})`,
-                          animation: `neb-mote ${(2.6 + (puff.t * 1.4)).toFixed(1)}s ease-in-out ${(puff.t * 1.2).toFixed(2)}s infinite`,
-                        }}
-                        className="absolute rounded-full"
-                      />
-                    )}
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-        );
-      })}
-    </div>
+            {/* Continuous liquid sweep mask — reveals the ENTIRE smoke ribbon seamlessly with ZERO steps! */}
+            <mask
+              id={`smoke-mask-${seg.key}`}
+              maskUnits="userSpaceOnUse"
+              x="0"
+              y="0"
+              width={size.width}
+              height={size.height}
+            >
+              <rect x="0" y="0" width={size.width} height={size.height} fill="black" />
+              <motion.path
+                d={seg.outer.centerD}
+                fill="none"
+                stroke="white"
+                strokeWidth={Math.max(40, seg.outer.maxR * 3.2)}
+                strokeLinecap="round"
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{
+                  duration: seg.duration || 2.3,
+                  ease: [0.32, 0, 0.25, 1],
+                }}
+              />
+            </mask>
+          </React.Fragment>
+        ))}
+      </defs>
+
+      {renderedSegments.map((seg) => (
+        <g
+          key={seg.key}
+          mask={`url(#smoke-mask-${seg.key})`}
+          style={{
+            opacity: seg.fading ? 0 : 1,
+            transition: seg.fading ? 'opacity 1.35s ease-out' : 'opacity 0.25s ease-in',
+          }}
+        >
+          {/* Layer 1: Wide billowing atmospheric interstellar smoke */}
+          <path
+            d={seg.outer.ribbonD}
+            fill={`url(#smoke-grad-${seg.key})`}
+            filter="url(#smoke-blur-outer)"
+            opacity="0.52"
+          />
+          {/* Layer 2: Soft counter-swirling wispy gas ribbon */}
+          <path
+            d={seg.swirl.ribbonD}
+            fill={`url(#smoke-grad-${seg.key})`}
+            filter="url(#smoke-blur-mid)"
+            opacity="0.62"
+          />
+          {/* Layer 3: Delicate glowing misty core tapering cleanly into the target planet */}
+          <path
+            d={seg.core.ribbonD}
+            fill={`url(#smoke-core-grad-${seg.key})`}
+            filter="url(#smoke-blur-core)"
+            opacity="0.72"
+          />
+        </g>
+      ))}
+    </svg>
   );
 }
