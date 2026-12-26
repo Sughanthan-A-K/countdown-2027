@@ -912,33 +912,98 @@ export default function SignatureTimeMachine({
             }}
           />
 
-          {/* Left & Right Energy Conduits (gradually dull down & lose glow when crystals leave!) */}
+          {/* SINGLE Vertical Industrial Power-Chip Battery Bar (GREEN -> YELLOW -> RED -> BURNT OUT!) */}
+          {(() => {
+            const batteryPct = isOrange || powerTier === 'off' ? 0 : powerTier === 'critical' ? 30 : powerTier === 'weak' ? 66 : 100;
+            const batteryFill =
+              powerTier === 'critical'
+                ? 'linear-gradient(180deg, #f87171 0%, #ef4444 48%, #991b1b 100%)'
+                : powerTier === 'weak'
+                  ? 'linear-gradient(180deg, #fde047 0%, #eab308 48%, #a16207 100%)'
+                  : 'linear-gradient(180deg, #86efac 0%, #22c55e 48%, #15803d 100%)';
+            const batteryGlow =
+              powerTier === 'critical'
+                ? '0 0 10px rgba(239,68,68,0.75)'
+                : powerTier === 'weak'
+                  ? '0 0 10px rgba(234,179,8,0.68)'
+                  : '0 0 10px rgba(34,197,94,0.75)';
+            const isBurnt = batteryPct === 0;
+            return (
+              <div className="absolute left-[7px] top-[72px] bottom-[28px] w-[10px] flex flex-col items-center pointer-events-none">
+                {/* Tiny microchip positive terminal cap */}
+                <div
+                  className="w-[6px] h-[3px] rounded-t-sm border-x border-t"
+                  style={{
+                    borderColor: isOrange ? 'rgba(154,91,50,0.45)' : 'rgba(203,213,225,0.38)',
+                    backgroundColor: isBurnt ? '#1c100d' : '#334155',
+                  }}
+                />
+                {/* Recessed Power-Chip Vertical Housing */}
+                <div
+                  className="relative w-full flex-1 rounded-sm border overflow-hidden flex items-end"
+                  style={{
+                    borderColor: isBurnt
+                      ? 'rgba(87,64,54,0.52)'
+                      : powerTier === 'critical'
+                        ? 'rgba(239,68,68,0.55)'
+                        : powerTier === 'weak'
+                          ? 'rgba(234,179,8,0.5)'
+                          : 'rgba(34,197,94,0.5)',
+                    background: isBurnt
+                      ? 'linear-gradient(180deg, #160907 0%, #26100b 48%, #0d0504 100%)'
+                      : 'rgba(4,7,12,0.92)',
+                    boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.9)',
+                    transition: 'border-color 0.7s ease-in-out',
+                  }}
+                >
+                  {/* Draining single vertical energy bar (bottom-anchored!) */}
+                  <div
+                    style={{
+                      height: `${batteryPct}%`,
+                      opacity: dimFlicker ? 0.14 : isBurnt ? 0 : 0.96,
+                      background: batteryFill,
+                      boxShadow: isBurnt ? 'none' : batteryGlow,
+                      transition: 'height 1.1s ease-out, background 0.7s ease-in-out, opacity 0.25s ease-out',
+                    }}
+                    className="w-full rounded-[1px]"
+                  />
+                  {/* Scorched / burnt crack marks inside dead battery bay on Orange planet & power-off */}
+                  {isBurnt && (
+                    <svg viewBox="0 0 12 120" preserveAspectRatio="none" className="absolute inset-0 w-full h-full opacity-75">
+                      <path d="M2,18 L9,34 L4,52 L10,74 L3,96" fill="none" stroke="#3b1d14" strokeWidth="1.2" />
+                      <circle cx="6" cy="54" r="3" fill="#090302" opacity="0.85" />
+                      <circle cx="5" cy="94" r="2.2" fill="#090302" opacity="0.8" />
+                    </svg>
+                  )}
+                  {/* Tiny microchip segment ticks */}
+                  <div className="absolute inset-0 flex flex-col justify-evenly pointer-events-none">
+                    <div className="w-full h-[1px] bg-black/55" />
+                    <div className="w-full h-[1px] bg-black/55" />
+                    <div className="w-full h-[1px] bg-black/55" />
+                  </div>
+                </div>
+                {/* Gold/copper microchip solder pins along outer edge */}
+                <div className="absolute -left-[2px] inset-y-[10px] flex flex-col justify-between pointer-events-none">
+                  {[0, 1, 2, 3, 4].map((p) => (
+                    <div
+                      key={p}
+                      className="w-[2px] h-[3px] rounded-l-[1px]"
+                      style={{
+                        backgroundColor: isBurnt ? '#4a2c1d' : '#a16207',
+                        opacity: isBurnt ? 0.5 : 0.8,
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Subtle dark structural rib on right flank (NO duplicate battery tube!) */}
           <div
-            className="stm-sync-box absolute left-2 top-[70px] bottom-[26px] w-2 rounded-full bg-black/90 border overflow-hidden flex flex-col"
-            style={{ borderColor: isOrange ? 'rgba(255,255,255,0.08)' : `rgba(${borderRgb}, ${allStopped ? 0.14 : 0.3})` }}
-          >
-            <div
-              className="stm-sync-box flex-1 transition-opacity duration-700"
-              style={{
-                opacity: allStopped && !isAttempting ? 0.18 : baseEnergy,
-                background: conduitGradient,
-                boxShadow: conduitShadow,
-              }}
-            />
-          </div>
-          <div
-            className="stm-sync-box absolute right-2 top-[70px] bottom-[26px] w-2 rounded-full bg-black/90 border overflow-hidden flex flex-col"
-            style={{ borderColor: isOrange ? 'rgba(255,255,255,0.08)' : `rgba(${borderRgb}, ${allStopped ? 0.14 : 0.3})` }}
-          >
-            <div
-              className="stm-sync-box flex-1 transition-opacity duration-700"
-              style={{
-                opacity: allStopped && !isAttempting ? 0.18 : baseEnergy,
-                background: conduitGradient,
-                boxShadow: conduitShadow,
-              }}
-            />
-          </div>
+            className="absolute right-[9px] top-[76px] bottom-[32px] w-[2px] rounded-full pointer-events-none"
+            style={{ backgroundColor: isOrange ? 'rgba(92,50,28,0.42)' : `rgba(${borderRgb}, 0.16)` }}
+          />
 
           {/* Shared Timeline Display Monitor (SAME timeline info across Galaxy & Orange Planet!) */}
           <div

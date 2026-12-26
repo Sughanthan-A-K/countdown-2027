@@ -1225,22 +1225,22 @@ export default function TimeLoopExperience({
     const tx = -w * 0.42;
     const ty = h * 0.44;
     return {
-      x: [0, -8, 10, -24, tx * 0.58, tx],
-      y: [0, h * 0.04, h * 0.08, h * 0.14, ty * 0.62, ty],
-      scale: [bScale, gScale * 1.15, gScale * 0.88, gScale * 0.72, gScale * 0.42, 0.06],
-      rotate: [0, -6, -12, -19, -28, -36],
-      opacity: [1, 1, 1, 0.96, 0.82, 0],
+      x: [0, tx * 0.38, tx],
+      y: [0, ty * 0.44, ty],
+      scale: [bScale, gScale * 0.78, 0.06],
+      rotate: [0, -18, -36],
+      opacity: [1, 0.96, 0],
     };
   });
 
-  // Gentle single-arc zero-G pull launched straight from the Time Machine's LIVE moving position!
-  const buildCrystalFlight = (id, targetId, slotOffsetY, gentleRotDeg, color, glow, curveOffsetX = 0, curveOffsetY = 0) => {
+  // Silky 2-point single-curve crystal launch straight from the moving machine (ZERO keyframe stutter!)
+  const buildCrystalFlight = (id, targetId, slotOffsetY, gentleRotDeg, color, glow) => {
     const box = galaxyBoxRef.current;
     const br = box ? box.getBoundingClientRect() : null;
     const w = galaxySizeRef.current.width || br?.width || window.innerWidth || 390;
     const h = galaxySizeRef.current.height || br?.height || window.innerHeight || 844;
 
-    // Read the moving, rotating Time Machine's exact live screen center & scale so crystals detach mid-flight!
+    // Read live center & scale of the continuously falling machine
     let sx = w * 0.5;
     let sy = h * 0.54;
     let liveScale = tmScalesRef.current.galaxy || 0.58;
@@ -1260,29 +1260,16 @@ export default function TimeLoopExperience({
     const tIdx = getPlanetOrderIdx(targetId);
     const pt = planetPointsRef.current[tIdx] || fallbacks[targetId] || { x: w * 0.5, y: h * 0.2 };
 
-    const ex = sx + (pt.x - sx) * 0.90;
-    const ey = sy + (pt.y - sy) * 0.90;
-    const ctrlX = (sx + ex) * 0.5 + curveOffsetX * w;
-    const ctrlY = (sy + ey) * 0.5 + curveOffsetY * h;
+    const ex = sx + (pt.x - sx) * 0.92;
+    const ey = sy + (pt.y - sy) * 0.92;
 
-    const pathX = [];
-    const pathY = [];
-    const rotArr = [];
-    for (let i = 0; i <= 8; i++) {
-      const t = i / 8;
-      const u = 1 - t;
-      pathX.push(u * u * sx + 2 * u * t * ctrlX + t * t * ex);
-      pathY.push(u * u * sy + 2 * u * t * ctrlY + t * t * ey);
-      rotArr.push(gentleRotDeg * t);
-    }
-
-    return { id, pathX, pathY, rotArr, color, glow };
+    return { id, sx, sy, ex, ey, rotTo: gentleRotDeg, color, glow };
   };
 
-  // ONE Unbroken Continuous Galaxy Sequence (ZERO stops/pauses, ZERO taps required!):
-  // Large full-scale Time Machine smoothly rotates backwards & falls through the Galaxy ->
-  // mid-motion, each planet glows individually and pulls its crystal straight out of the moving machine ->
-  // one clock stops per crystal -> powerless machine curves into Orange -> mild deep "thump" -> Orange ONLY clickable!
+  // ONE Silky Unbroken Continuous Galaxy Sequence (NO center stop, NO stutter, ZERO taps required!):
+  // Battery FULL GREEN -> rotates & drifts straight into gravity ->
+  // Crystal 1 leaves -> YELLOW -> Crystal 2 leaves -> RED -> Crystal 3 leaves -> BURNT DEAD ->
+  // powerless machine curves smoothly into Orange -> mild deep "thump" -> Orange ONLY clickable!
   const startCrashSequence = (delayOffsetMs = 0) => {
     clearCrashTimers();
     const q = (ms, fn) => {
@@ -1301,11 +1288,11 @@ export default function TimeLoopExperience({
     const ty = orangePt.y - h * 0.5;
 
     setContinuousFlight({
-      x: [0, -10, 12, -26, tx * 0.58, tx],
-      y: [0, h * 0.04, h * 0.08, h * 0.14, ty * 0.62, ty],
-      scale: [bScale, gScale * 1.12, gScale * 0.86, gScale * 0.70, gScale * 0.40, 0.06],
-      rotate: [0, -6, -12, -19, -28, -36],
-      opacity: [1, 1, 1, 0.96, 0.80, 0],
+      x: [0, tx * 0.38, tx],
+      y: [0, ty * 0.44, ty],
+      scale: [bScale, gScale * 0.78, 0.06],
+      rotate: [0, -18, -36],
+      opacity: [1, 0.96, 0],
     });
     setFlightKey((k) => k + 1);
     setMachinePhase('falling');
@@ -1313,94 +1300,88 @@ export default function TimeLoopExperience({
     setChargingCrystal(null);
     setAttractingPlanetId(null);
     setClocksRunning({ left: true, right: true, outer: true });
-    setMachinePower('full');
+    setMachinePower('full'); // FULL GREEN battery!
     setMachineFlicker(false);
     setFlyingCrystals([]);
     setOrangeEntryFlash(false);
     setGalaxyShake(false);
 
-    // --- CRYSTAL 1 (mid-flight): Golden Saturn glows -> Hexagon pulls out -> Left Clock stops ---
-    q(2000, () => {
+    // --- CRYSTAL 1 (mid-flight): Saturn glows -> Hexagon glides smoothly out -> Left Clock stops -> Battery YELLOW ---
+    q(1800, () => {
       measurePlanets();
       setAttractingPlanetId('saturn');
     });
-    q(2800, () => {
+    q(2450, () => {
       setChargingCrystal('hex');
       playCosmicChime(293.66, 0.9, 0.028);
     });
-    q(3500, () => {
+    q(3000, () => {
       measurePlanets();
-      const fl = buildCrystalFlight('hex', 'saturn', -68, 24, '#fbbf24', 'rgba(251,191,36,0.72)', -0.05, -0.05);
+      const fl = buildCrystalFlight('hex', 'saturn', -68, 28, '#fbbf24', 'rgba(251,191,36,0.72)');
       setInstalledCrystals((p) => ({ ...p, hex: false }));
       setChargingCrystal(null);
       setClocksRunning((c) => ({ ...c, left: false }));
-      setMachinePower('weak');
+      setMachinePower('weak'); // Battery drops GREEN -> YELLOW!
       setFlyingCrystals((prev) => [...prev, fl]);
       playCrystalDetach(523.25);
     });
-    q(4750, () => setAttractingPlanetId(null));
+    q(4200, () => setAttractingPlanetId(null));
 
-    // --- CRYSTAL 2 (mid-flight): Emerald Ocean glows -> Circle pulls out -> Right Clock stops ---
-    q(5400, () => {
+    // --- CRYSTAL 2 (mid-flight): Ocean glows -> Circle glides smoothly out -> Right Clock stops -> Battery RED ---
+    q(4600, () => {
       measurePlanets();
       setAttractingPlanetId('ocean');
     });
-    q(6200, () => {
+    q(5250, () => {
       setChargingCrystal('circle');
       playCosmicChime(261.63, 0.9, 0.028);
     });
-    q(6900, () => {
+    q(5800, () => {
       measurePlanets();
-      const fl = buildCrystalFlight('circle', 'ocean', 2, -20, '#2dd4bf', 'rgba(45,212,191,0.72)', 0.05, 0.04);
+      const fl = buildCrystalFlight('circle', 'ocean', 2, -24, '#2dd4bf', 'rgba(45,212,191,0.72)');
       setInstalledCrystals((p) => ({ ...p, circle: false }));
       setChargingCrystal(null);
       setClocksRunning((c) => ({ ...c, right: false }));
-      setMachinePower('critical');
+      setMachinePower('critical'); // Battery drops YELLOW -> RED!
       setMachineFlicker(true);
       setFlyingCrystals((prev) => [...prev, fl]);
       playCrystalDetach(440);
-      q(7080, () => setMachineFlicker(false));
+      q(5980, () => setMachineFlicker(false));
     });
-    q(8150, () => setAttractingPlanetId(null));
+    q(7000, () => setAttractingPlanetId(null));
 
-    // --- CRYSTAL 3 (mid-flight): Amethyst Violet glows -> Triangle pulls out -> ALL remaining clocks stop ---
-    q(8800, () => {
+    // --- CRYSTAL 3 (mid-flight): Violet glows -> Triangle glides smoothly out -> ALL clocks stop -> Battery BURNT OFF ---
+    q(7400, () => {
       measurePlanets();
       setAttractingPlanetId('violet');
     });
-    q(9600, () => {
+    q(8050, () => {
       setChargingCrystal('tri');
       playCosmicChime(220.0, 0.9, 0.028);
     });
-    q(10300, () => {
+    q(8600, () => {
       measurePlanets();
-      const fl = buildCrystalFlight('tri', 'violet', 72, 26, '#c084fc', 'rgba(192,132,252,0.74)', -0.04, 0.05);
+      const fl = buildCrystalFlight('tri', 'violet', 72, 30, '#c084fc', 'rgba(192,132,252,0.74)');
       setInstalledCrystals({ hex: false, circle: false, tri: false });
       setChargingCrystal(null);
       setClocksRunning({ left: false, right: false, outer: false });
       setMachineFlicker(true);
       setFlyingCrystals((prev) => [...prev, fl]);
       playCrystalDetach(392);
-      q(10480, () => setMachineFlicker(false));
+      q(8780, () => setMachineFlicker(false));
     });
-    q(11450, () => setAttractingPlanetId(null));
-
-    // --- Powerless descent into Orange Planet gravity ---
-    q(11800, () => {
-      setMachinePower('off');
-      setMachineFlicker(true);
-      playPowerDownHum();
-      q(11980, () => setMachineFlicker(false));
-      q(12140, () => setMachineFlicker(true));
-      q(12280, () => setMachineFlicker(false));
+    q(9250, () => {
       setAttractingPlanetId('terracotta');
-      setFlyingCrystals([]);
+      setMachinePower('off'); // Battery hits RED & BURNS OUT -> completely powerless!
+      playPowerDownHum();
+      setMachineFlicker(true);
+      q(9420, () => setMachineFlicker(false));
     });
 
-    q(14800, () => setOrangeEntryFlash(true));
+    q(12400, () => setOrangeEntryFlash(true));
 
     // --- Touchdown — ONE mild deep "thump" -> Orange planet ONLY clickable! ---
-    q(16200, () => {
+    q(13800, () => {
       setMachinePhase('crashed');
       setOrangeEntryFlash(false);
       setAttractingPlanetId(null);
@@ -1413,7 +1394,7 @@ export default function TimeLoopExperience({
       setCompletedCount(0);
       setPlanetReady(true);
       setGalaxyInteractive(true);
-      q(16520, () => setGalaxyShake(false));
+      q(14120, () => setGalaxyShake(false));
     });
   };
 
@@ -1981,8 +1962,8 @@ export default function TimeLoopExperience({
                     opacity: continuousFlight.opacity,
                   }}
                   transition={{
-                    duration: 16.2,
-                    times: [0, 0.16, 0.36, 0.58, 0.80, 1],
+                    duration: 13.8,
+                    times: [0, 0.52, 1],
                     ease: 'linear',
                   }}
                   style={{ willChange: 'transform, opacity', backfaceVisibility: 'hidden', transform: 'translateZ(0)' }}
@@ -2005,22 +1986,16 @@ export default function TimeLoopExperience({
               </div>
             )}
 
-            {/* Natural Zero-G Crystal Extraction (z-[32] — no beams, no lines, no zigzags, no spin dance!) */}
+            {/* Silky 2-Point Crystal Extraction (ZERO keyframe stutter, pure 60fps GPU glide!) */}
             {flyingCrystals.length > 0 && (
               <div className="absolute inset-0 pointer-events-none z-[32] overflow-hidden">
                 {flyingCrystals.map((fc) => (
                   <motion.div
                     key={`sprite-${fc.id}`}
-                    initial={{ x: fc.pathX[0], y: fc.pathY[0], scale: 0.74, rotate: 0, opacity: 1 }}
-                    animate={{
-                      x: fc.pathX,
-                      y: fc.pathY,
-                      scale: [0.74, 0.70, 0.60, 0.48, 0.36, 0.24, 0.14, 0.08, 0.04],
-                      rotate: fc.rotArr,
-                      opacity: [1, 0.96, 0.90, 0.80, 0.64, 0.46, 0.28, 0.12, 0],
-                    }}
-                    transition={{ duration: 2.25, ease: [0.22, 0.45, 0.35, 1] }}
-                    style={{ left: -20, top: -20, willChange: 'transform, opacity' }}
+                    initial={{ x: fc.sx, y: fc.sy, scale: 0.72, rotate: 0, opacity: 1 }}
+                    animate={{ x: fc.ex, y: fc.ey, scale: 0.04, rotate: fc.rotTo, opacity: 0 }}
+                    transition={{ duration: 2.35, ease: [0.22, 0.42, 0.35, 1] }}
+                    style={{ left: -20, top: -20, willChange: 'transform, opacity', backfaceVisibility: 'hidden', transform: 'translateZ(0)' }}
                     className="absolute flex items-center justify-center w-10 h-10"
                   >
                     {/* Soft subtle gravitational halo around the drifting crystal */}
