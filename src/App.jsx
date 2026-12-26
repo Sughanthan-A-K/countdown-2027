@@ -522,6 +522,7 @@ function App() {
   const isDec18OrLater = todayReal.getTime() >= dec18Release.getTime();
   const isDec16Card = (isDevMode || isDec17OrLater || isSharedDoomsdayEntry) && calendarDate.getFullYear() === 2026 && calendarDate.getMonth() === 11 && calendarDate.getDate() === 16;
   const isDec31Card = calendarDate.getFullYear() === 2026 && calendarDate.getMonth() === 11 && calendarDate.getDate() === 31;
+  const isDec31TimeLoopCard = isDec31Card && (isDevMode || hasGandhiKey);
   const [showTimeLoop, setShowTimeLoop] = useState(false);
   const forceDec16Dark = isDec16Card || doomsdayMediaPhase === 'video';
   const effectiveDarkMode = isSharedCardView 
@@ -1564,7 +1565,7 @@ function App() {
     const isSharedDiwaliInTutorial = (tutorialState === 3 || tutorialState === 4) && pendingSharedDate && pendingSharedDate.getMonth() === 10 && pendingSharedDate.getDate() === 8;
     const pages = [0, 1, 2].map((i) => {
     const pageDate = addDays(calendarDate, i);
-    const isHiddenBehindDec16 = (isDec16Active || dec17EntranceActive || (isDec17Active && (!canSwipePastDec17 || doomsdaySeqPhase !== 'idle'))) && i > 0;
+    const isHiddenBehindDec16 = (isDec16Active || dec17EntranceActive || (isDec17Active && (!canSwipePastDec17 || doomsdaySeqPhase !== 'idle')) || isDec31TimeLoopCard) && i > 0;
     const isDiwaliDate = pageDate.getMonth() === 10 && pageDate.getDate() === 8;
     return {
       id: `${pageDate.getTime()}-${resetCount}`, 
@@ -1764,7 +1765,7 @@ function App() {
       <div>
         <div 
           className={`w-screen h-screen flex flex-col items-center justify-center relative overflow-hidden touch-none transition-colors duration-1000 ${
-            lokiCrackStage >= 2 ? 'bg-black' : (effectiveDarkMode ? 'bg-black' : 'bg-neutral-100')
+            showTimeLoop || isDec31TimeLoopCard || lokiCrackStage >= 2 ? 'bg-black' : (effectiveDarkMode ? 'bg-black' : 'bg-neutral-100')
           }`}
           onClick={(e) => {
             if (!isDoomsdaySeqRunning) return;
@@ -2466,6 +2467,7 @@ function App() {
         {showTimeLoop && (
           <TimeLoopExperience
             active={showTimeLoop}
+            isDarkMode={effectiveDarkMode}
             onClose={() => setShowTimeLoop(false)}
           />
         )}
