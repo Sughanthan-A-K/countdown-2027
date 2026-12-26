@@ -873,6 +873,9 @@ export default function TimeLoopExperience({
   const [galaxySize, setGalaxySize] = useState({ width: 0, height: 0 });
   const [planetPoints, setPlanetPoints] = useState([]);
 
+  // Stage 1 — Dec 31 Disturbance -> Time Machine Activation -> Sudden Reverse Launch
+  const [introPhase, setIntroPhase] = useState('glitch'); // 'glitch' | 'activate' | 'reversing'
+
   // Stage 1 — Time Machine Full-Scale Entry, Zero-G Feather Drift, 1-by-1 Planet Attraction, Clock Shutdown & Orange Crash
   const [machinePhase, setMachinePhase] = useState('arriving'); // 'arriving' | 'receding' | 'separating' | 'powerless' | 'falling' | 'crashed'
   const [installedCrystals, setInstalledCrystals] = useState({ hex: true, circle: true, tri: true });
@@ -1093,6 +1096,80 @@ export default function TimeLoopExperience({
       gain.connect(ctx.destination);
       osc.start(now);
       osc.stop(now + 1.2);
+    } catch (_) {}
+  };
+
+  // Brief subtle reality-disturbance crackle when Dec 31 is first tapped
+  const playGlitchDisturbance = () => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current) audioCtxRef.current = new AudioCtx();
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const now = ctx.currentTime;
+
+      const dur = 0.28;
+      const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) * (i % 900 < 220 ? 1 : 0.25);
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1150, now);
+      filter.frequency.exponentialRampToValueAtTime(340, now + dur);
+      filter.Q.setValueAtTime(2.2, now);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.065, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      src.connect(filter);
+      filter.connect(g);
+      g.connect(ctx.destination);
+      src.start(now);
+
+      const osc = ctx.createOscillator();
+      const og = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(145, now);
+      osc.frequency.exponentialRampToValueAtTime(52, now + 0.22);
+      og.gain.setValueAtTime(0.0001, now);
+      og.gain.linearRampToValueAtTime(0.04, now + 0.02);
+      og.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+      osc.connect(og);
+      og.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.27);
+    } catch (_) {}
+  };
+
+  // Warm rising ignition hum when the Time Machine activates behind Dec 31
+  const playMachineActivate = () => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current) audioCtxRef.current = new AudioCtx();
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(74, now);
+      osc.frequency.exponentialRampToValueAtTime(220, now + 0.85);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(420, now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.06, now + 0.25);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 1.05);
+      osc.connect(filter);
+      filter.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 1.08);
     } catch (_) {}
   };
 
@@ -1443,6 +1520,7 @@ export default function TimeLoopExperience({
       setEnteredPlanetIdx(null);
       setRayVisible(false);
       setRayFading(false);
+      setIntroPhase('reversing');
       const t = setTimeout(() => {
         measurePlanets();
         startCrashSequence(0);
@@ -1475,6 +1553,7 @@ export default function TimeLoopExperience({
     setEnteredPlanetIdx(null);
     setRayVisible(false);
     setRayFading(false);
+    setIntroPhase('glitch');
     setMachinePhase('arriving');
     setInstalledCrystals({ hex: true, circle: true, tri: true });
     setChargingCrystal(null);
@@ -1495,25 +1574,43 @@ export default function TimeLoopExperience({
       timers.push(t);
     };
 
+    // Beat 1 (0ms -> 720ms): Brief timeline glitch / disturbance right on Dec 31 card!
+    playGlitchDisturbance();
+    if (navigator.vibrate) navigator.vibrate([16, 26, 14]);
+
+    // Beat 2 (720ms -> 1880ms): Time Machine wakes up & activates behind the card!
+    schedule(720, () => {
+      setIntroPhase('activate');
+      playMachineActivate();
+      if (navigator.vibrate) navigator.vibrate([26]);
+    });
+
     // Progressive accelerating recursive deck spawner:
-    // Dec 30 drops SLOW & clear (720ms) -> 540 -> 410 -> 320 -> 260 -> ... -> readable 115ms cruise!
-    const spawnNextCard = () => {
+    // Dec 30 drops snappy & crisp right as activation hits full power, then accelerates smoothly!
+    const LAUNCH_DELAY_MS = 1880;
+    const spawnNextCard = (firstImmediate = false) => {
       if (cancelled || deckStopRef.current) return;
       const nextIdx = cardIdxRef.current + 1;
-      const delay = getCardDelayMs(nextIdx);
+      const delay = firstImmediate ? 60 : getCardDelayMs(nextIdx);
       deckTimerRef.current = setTimeout(() => {
         if (cancelled || deckStopRef.current) return;
         cardIdxRef.current = nextIdx;
         eraTickRef.current += 1;
         const next = makeNextCard(nextIdx, eraIdRef.current, eraTickRef.current);
         setCards((prev) => [...prev.slice(-8), next]);
-        spawnNextCard();
+        spawnNextCard(false);
       }, delay);
     };
-    spawnNextCard();
+
+    // Beat 3 (1880ms): Sudden snappy reverse-time launch!
+    schedule(LAUNCH_DELAY_MS, () => {
+      setIntroPhase('reversing');
+      playTransitionWhoosh(1.0);
+      spawnNextCard(true);
+    });
 
     WIPE_SCHEDULE.forEach((wipe) => {
-      schedule(wipe.startMs, () => {
+      schedule(LAUNCH_DELAY_MS + wipe.startMs, () => {
         setActiveWipe(wipe);
         playTransitionWhoosh(wipe.isFinal ? 2.4 : 1.75);
 
@@ -1731,7 +1828,12 @@ export default function TimeLoopExperience({
     cosmos: 1,
   };
   const baseCardReveal = Math.min(0.32, Math.max(0, (latestCardIdx - 2) / 34) * 0.32);
-  const machineRevealOpacity = Math.min(0.96, 0.04 + baseCardReveal + (eraProgressMap[eraId] || 0) * 0.68);
+  const machineRevealOpacity =
+    introPhase === 'glitch'
+      ? 0.06
+      : introPhase === 'activate'
+        ? 0.72
+        : Math.min(0.96, 0.72 + baseCardReveal * 0.32 + (eraProgressMap[eraId] || 0) * 0.24);
 
   return (
     <motion.div
@@ -1758,6 +1860,21 @@ export default function TimeLoopExperience({
           48% { transform: translate3d(2.5px, -2px, 0); }
           74% { transform: translate3d(-1.5px, 1px, 0); }
           100% { transform: translate3d(0, 0, 0); }
+        }
+        @keyframes tl-dec31-disturb {
+          0%   { transform: translate3d(0, 0, 0) rotate(0deg); filter: brightness(1); }
+          14%  { transform: translate3d(-4px, 1px, 0) rotate(-1.2deg); filter: brightness(1.18) contrast(1.12); }
+          28%  { transform: translate3d(5px, -2px, 0) rotate(1.4deg); filter: brightness(0.82) contrast(1.22); }
+          44%  { transform: translate3d(-3px, 2px, 0) rotate(-0.8deg); filter: brightness(1.15); }
+          60%  { transform: translate3d(3px, -1px, 0) rotate(0.9deg); filter: brightness(0.9); }
+          76%  { transform: translate3d(-2px, 0, 0) rotate(-0.4deg); filter: brightness(1.12); }
+          100% { transform: translate3d(0, 0, 0) rotate(0deg); filter: brightness(1); }
+        }
+        @keyframes tl-scan-sweep {
+          0%   { transform: translateY(-100%); opacity: 0; }
+          20%  { opacity: 0.42; }
+          80%  { opacity: 0.28; }
+          100% { transform: translateY(100vh); opacity: 0; }
         }
       `}</style>
 
@@ -2351,12 +2468,36 @@ export default function TimeLoopExperience({
         </div>
       )}
 
-      {/* Signature Time Machine behind Dec 31 card stack — ALL elements sync to activeTheme & share exact scale with Galaxy entry! */}
+      {/* Signature Time Machine behind Dec 31 card stack — sleeps in glitch, activates with pulse, then syncs through eras! */}
       {!galaxyCutReady && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden">
-          <div
+          {introPhase === 'activate' && (
+            <motion.div
+              initial={{ scale: 0.28, opacity: 0.85 }}
+              animate={{ scale: 2.35, opacity: 0 }}
+              transition={{ duration: 1.05, ease: [0.22, 0.9, 0.32, 1] }}
+              style={{
+                border: '2px solid rgba(253, 230, 138, 0.72)',
+                boxShadow: '0 0 42px rgba(251, 191, 36, 0.42), inset 0 0 36px rgba(147, 197, 253, 0.28)',
+                willChange: 'transform, opacity',
+              }}
+              className="absolute w-[260px] h-[260px] rounded-full pointer-events-none"
+            />
+          )}
+          <motion.div
+            animate={{
+              scale:
+                introPhase === 'glitch'
+                  ? tmScales.backdrop * 0.94
+                  : introPhase === 'activate'
+                    ? tmScales.backdrop * 1.03
+                    : tmScales.backdrop,
+            }}
+            transition={{
+              duration: introPhase === 'activate' ? 0.95 : 0.45,
+              ease: [0.22, 1, 0.36, 1],
+            }}
             style={{
-              transform: `scale(${tmScales.backdrop})`,
               transformOrigin: '50% 50%',
               willChange: 'transform',
             }}
@@ -2366,16 +2507,41 @@ export default function TimeLoopExperience({
               mode="backdrop"
               externalScaled
               eraPalette={activeTheme}
+              clocksRunning={
+                introPhase === 'glitch'
+                  ? { left: false, right: false, outer: false }
+                  : { left: true, right: true, outer: true }
+              }
               revealOpacity={machineRevealOpacity}
               accentColor={activeTheme.clock}
+              dimFlicker={introPhase === 'glitch'}
             />
-          </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Brief subtle chromatic scanline sweep strictly during the initial Dec 31 glitch blip */}
+      {!galaxyCutReady && introPhase === 'glitch' && (
+        <div className="fixed inset-0 z-[410] pointer-events-none overflow-hidden">
+          <div
+            style={{
+              animation: 'tl-scan-sweep 0.52s ease-out forwards',
+              background:
+                'linear-gradient(180deg, transparent 0%, rgba(165,243,252,0.18) 38%, rgba(254,243,199,0.28) 50%, rgba(251,113,133,0.14) 62%, transparent 100%)',
+            }}
+            className="w-full h-24"
+          />
         </div>
       )}
 
       {/* Progressive Accelerating Pouring Card Stack — exact CalendarPage outer frame for 0px shift! */}
       {!galaxyCutReady && (
-        <div className="relative z-10 w-full max-w-[400px] h-[60vh] min-h-[450px] flex items-center justify-center">
+        <div
+          style={{
+            animation: introPhase === 'glitch' ? 'tl-dec31-disturb 0.62s ease-in-out' : undefined,
+          }}
+          className="relative z-10 w-full max-w-[400px] h-[60vh] min-h-[450px] flex items-center justify-center"
+        >
           {cards.map((card, i) => {
             const isFirstBase = card.index === 0;
             return (
