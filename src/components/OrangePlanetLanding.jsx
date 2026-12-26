@@ -34,6 +34,16 @@ const ENTRY_STREAKS = Array.from({ length: 24 }, (_, i) => ({
   color: i % 3 === 0 ? 'rgba(254,240,138,0.8)' : i % 2 === 0 ? 'rgba(253,186,116,0.75)' : 'rgba(251,146,60,0.7)',
 }));
 
+// Soft curling ash/smoke wisps drifting slowly up from the crashed smoldering Time Machine
+const CRASH_SMOKE = [
+  { id: 'sm-1', left: '24%', bottom: '20vh', size: 68, dur: 5.8, delay: 0.0, dx: -16 },
+  { id: 'sm-2', left: '30%', bottom: '23vh', size: 84, dur: 6.9, delay: 1.9, dx: 14  },
+  { id: 'sm-3', left: '46%', bottom: '18vh', size: 78, dur: 6.4, delay: 0.8, dx: -12 },
+  { id: 'sm-4', left: '54%', bottom: '26vh', size: 62, dur: 5.4, delay: 2.6, dx: 18  },
+  { id: 'sm-5', left: '62%', bottom: '17vh', size: 72, dur: 7.2, delay: 3.4, dx: -10 },
+  { id: 'sm-6', left: '38%', bottom: '15vh', size: 92, dur: 7.6, delay: 4.1, dx: 12  },
+];
+
 // Slow ambient ember specks rising softly across the rocky orange surface after touchdown
 const AMBIENT_EMBERS = Array.from({ length: 16 }, (_, i) => ({
   id: i,
@@ -199,16 +209,8 @@ function CrashedOrangeTimeMachine({ landed, timelineLabel }) {
   };
 
   return (
-    <motion.div
-      initial={false}
-      animate={{
-        opacity: landed ? 1 : 0,
-        y: landed ? 0 : 28,
-        scale: landed ? 1 : 0.94,
-      }}
-      transition={{ duration: 0.95, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
-      className="relative z-20 mb-[3.5vh] sm:mb-[4.5vh] flex items-center justify-center"
-    >
+    <div className="relative z-20 mb-[3.5vh] sm:mb-[4.5vh] flex items-center justify-center">
+      {/* Already crashed & resting in the soil the instant the clouds part (zero pop-in / slide-up!) */}
       <SignatureTimeMachine
         mode="orange"
         ambientTint="orange"
@@ -226,7 +228,7 @@ function CrashedOrangeTimeMachine({ landed, timelineLabel }) {
         dimFlicker={dimFlicker}
         onLeverPull={triggerLever}
       />
-    </motion.div>
+    </div>
   );
 }
 
@@ -347,6 +349,12 @@ export default function OrangePlanetLanding({
           0% { transform: translateY(0px) translateX(0px); opacity: 0; }
           25% { opacity: 0.85; }
           100% { transform: translateY(-95px) translateX(18px); opacity: 0; }
+        }
+        @keyframes op-smoke {
+          0%   { transform: translate3d(0, 0, 0) scale(0.55); opacity: 0; }
+          20%  { opacity: 0.42; }
+          65%  { opacity: 0.24; }
+          100% { transform: translate3d(var(--sm-dx, 12px), -140px, 0) scale(1.65); opacity: 0; }
         }
       `}</style>
 
@@ -585,8 +593,30 @@ export default function OrangePlanetLanding({
           ))}
         </div>
 
-        {/* EXACT SAME Signature Time Machine — crashed sideways, all 3 crystal slots empty, ALL clocks stopped, red lever visible! */}
+        {/* EXACT SAME Signature Time Machine — ALREADY resting buried in crater when clouds clear! */}
         <CrashedOrangeTimeMachine landed={landed} timelineLabel={timelineLabel} />
+
+        {/* Gentle curling smoke wisps rising from the crashed battery canister, empty slots & crater */}
+        <div className="absolute inset-0 pointer-events-none z-[22] overflow-hidden">
+          {CRASH_SMOKE.map((sm) => (
+            <div
+              key={sm.id}
+              style={{
+                left: sm.left,
+                bottom: sm.bottom,
+                width: sm.size,
+                height: sm.size,
+                marginLeft: -sm.size * 0.5,
+                background:
+                  'radial-gradient(circle, rgba(168,142,126,0.34) 0%, rgba(120,82,64,0.18) 42%, rgba(44,24,18,0) 74%)',
+                '--sm-dx': `${sm.dx}px`,
+                animation: `op-smoke ${sm.dur}s ease-out ${sm.delay}s infinite`,
+                willChange: 'transform, opacity',
+              }}
+              className="absolute rounded-full"
+            />
+          ))}
+        </div>
 
         {/* Foreground Soil Berm, Shallow Crater Rim & Scattered Detached Mechanical Debris
             Overlaps the bottom tilted edge of the machine so it looks genuinely partially buried in the soil! */}
