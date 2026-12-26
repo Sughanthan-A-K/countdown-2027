@@ -375,7 +375,7 @@ export default function OrangePlanetLanding({
         style={{
           willChange: 'transform, opacity',
           background:
-            'radial-gradient(ellipse at 52% 48%, rgba(30,27,75,0.65) 0%, rgba(7,10,28,0.96) 55%, #010208 100%)',
+            'radial-gradient(ellipse at 52% 48%, #16143a 0%, #070a1c 55%, #010208 100%)',
         }}
       >
         {/* Minimal subtle corner return pill for navigation without cluttering the scene */}
@@ -441,23 +441,19 @@ export default function OrangePlanetLanding({
             />
           ))}
 
+          {/* Distant sky planets stay rock-steady when viewed from the Orange Planet surface */}
           {/* Planet 6: Ultra-Far Pale Blue Dot (Earth / Home) */}
-          <motion.div
-            animate={{ x: [0, 3, 0], y: [0, -2, 0] }}
-            transition={{ duration: 40, repeat: Infinity, ease: 'easeInOut' }}
+          <div
             className="absolute left-[46%] top-[16%] w-[18px] h-[18px] rounded-full opacity-90"
             style={{
-              willChange: 'transform',
               background: 'radial-gradient(circle at 30% 30%, #e0f2fe 0%, #38bdf8 48%, #0c4a6e 88%, #020617 100%)',
               boxShadow: '0 0 12px rgba(125,211,252,0.55)',
             }}
           />
 
           {/* Planet 5: Far Ruby-Gold Ringed Dwarf */}
-          <motion.div
-            animate={{ x: [0, 5, 0], y: [0, -4, 0], rotate: [12, 16, 12] }}
-            transition={{ duration: 34, repeat: Infinity, ease: 'easeInOut' }}
-            style={{ willChange: 'transform' }}
+          <div
+            style={{ transform: 'rotate(12deg)' }}
             className="absolute left-[11%] top-[12%] w-[72px] h-[58px] flex items-center justify-center opacity-92"
           >
             <div
@@ -475,43 +471,35 @@ export default function OrangePlanetLanding({
               className="absolute z-20 w-[68px] h-[16px] rounded-[50%] border-b-[2.5px] border-l-[2px] border-r-[2px] border-rose-100/75 border-t-transparent"
               style={{ transform: 'rotate(20deg)', filter: 'drop-shadow(0 0 4px rgba(251,113,133,0.4))' }}
             />
-          </motion.div>
+          </div>
 
           {/* Planet 3: Vivid Amethyst-Violet Ice Giant */}
-          <motion.div
-            animate={{ x: [0, 11, 0], y: [0, -8, 0] }}
-            transition={{ duration: 26, repeat: Infinity, ease: 'easeInOut' }}
+          <div
             className="absolute left-[6%] sm:left-[12%] top-[36%] w-[68px] sm:w-[82px] h-[68px] sm:h-[82px] rounded-full overflow-hidden"
             style={{
-              willChange: 'transform',
               background: 'radial-gradient(circle at 28% 26%, #f5d0fe 0%, #a855f7 32%, #4c1d95 68%, #0f0722 95%)',
               boxShadow: '0 0 28px rgba(192,132,252,0.42), inset -12px -12px 22px rgba(0,0,0,0.82)',
             }}
           >
             <div className="absolute inset-x-[-10%] top-[36%] h-3 bg-fuchsia-200/20 blur-[2.5px] rotate-[10deg]" />
             <div className="absolute inset-x-[-10%] top-[62%] h-2.5 bg-purple-100/18 blur-[2px] rotate-[10deg]" />
-          </motion.div>
+          </div>
 
           {/* Planet 2: Radiant Emerald-Turquoise & Azure Ocean World */}
-          <motion.div
-            animate={{ x: [0, -10, 0], y: [0, 11, 0] }}
-            transition={{ duration: 24, repeat: Infinity, ease: 'easeInOut' }}
+          <div
             className="absolute right-[8%] sm:right-[14%] top-[48%] w-[68px] sm:w-[84px] h-[68px] sm:h-[84px] rounded-full overflow-hidden"
             style={{
-              willChange: 'transform',
               background: 'radial-gradient(circle at 30% 28%, #a7f3d0 0%, #14b8a6 30%, #0369a1 64%, #082f49 92%)',
               boxShadow: '0 0 34px rgba(45,212,191,0.45), inset -14px -15px 26px rgba(0,0,0,0.80)',
             }}
           >
             <div className="absolute left-[14%] top-[24%] w-10 h-3 rounded-full bg-white/30 blur-[2.5px] -rotate-[12deg]" />
             <div className="absolute right-[10%] top-[54%] w-12 h-3.5 rounded-full bg-cyan-100/25 blur-[3px] rotate-[8deg]" />
-          </motion.div>
+          </div>
 
           {/* Planet 1: Golden Honey Saturn-Style Double-Ringed Gas Giant */}
-          <motion.div
-            animate={{ x: [-10, 14, -10], y: [-7, 9, -7], rotate: [-15, -10, -15] }}
-            transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
-            style={{ willChange: 'transform' }}
+          <div
+            style={{ transform: 'rotate(-14deg)' }}
             className="absolute right-[-4%] sm:right-[6%] top-[9%] sm:top-[11%] w-[210px] sm:w-[255px] h-[210px] sm:h-[255px] flex items-center justify-center"
           >
             <div
@@ -539,7 +527,7 @@ export default function OrangePlanetLanding({
               className="absolute w-[250px] sm:w-[310px] h-[62px] sm:h-[76px] rounded-[50%] border-b-[11px] border-l-[6px] border-r-[6px] border-amber-100/48 border-t-transparent"
               style={{ transform: 'rotate(-16deg)' }}
             />
-          </motion.div>
+          </div>
 
           {/* Soft Warm Orange Atmospheric Horizon Haze */}
           <div
