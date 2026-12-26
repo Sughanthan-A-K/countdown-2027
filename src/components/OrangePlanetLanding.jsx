@@ -571,7 +571,8 @@ export default function OrangePlanetLanding({
           }}
         />
 
-        {/* Slow Rising Ambient Terracotta Dust/Ember Specks */}
+        {/* Slow Rising Ambient Terracotta Dust/Ember Specks (mounted strictly after clouds part!) */}
+        {landed && (
         <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden">
           {AMBIENT_EMBERS.map((e) => (
             <div
@@ -590,11 +591,13 @@ export default function OrangePlanetLanding({
             />
           ))}
         </div>
+        )}
 
         {/* EXACT SAME Signature Time Machine — ALREADY resting buried in crater when clouds clear! */}
         <CrashedOrangeTimeMachine landed={landed} timelineLabel={timelineLabel} />
 
-        {/* Gentle curling smoke wisps rising from the crashed battery canister, empty slots & crater */}
+        {/* Gentle curling smoke wisps rising from the crashed battery canister, empty slots & crater (mounted strictly after clouds part!) */}
+        {landed && (
         <div className="absolute inset-0 pointer-events-none z-[22] overflow-hidden">
           {CRASH_SMOKE.map((sm) => (
             <div
@@ -615,6 +618,7 @@ export default function OrangePlanetLanding({
             />
           ))}
         </div>
+        )}
 
         {/* Foreground Soil Berm, Shallow Crater Rim & Scattered Detached Mechanical Debris
             Overlaps the bottom tilted edge of the machine so it looks genuinely partially buried in the soil! */}

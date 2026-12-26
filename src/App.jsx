@@ -2185,7 +2185,7 @@ function App() {
             } ${diwaliPhase >= 1 ? 'z-[1000]' : 'z-[60]'}`}
           >
             <AnimatePresence>
-                {isSharedCardView ? (
+                {showTimeLoop ? null : isSharedCardView ? (
                   <CalendarPage
                     key={`shared-${sharedCardData.date.getTime()}`}
                     dateText={formatDate(sharedCardData.date)}

@@ -1775,6 +1775,7 @@ export default function TimeLoopExperience({
 
     setEnteredPlanetIdx(null);
     setGalaxyOccluded(false);
+    setTimeout(measurePlanets, 50);
 
     // Stage 1 scope guard: returning from Orange planet keeps it crashed & active without starting Stage 2 puzzles/trails!
     if (justDoneIdx === 0 && completedCount === 0) {
@@ -1960,8 +1961,8 @@ export default function TimeLoopExperience({
         }
       `}</style>
 
-      {/* Stage 1 Galaxy Scene: exact preserved Milky Way + 6 Planets + Crystal Separation + Fall into Orange */}
-      {galaxyCutReady && (
+      {/* Stage 1 Galaxy Scene: completely UNMOUNTED once occluded by opaque Orange Planet (zero background DOM/GPU/work!) */}
+      {galaxyCutReady && !galaxyOccluded && (
         <div
           ref={galaxyBoxRef}
           onClick={handleGalaxyFirstTap}
@@ -2454,64 +2455,64 @@ export default function TimeLoopExperience({
               4 Billion Years Ago
             </span>
           </motion.div>
-
-          {/* Planet Entry: Orange Planet gets Stage 2 full-screen surface + lever slot machine; others keep Stage 1 placeholder */}
-          <AnimatePresence>
-            {enteredPlanetIdx !== null && PLANET_ORDER[enteredPlanetIdx] && (() => {
-              const meta = PLANET_ORDER[enteredPlanetIdx];
-              if (meta.id === 'terracotta') {
-                return (
-                  <OrangePlanetLanding
-                    key="orange-planet-landing"
-                    timelineLabel={SHARED_TIMELINE_LABEL}
-                    onLanded={() => setGalaxyOccluded(true)}
-                    onCompleteAndReturn={handleReturnToGalaxy}
-                  />
-                );
-              }
-              return (
-                <motion.div
-                  key={`stage1-placeholder-${meta.id}`}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.65, delay: 0.35, ease: 'easeOut' }}
-                  style={{
-                    background: `radial-gradient(circle at 50% 45%, ${meta.halo} 0%, rgba(4,6,18,0.82) 55%, rgba(1,2,8,0.92) 100%)`,
-                  }}
-                  className="absolute inset-0 z-40 flex flex-col items-center justify-center px-8 text-center backdrop-blur-[2px]"
-                >
-                  <motion.div
-                    initial={{ opacity: 0, y: 12, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ duration: 0.6, delay: 0.45 }}
-                    className="flex flex-col items-center"
-                  >
-                    <div
-                      style={{ color: meta.color, textShadow: `0 0 24px ${meta.glow}` }}
-                      className="text-2xl sm:text-3xl font-black tracking-[0.22em] uppercase"
-                    >
-                      {meta.name}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleReturnToGalaxy}
-                      style={{
-                        borderColor: meta.color,
-                        color: meta.color,
-                        boxShadow: `0 0 22px ${meta.halo}`,
-                      }}
-                      className="mt-10 px-6 py-2.5 rounded-full border bg-black/45 hover:bg-white/10 text-xs font-bold tracking-[0.25em] uppercase backdrop-blur-md cursor-pointer transition active:scale-95"
-                    >
-                      Return to Galaxy
-                    </button>
-                  </motion.div>
-                </motion.div>
-              );
-            })()}
-          </AnimatePresence>
         </div>
       )}
+
+      {/* Active Planet Layer: mounted strictly when a planet is entered (independent from Galaxy so Galaxy can unmount cleanly!) */}
+      <AnimatePresence>
+        {galaxyCutReady && enteredPlanetIdx !== null && PLANET_ORDER[enteredPlanetIdx] && (() => {
+          const meta = PLANET_ORDER[enteredPlanetIdx];
+          if (meta.id === 'terracotta') {
+            return (
+              <OrangePlanetLanding
+                key="orange-planet-landing"
+                timelineLabel={SHARED_TIMELINE_LABEL}
+                onLanded={() => setGalaxyOccluded(true)}
+                onCompleteAndReturn={handleReturnToGalaxy}
+              />
+            );
+          }
+          return (
+            <motion.div
+              key={`stage1-placeholder-${meta.id}`}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.65, delay: 0.35, ease: 'easeOut' }}
+              style={{
+                background: `radial-gradient(circle at 50% 45%, ${meta.halo} 0%, rgba(4,6,18,0.82) 55%, rgba(1,2,8,0.92) 100%)`,
+              }}
+              className="absolute inset-0 z-[450] flex flex-col items-center justify-center px-8 text-center backdrop-blur-[2px]"
+            >
+              <motion.div
+                initial={{ opacity: 0, y: 12, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ duration: 0.6, delay: 0.45 }}
+                className="flex flex-col items-center"
+              >
+                <div
+                  style={{ color: meta.color, textShadow: `0 0 24px ${meta.glow}` }}
+                  className="text-2xl sm:text-3xl font-black tracking-[0.22em] uppercase"
+                >
+                  {meta.name}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleReturnToGalaxy}
+                  style={{
+                    borderColor: meta.color,
+                    color: meta.color,
+                    boxShadow: `0 0 22px ${meta.halo}`,
+                  }}
+                  className="mt-10 px-6 py-2.5 rounded-full border bg-black/45 hover:bg-white/10 text-xs font-bold tracking-[0.25em] uppercase backdrop-blur-md cursor-pointer transition active:scale-95"
+                >
+                  Return to Galaxy
+                </button>
+              </motion.div>
+            </motion.div>
+          );
+        })()}
+      </AnimatePresence>
 
       {/* Signature Time Machine behind Dec 31 card stack — flashes IN FRONT <-> BEHIND during initial <2s glitch, then stays behind! */}
       {!galaxyCutReady && (
