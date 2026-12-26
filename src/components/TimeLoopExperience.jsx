@@ -48,28 +48,27 @@ const FLY_ORIGINS = [
   { x: '40vw',  y: '105vh', rotStart: 17,  rotLand: -1.0 },
 ];
 
-// Readable per-era speed ramp:
-// First 2-3 eras stay clearly readable so users see each timeline passing, then accelerate fast!
+// Readable-then-fast per-era speed ramp (slightly snappier while keeping early eras clearly legible):
 const getCardDelayMs = (cardIndex, eraId = 'present') => {
   if (eraId === 'present') {
-    if (cardIndex === 1) return 380;
-    if (cardIndex === 2) return 310;
-    if (cardIndex <= 4) return 260;
-    return 205;
+    if (cardIndex === 1) return 320;
+    if (cardIndex === 2) return 260;
+    if (cardIndex <= 4) return 215;
+    return 172;
   }
-  if (eraId === '20c') return 195;
-  if (eraId === 'renaissance') return 165;
-  if (eraId === 'ancient') return 138;
-  if (eraId === 'ice') return 105;
-  if (eraId === 'dino') return 88;
-  return 76;
+  if (eraId === '20c') return 162;
+  if (eraId === 'renaissance') return 138;
+  if (eraId === 'ancient') return 116;
+  if (eraId === 'ice') return 92;
+  if (eraId === 'dino') return 78;
+  return 68;
 };
 
 // Match card fly-in duration smoothly to the readable-then-fast era ramp
 const getCardFlyDuration = (cardIndex, eraId = 'present') => {
-  if (eraId === 'present' || eraId === '20c') return 0.36;
-  if (eraId === 'renaissance' || eraId === 'ancient') return 0.30;
-  return 0.24;
+  if (eraId === 'present' || eraId === '20c') return 0.31;
+  if (eraId === 'renaissance' || eraId === 'ancient') return 0.26;
+  return 0.21;
 };
 
 // Historically & scientifically accurate reverse epochs
@@ -89,32 +88,34 @@ const ERA_THEMES = {
     clockLight: '#cbd5e1',
     clockDark: '#cbd5e1',
   },
+  // Each era owns a completely UNIQUE hue across the colour wheel (zero clash with cyan-blue Ice Age!):
+  // Present (B&W) -> 20c (Rose-Pink) -> Renaissance (Royal Purple) -> Ancient (Desert Yellow-Gold) -> Ice (Cyan-Blue) -> Dino (Lime-Green) -> Earth (Volcanic Orange) -> Cosmos (Indigo)
   '20c': {
     id: '20c',
-    bg: '#0f1923',
-    cardBg: '#1a2b3b',
-    cardGradient: 'linear-gradient(160deg, #273e54 0%, #162432 60%, #0b131c 100%)',
-    border: '#60a5fa',
-    text: '#e2e8f0',
-    sub: '#93c5fd',
-    clock: '#93c5fd',
+    bg: '#210d17',
+    cardBg: '#391828',
+    cardGradient: 'linear-gradient(160deg, #522139 0%, #301321 60%, #190911 100%)',
+    border: '#f472b6',
+    text: '#fce7f3',
+    sub: '#f9a8d4',
+    clock: '#f472b6',
   },
   renaissance: {
     id: 'renaissance',
-    bg: '#240812',
-    cardBg: '#3c1020',
-    cardGradient: 'linear-gradient(160deg, #54172c 0%, #310c19 58%, #1a050d 100%)',
-    border: '#f59e0b',
-    text: '#fef3c7',
-    sub: '#fcd34d',
-    clock: '#fbbf24',
+    bg: '#170a2b',
+    cardBg: '#2a124d',
+    cardGradient: 'linear-gradient(160deg, #3f1b73 0%, #240f42 58%, #120722 100%)',
+    border: '#c084fc',
+    text: '#f3e8ff',
+    sub: '#d8b4fe',
+    clock: '#c084fc',
   },
   ancient: {
     id: 'ancient',
-    bg: '#2a1809',
-    cardBg: '#472a11',
-    cardGradient: 'linear-gradient(165deg, #633b18 0%, #3b220d 58%, #1f1106 100%)',
-    border: '#eab308',
+    bg: '#261b05',
+    cardBg: '#422e08',
+    cardGradient: 'linear-gradient(165deg, #5e420b 0%, #362506 58%, #1c1303 100%)',
+    border: '#facc15',
     text: '#fef9c3',
     sub: '#fde047',
     clock: '#facc15',
@@ -877,8 +878,10 @@ export default function TimeLoopExperience({
   const [galaxySize, setGalaxySize] = useState({ width: 0, height: 0 });
   const [planetPoints, setPlanetPoints] = useState([]);
 
-  // Stage 1 — Dec 31 Disturbance -> Time Machine Activation -> Sudden Reverse Launch
+  // Stage 1 — Dec 31 Disturbance (front/back flash + lever DOWN->UP) -> Time Machine Activation -> Sudden Reverse Launch
   const [introPhase, setIntroPhase] = useState('glitch'); // 'glitch' | 'activate' | 'reversing'
+  const [tmInFront, setTmInFront] = useState(false); // micro-second front/back glitch swap over Dec 31 card
+  const [tmLeverDown, setTmLeverDown] = useState(true); // starts DOWN, snaps UP when Time Machine engages!
 
   // Stage 1 — Time Machine Full-Scale Entry, Zero-G Feather Drift, 1-by-1 Planet Attraction, Clock Shutdown & Orange Crash
   const [machinePhase, setMachinePhase] = useState('arriving'); // 'arriving' | 'receding' | 'separating' | 'powerless' | 'falling' | 'crashed'
@@ -1525,6 +1528,8 @@ export default function TimeLoopExperience({
       setRayVisible(false);
       setRayFading(false);
       setIntroPhase('reversing');
+      setTmInFront(false);
+      setTmLeverDown(false);
       const t = setTimeout(() => {
         measurePlanets();
         startCrashSequence(0);
@@ -1558,6 +1563,8 @@ export default function TimeLoopExperience({
     setRayVisible(false);
     setRayFading(false);
     setIntroPhase('glitch');
+    setTmInFront(false);
+    setTmLeverDown(true); // Lever starts DOWN initially
     setMachinePhase('arriving');
     setInstalledCrystals({ hex: true, circle: true, tri: true });
     setChargingCrystal(null);
@@ -1578,20 +1585,32 @@ export default function TimeLoopExperience({
       timers.push(t);
     };
 
-    // Beat 1 (0ms -> 650ms): Brief timeline glitch / disturbance right on Dec 31 card!
+    // Beat 1 (0ms -> 990ms): Micro-second front <-> behind Z-glitch over Dec 31 + red lever snaps DOWN -> UP!
     playGlitchDisturbance();
     if (navigator.vibrate) navigator.vibrate([16, 26, 14]);
+    schedule(140, () => setTmInFront(true));
+    schedule(250, () => setTmInFront(false));
+    schedule(370, () => setTmInFront(true));
+    schedule(470, () => setTmInFront(false));
+    schedule(590, () => {
+      setTmInFront(true);
+      setTmLeverDown(false); // Red lever springs UP right in front of the user!
+      if (navigator.vibrate) navigator.vibrate([22]);
+    });
+    schedule(780, () => setTmInFront(false));
+    schedule(890, () => setTmInFront(true));
 
-    // Beat 2 (650ms -> 1650ms): Time Machine wakes up & activates behind the card!
-    schedule(650, () => {
+    // Beat 2 (990ms -> 1750ms): Locks permanently BEHIND card & surges awake!
+    schedule(990, () => {
+      setTmInFront(false);
       setIntroPhase('activate');
       playMachineActivate();
       if (navigator.vibrate) navigator.vibrate([26]);
     });
 
     // Progressive accelerating recursive deck spawner:
-    // Dec 30 drops snappy & crisp right as activation hits full power, then accelerates smoothly!
-    const LAUNCH_DELAY_MS = 1650;
+    // Dec 30 drops snappy & crisp right as activation finishes (<2s!), then accelerates smoothly!
+    const LAUNCH_DELAY_MS = 1750;
     const spawnNextCard = (firstImmediate = false) => {
       if (cancelled || deckStopRef.current) return;
       const nextIdx = cardIdxRef.current + 1;
@@ -1834,10 +1853,12 @@ export default function TimeLoopExperience({
   const baseCardReveal = Math.min(0.32, Math.max(0, (latestCardIdx - 2) / 34) * 0.32);
   const machineRevealOpacity =
     introPhase === 'glitch'
-      ? 0.06
+      ? tmInFront
+        ? 0.88
+        : 0.36
       : introPhase === 'activate'
-        ? 0.72
-        : Math.min(0.96, 0.72 + baseCardReveal * 0.32 + (eraProgressMap[eraId] || 0) * 0.24);
+        ? 0.78
+        : Math.min(0.96, 0.78 + baseCardReveal * 0.25 + (eraProgressMap[eraId] || 0) * 0.18);
 
   return (
     <motion.div
@@ -2481,20 +2502,22 @@ export default function TimeLoopExperience({
         </div>
       )}
 
-      {/* Signature Time Machine behind Dec 31 card stack — glitches continuously during time travel, calms down on Galaxy! */}
+      {/* Signature Time Machine behind Dec 31 card stack — flashes IN FRONT <-> BEHIND during initial <2s glitch, then stays behind! */}
       {!galaxyCutReady && (
         <div
           style={{
             animation: 'tl-timeline-glitch-loop 2.1s steps(1, end) infinite',
             willChange: 'transform, filter',
           }}
-          className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden"
+          className={`absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden ${
+            tmInFront && introPhase === 'glitch' ? 'z-20' : 'z-0'
+          }`}
         >
           {introPhase === 'activate' && (
             <motion.div
               initial={{ scale: 0.28, opacity: 0.85 }}
               animate={{ scale: 2.35, opacity: 0 }}
-              transition={{ duration: 1.05, ease: [0.22, 0.9, 0.32, 1] }}
+              transition={{ duration: 0.75, ease: [0.22, 0.9, 0.32, 1] }}
               style={{
                 border: '2px solid rgba(253, 230, 138, 0.72)',
                 boxShadow: '0 0 42px rgba(251, 191, 36, 0.42), inset 0 0 36px rgba(147, 197, 253, 0.28)',
@@ -2507,13 +2530,15 @@ export default function TimeLoopExperience({
             animate={{
               scale:
                 introPhase === 'glitch'
-                  ? tmScales.backdrop * 0.94
+                  ? tmInFront
+                    ? tmScales.backdrop * 0.98
+                    : tmScales.backdrop * 0.94
                   : introPhase === 'activate'
                     ? tmScales.backdrop * 1.03
                     : tmScales.backdrop,
             }}
             transition={{
-              duration: introPhase === 'activate' ? 0.95 : 0.45,
+              duration: introPhase === 'activate' ? 0.7 : 0.14,
               ease: [0.22, 1, 0.36, 1],
             }}
             style={{
@@ -2526,14 +2551,15 @@ export default function TimeLoopExperience({
               mode="backdrop"
               externalScaled
               eraPalette={activeTheme}
+              leverPulled={tmLeverDown}
               clocksRunning={
-                introPhase === 'glitch'
+                introPhase === 'glitch' && tmLeverDown
                   ? { left: false, right: false, outer: false }
                   : { left: true, right: true, outer: true }
               }
               revealOpacity={machineRevealOpacity}
               accentColor={activeTheme.clock}
-              dimFlicker={introPhase === 'glitch'}
+              dimFlicker={introPhase === 'glitch' && !tmInFront}
             />
           </motion.div>
         </div>
