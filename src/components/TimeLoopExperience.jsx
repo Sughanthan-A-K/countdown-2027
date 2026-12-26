@@ -65,7 +65,7 @@ const getCardFlyDuration = (cardIndex) => {
 const ERA_THEMES = {
   present: {
     id: 'present',
-    bgPageLight: '#f5f5f5',
+    bgPageLight: '#000000',
     bgPageDark: '#000000',
     cardBgLight: '#ffffff',
     cardBgDark: '#171717',
@@ -75,7 +75,7 @@ const ERA_THEMES = {
     textDark: '#f5f5f5',
     subLight: '#737373',
     subDark: '#a3a3a3',
-    clockLight: '#334155',
+    clockLight: '#cbd5e1',
     clockDark: '#cbd5e1',
   },
   '20c': {
@@ -568,10 +568,10 @@ function RealDeckCard({ card, isDarkMode }) {
 
   if (card.special === 'christmas') {
     return (
-      <div className="relative w-full h-full">
-        <div className="absolute -top-3 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-slate-400/50 bg-[#040d21]" />
-        <div className="absolute -top-3 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-slate-400/50 bg-[#040d21]" />
-        <div className="relative w-full h-full rounded-3xl border-2 border-amber-300/60 overflow-hidden flex flex-col items-center justify-between bg-gradient-to-b from-[#040d21] via-[#0b2042] to-[#153152] shadow-[0_18px_42px_rgba(0,0,0,0.42)]">
+      <div className="relative pt-4 w-full flex justify-center">
+        <div className="absolute top-1 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-slate-400/50 bg-[#040d21] z-10" />
+        <div className="absolute top-1 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-slate-400/50 bg-[#040d21] z-10" />
+        <div className="relative w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px] rounded-3xl border-2 border-amber-300/60 overflow-hidden flex flex-col items-center justify-between bg-gradient-to-b from-[#040d21] via-[#0b2042] to-[#153152] shadow-[0_18px_42px_rgba(0,0,0,0.42)] z-20">
           <img src="/Christmas/christmas_tree.png" alt="" className="absolute bottom-[14%] left-1/2 -translate-x-1/2 w-[78%] h-auto object-contain pointer-events-none" />
           <img src="/Christmas/gift_box.png" alt="" className="absolute bottom-[16%] left-[19%] w-9 h-9 object-contain" />
           <img src="/Christmas/gift_box_blue.png" alt="" className="absolute bottom-[16%] right-[19%] w-9 h-9 object-contain" />
@@ -599,10 +599,10 @@ function RealDeckCard({ card, isDarkMode }) {
 
   if (card.special === 'doomsday') {
     return (
-      <div className="relative w-full h-full">
-        <div className="absolute -top-3 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-emerald-400/80 bg-neutral-950" />
-        <div className="absolute -top-3 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-emerald-400/80 bg-neutral-950" />
-        <div className="relative w-full h-full rounded-3xl border-2 border-emerald-400/80 overflow-hidden flex flex-col items-center justify-between bg-black shadow-[0_18px_42px_rgba(0,0,0,0.5)]">
+      <div className="relative pt-4 w-full flex justify-center">
+        <div className="absolute top-1 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-emerald-400/80 bg-neutral-950 z-10" />
+        <div className="absolute top-1 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-emerald-400/80 bg-neutral-950 z-10" />
+        <div className="relative w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px] rounded-3xl border-2 border-emerald-400/80 overflow-hidden flex flex-col items-center justify-between bg-black shadow-[0_18px_42px_rgba(0,0,0,0.5)] z-20">
           <img src="/Doomsday/DOOMSDAY.jpg" alt="" className="absolute inset-0 w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-transparent to-black/75" />
           <div className="pt-6 px-6 z-10 relative">
@@ -625,10 +625,10 @@ function RealDeckCard({ card, isDarkMode }) {
 
   if (card.special === 'diwali') {
     return (
-      <div className="relative w-full h-full">
-        <div className="absolute -top-3 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-neutral-300 bg-neutral-900" />
-        <div className="absolute -top-3 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-neutral-300 bg-neutral-900" />
-        <div className="relative w-full h-full rounded-3xl border-2 border-neutral-300 overflow-hidden flex flex-col items-center justify-between bg-neutral-900 shadow-[0_18px_42px_rgba(0,0,0,0.45)]">
+      <div className="relative pt-4 w-full flex justify-center">
+        <div className="absolute top-1 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-neutral-300 bg-neutral-900 z-10" />
+        <div className="absolute top-1 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-neutral-300 bg-neutral-900 z-10" />
+        <div className="relative w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px] rounded-3xl border-2 border-neutral-300 overflow-hidden flex flex-col items-center justify-between bg-neutral-900 shadow-[0_18px_42px_rgba(0,0,0,0.45)] z-20">
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
@@ -666,10 +666,10 @@ function RealDeckCard({ card, isDarkMode }) {
     const txt = isDarkMode ? 'text-amber-100' : 'text-[#3d2e1e]';
     const sub = isDarkMode ? 'text-amber-300/80' : 'text-[#7d654c]';
     return (
-      <div className="relative w-full h-full">
-        <div className={`absolute -top-3 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 ${bg}`} />
-        <div className={`absolute -top-3 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 ${bg}`} />
-        <div className={`relative w-full h-full rounded-3xl border-2 overflow-hidden flex flex-col items-center justify-between p-6 ${bg} shadow-[0_18px_40px_rgba(0,0,0,0.3)]`}>
+      <div className="relative pt-4 w-full flex justify-center">
+        <div className={`absolute top-1 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 z-10 ${bg}`} />
+        <div className={`absolute top-1 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 z-10 ${bg}`} />
+        <div className={`relative w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px] rounded-3xl border-2 overflow-hidden flex flex-col items-center justify-between p-6 z-20 ${bg} shadow-[0_18px_40px_rgba(0,0,0,0.3)]`}>
           <h2 className={`text-lg font-black tracking-widest uppercase pt-2 ${txt}`}>{card.dateText}</h2>
           <div className="flex flex-col items-center text-center">
             <span className={`text-[10px] font-bold tracking-[0.25em] uppercase ${sub} mb-1`}>Vijayadashami</span>
@@ -695,10 +695,10 @@ function RealDeckCard({ card, isDarkMode }) {
     const sub = isDarkMode ? 'text-amber-300/80' : 'text-[#7d654c]';
     const poojaImg = isDarkMode ? '/Image and Audio/Pooja Dark mode.png' : '/Image and Audio/Pooja.png';
     return (
-      <div className="relative w-full h-full">
-        <div className={`absolute -top-3 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 ${bg}`} />
-        <div className={`absolute -top-3 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 ${bg}`} />
-        <div className={`relative w-full h-full rounded-3xl border-2 overflow-hidden flex flex-col items-center justify-between p-5 ${bg} shadow-[0_18px_40px_rgba(0,0,0,0.3)]`}>
+      <div className="relative pt-4 w-full flex justify-center">
+        <div className={`absolute top-1 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 z-10 ${bg}`} />
+        <div className={`absolute top-1 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 z-10 ${bg}`} />
+        <div className={`relative w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px] rounded-3xl border-2 overflow-hidden flex flex-col items-center justify-between p-5 z-20 ${bg} shadow-[0_18px_40px_rgba(0,0,0,0.3)]`}>
           <h2 className={`text-lg font-black tracking-widest uppercase pt-2 ${txt}`}>{card.dateText}</h2>
           <div className="flex-1 flex flex-col items-center justify-center w-full overflow-hidden my-2">
             <img src={poojaImg} alt="" className="w-[74%] max-h-[210px] object-contain rounded-xl" />
@@ -721,10 +721,10 @@ function RealDeckCard({ card, isDarkMode }) {
   if (card.special === 'birthday') {
     const cls = isDarkMode ? 'bg-neutral-900 border-neutral-300 text-neutral-100' : 'bg-white border-neutral-800 text-neutral-800';
     return (
-      <div className="relative w-full h-full">
-        <div className={`absolute -top-3 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 ${cls}`} />
-        <div className={`absolute -top-3 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 ${cls}`} />
-        <div className={`relative w-full h-full rounded-3xl border-2 flex flex-col items-center justify-between p-6 shadow-[0_18px_40px_rgba(0,0,0,0.28)] ${cls}`}>
+      <div className="relative pt-4 w-full flex justify-center">
+        <div className={`absolute top-1 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 z-10 ${cls}`} />
+        <div className={`absolute top-1 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 z-10 ${cls}`} />
+        <div className={`relative w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px] rounded-3xl border-2 flex flex-col items-center justify-between p-6 shadow-[0_18px_40px_rgba(0,0,0,0.28)] z-20 ${cls}`}>
           <div className="flex flex-col items-center pt-1">
             <h2 className="text-lg font-black tracking-widest uppercase">{card.dateText}</h2>
             <span className="text-amber-500 font-bold text-xs tracking-wider mt-1">Hey, It&apos;s My Birthday!</span>
@@ -747,10 +747,10 @@ function RealDeckCard({ card, isDarkMode }) {
   if (card.special === 'gandhi') {
     const cls = isDarkMode ? 'bg-neutral-900 border-neutral-300 text-neutral-100' : 'bg-white border-neutral-800 text-neutral-800';
     return (
-      <div className="relative w-full h-full">
-        <div className={`absolute -top-3 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 ${cls}`} />
-        <div className={`absolute -top-3 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 ${cls}`} />
-        <div className={`relative w-full h-full rounded-3xl border-2 flex flex-col items-center justify-between p-6 shadow-[0_18px_40px_rgba(0,0,0,0.28)] ${cls}`}>
+      <div className="relative pt-4 w-full flex justify-center">
+        <div className={`absolute top-1 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 z-10 ${cls}`} />
+        <div className={`absolute top-1 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 z-10 ${cls}`} />
+        <div className={`relative w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px] rounded-3xl border-2 flex flex-col items-center justify-between p-6 shadow-[0_18px_40px_rgba(0,0,0,0.28)] z-20 ${cls}`}>
           <div className="flex flex-col items-center pt-1">
             <h2 className="text-lg font-black tracking-widest uppercase">{card.dateText}</h2>
             <span className="text-[#f7d13d] font-black text-xs tracking-widest uppercase mt-1">Happy Gandhi Jayanti</span>
@@ -782,30 +782,35 @@ function RealDeckCard({ card, isDarkMode }) {
           ? 'text-[5.0rem] sm:text-[6.0rem]'
           : 'text-[7.5rem] sm:text-[9.5rem]';
 
+  // Byte-for-byte identical structure, spacing, anchor positions (top-1 left-[15%] right-[15%] on 400px wrapper),
+  // and font sizes as CalendarPage.jsx!
   return (
-    <div className="relative w-full h-full">
+    <div className="relative pt-4 w-full flex justify-center">
       <div
         style={{ backgroundColor: th.cardBg, borderColor: th.border }}
-        className="absolute -top-3 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 transition-colors duration-700"
+        className="absolute top-1 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 z-10 transition-colors duration-700"
       />
       <div
         style={{ backgroundColor: th.cardBg, borderColor: th.border }}
-        className="absolute -top-3 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 transition-colors duration-700"
+        className="absolute top-1 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 z-10 transition-colors duration-700"
       />
       <div
         style={{
           background: th.cardGradient || th.cardBg,
           borderColor: th.border,
           color: th.text,
+          boxShadow: '0 20px 40px -10px rgba(0,0,0,0.1)',
         }}
-        className="relative w-full h-full rounded-3xl border-2 flex flex-col justify-between items-center overflow-hidden shadow-[0_18px_42px_rgba(0,0,0,0.34)] transition-colors duration-700"
+        className="w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px] rounded-3xl flex flex-col relative overflow-visible border-2 z-20 transition-colors duration-700"
       >
-        <div className="pt-8 sm:pt-10 px-6 flex flex-col items-center w-full text-center relative z-10">
-          <h2 className="text-base sm:text-lg font-black tracking-widest uppercase">{card.dateText}</h2>
+        <div className="pt-8 sm:pt-10 px-8 flex flex-col items-center w-full z-10 relative">
+          <h2 className="text-lg sm:text-xl font-black tracking-widest uppercase">
+            {card.dateText}
+          </h2>
         </div>
 
-        <div className="flex-1 flex flex-col items-center justify-center relative z-10 w-full mt-2 px-4">
-          <div className="w-full flex justify-start pl-4 mb-[-0.5rem]">
+        <div className="flex-1 flex flex-col items-center justify-center relative w-full mt-2 z-10">
+          <div className="w-full flex justify-start pl-8 z-20 mb-[-1rem]">
             <span style={{ color: th.sub }} className="font-bold text-xs sm:text-sm tracking-widest uppercase">
               {card.eraId === 'present' ? 'Today' : 'Era'}
             </span>
@@ -813,8 +818,8 @@ function RealDeckCard({ card, isDarkMode }) {
           <h1 className={`${numClass} font-black leading-none tracking-tighter text-center select-none`}>
             {card.displayCount}
           </h1>
-          <div className="w-full flex justify-end pr-4 mt-[-0.4rem]">
-            <span style={{ color: th.sub }} className="font-bold text-base sm:text-lg italic">
+          <div className="w-full flex justify-end pr-8 z-20 mt-[-1rem]">
+            <span style={{ color: th.sub }} className="font-bold text-lg sm:text-xl italic">
               {card.unit}
             </span>
           </div>
@@ -823,9 +828,11 @@ function RealDeckCard({ card, isDarkMode }) {
         <div className="pb-6 sm:pb-8 flex justify-center w-full relative z-10">
           <div
             style={{ backgroundColor: th.cardBg, borderColor: th.border, color: th.text }}
-            className="px-6 py-2 rounded-full border-2"
+            className="px-6 py-2 rounded-full border-2 cursor-default select-none"
           >
-            <span className="text-[10px] sm:text-xs font-bold tracking-[0.2em] uppercase">{card.pill}</span>
+            <span className="text-[10px] sm:text-xs font-bold tracking-[0.2em] uppercase">
+              {card.pill}
+            </span>
           </div>
         </div>
       </div>
@@ -1237,44 +1244,40 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
         </div>
       )}
 
-      {/* Progressive Accelerating Pouring Card Stack — matches CalendarPage pt-4 wrapper for 0px jump! */}
+      {/* Progressive Accelerating Pouring Card Stack — exact CalendarPage outer frame for 0px shift! */}
       {!galaxyCutReady && (
         <div className="relative z-10 w-full max-w-[400px] h-[60vh] min-h-[450px] flex items-center justify-center">
-          <div className="relative pt-4 w-full flex justify-center">
-            <div className="relative w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px]">
-              {cards.map((card, i) => {
-                const isFirstBase = card.index === 0;
-                return (
-                  <motion.div
-                    key={card.id}
-                    initial={
-                      isFirstBase
-                        ? { x: 0, y: 0, rotateZ: 0, scale: 1, opacity: 1 }
-                        : {
-                            x: card.fly.x,
-                            y: card.fly.y,
-                            rotateZ: card.fly.rotStart,
-                            scale: 1.1,
-                            opacity: 0.96,
-                          }
-                    }
-                    animate={{
-                      x: 0,
-                      y: 0,
-                      rotateZ: isFirstBase ? 0 : card.fly.rotLand,
-                      scale: 1,
-                      opacity: 1,
-                    }}
-                    transition={{ duration: getCardFlyDuration(card.index), ease: [0.22, 1, 0.36, 1] }}
-                    style={{ zIndex: 10 + i }}
-                    className="absolute inset-0"
-                  >
-                    <RealDeckCard card={card} isDarkMode={isDarkMode} />
-                  </motion.div>
-                );
-              })}
-            </div>
-          </div>
+          {cards.map((card, i) => {
+            const isFirstBase = card.index === 0;
+            return (
+              <motion.div
+                key={card.id}
+                initial={
+                  isFirstBase
+                    ? { x: 0, y: 0, rotateZ: 0, scale: 1, opacity: 1 }
+                    : {
+                        x: card.fly.x,
+                        y: card.fly.y,
+                        rotateZ: card.fly.rotStart,
+                        scale: 1.1,
+                        opacity: 0.96,
+                      }
+                }
+                animate={{
+                  x: 0,
+                  y: 0,
+                  rotateZ: isFirstBase ? 0 : card.fly.rotLand,
+                  scale: 1,
+                  opacity: 1,
+                }}
+                transition={{ duration: getCardFlyDuration(card.index), ease: [0.22, 1, 0.36, 1] }}
+                style={{ zIndex: 10 + i, transformOrigin: 'top center' }}
+                className="absolute inset-0 flex items-center justify-center"
+              >
+                <RealDeckCard card={card} isDarkMode={isDarkMode} />
+              </motion.div>
+            );
+          })}
         </div>
       )}
 
