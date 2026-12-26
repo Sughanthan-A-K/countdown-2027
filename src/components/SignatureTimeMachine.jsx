@@ -1190,43 +1190,67 @@ export default function SignatureTimeMachine({
             </div>
           </div>
 
-          {/* SAME RED SIDE LEVER & HANDLE EVERYWHERE (interactive when onLeverPull is provided!) */}
+          {/* High-Tech Vertical Electrical Breaker Lever & Elongated Grip Handle (straight UP <-> DOWN everywhere!) */}
           <div
             onPointerDown={handlePointerDown}
             role={onLeverPull ? 'button' : undefined}
             aria-label={onLeverPull ? 'Pull Time Machine Lever' : undefined}
-            className={`absolute -right-[42px] top-[124px] w-[48px] h-[126px] flex flex-col items-center z-30 ${
+            className={`absolute -right-[46px] top-[120px] w-[52px] h-[118px] flex items-start z-30 ${
               onLeverPull ? 'cursor-pointer pointer-events-auto' : 'pointer-events-none'
             }`}
           >
-            {/* Armored bolted pivot box */}
+            {/* Vertical Slotted Steel Guide Rail mounted to chassis side */}
             <div
-              className="stm-sync-box absolute left-0 top-[62px] w-4 h-11 rounded-r-md border"
+              className="stm-sync-box absolute left-0 top-0 w-[14px] h-[112px] rounded-r-lg border flex flex-col items-center justify-between py-2"
               style={{
-                borderColor: isOrange ? 'rgba(217,140,86,0.38)' : `rgba(${borderRgb}, ${allStopped ? 0.28 : 0.52})`,
+                borderColor: isOrange ? 'rgba(217,140,86,0.42)' : `rgba(${borderRgb}, ${allStopped ? 0.30 : 0.56})`,
                 background: isOrange
-                  ? 'linear-gradient(180deg, #7c4a2b 0%, #4a2816 50%, #210f08 100%)'
-                  : `linear-gradient(180deg, rgba(${borderRgb}, 0.42) 0%, ${syncCardBg} 55%, #0f172a 100%)`,
+                  ? 'linear-gradient(90deg, #210f08 0%, #5c321c 48%, #341a0d 100%)'
+                  : `linear-gradient(90deg, #0b0e17 0%, ${syncCardBg} 52%, #1e293b 100%)`,
+                boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.85)',
               }}
-            />
-            {/* Moving lever shaft + crimson-RED ball knob (always preserved!) */}
-            <motion.div
-              animate={{ rotate: leverPulled ? 124 : 0 }}
-              transition={{ type: 'spring', stiffness: 250, damping: 16 }}
-              style={{ transformOrigin: 'center bottom' }}
-              className="absolute top-[6px] flex flex-col items-center"
             >
+              <div className="w-1.5 h-1.5 rounded-full bg-white/25" />
+              {/* Recessed vertical slide channel slot */}
+              <div className="w-[4px] flex-1 my-1 rounded-full bg-black/95 border border-white/10" />
+              <div className="w-1.5 h-1.5 rounded-full bg-white/25" />
+            </div>
+
+            {/* Vertically Sliding Carriage + Open Hand-Gap Bail + Elongated Crimson-Red Industrial Grip Bar */}
+            <motion.div
+              animate={{ y: leverPulled ? 62 : 0 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+              style={{ willChange: 'transform' }}
+              className="relative left-[2px] top-[6px] flex items-center"
+            >
+              {/* Metallic sliding block inside rail */}
               <div
-                className="w-7 h-7 rounded-full border border-red-100/65"
+                className="w-[10px] h-[28px] rounded-sm border border-white/30 shadow-md"
                 style={{
-                  background: 'radial-gradient(circle at 30% 26%, #fca5a5 0%, #dc2626 38%, #7f1d1d 76%, #3b0a0a 100%)',
-                  boxShadow:
-                    isOrange || allStopped
-                      ? '0 0 8px rgba(153,27,27,0.45), inset 0 1px 3px rgba(254,226,226,0.35)'
-                      : '0 0 16px rgba(239,68,68,0.72), inset 0 1px 4px rgba(254,226,226,0.6)',
+                  background: 'linear-gradient(180deg, #cbd5e1 0%, #64748b 50%, #334155 100%)',
                 }}
               />
-              <div className="w-2.5 h-[56px] bg-gradient-to-r from-[#57534e] via-[#d1d5db] to-[#3f3f46] rounded-b-sm" />
+              {/* Two parallel horizontal steel struts leaving an open hand-grip gap */}
+              <div className="flex flex-col justify-between h-[24px] w-[18px] -ml-[1px]">
+                <div className="w-full h-[5px] bg-gradient-to-b from-[#e2e8f0] via-[#64748b] to-[#1e293b] rounded-r-sm" />
+                <div className="w-full h-[5px] bg-gradient-to-b from-[#cbd5e1] via-[#475569] to-[#0f172a] rounded-r-sm" />
+              </div>
+              {/* Elongated Vertical Crimson-Red High-Tech Electrical Grip Handle */}
+              <div
+                className="relative -ml-[2px] w-[13px] h-[36px] rounded-full border border-red-100/65 flex flex-col items-center justify-center gap-[4px]"
+                style={{
+                  background: 'linear-gradient(90deg, #7f1d1d 0%, #ef4444 38%, #dc2626 65%, #450a0a 100%)',
+                  boxShadow:
+                    isOrange || allStopped
+                      ? '0 2px 10px rgba(0,0,0,0.72), inset 0 1px 2px rgba(254,226,226,0.3)'
+                      : '0 0 14px rgba(239,68,68,0.62), inset 0 1px 3px rgba(254,226,226,0.48)',
+                }}
+              >
+                <div className="w-[7px] h-[1.5px] rounded-full bg-red-950/60" />
+                <div className="w-[7px] h-[1.5px] rounded-full bg-red-950/60" />
+                <div className="w-[7px] h-[1.5px] rounded-full bg-red-950/60" />
+                <div className="w-[7px] h-[1.5px] rounded-full bg-red-950/60" />
+              </div>
             </motion.div>
           </div>
         </div>

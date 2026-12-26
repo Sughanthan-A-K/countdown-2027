@@ -2631,36 +2631,36 @@ export default function TimeLoopExperience({
               key={activeWipe.id}
               initial={{
                 x: isFinal ? '-152vw' : '-128vw',
-                y: isFinal ? '-3vh' : '-6vh',
-                rotateZ: isFinal ? -8 : -9,
-                rotateY: isFinal ? 10 : 14,
-                scale: isFinal ? 1.0 : 0.95,
+                y: isFinal ? '2vh' : '3vh',
+                rotateZ: isFinal ? -12 : -14,
+                rotateY: isFinal ? 14 : 18,
+                scale: isFinal ? 1.0 : 0.96,
                 opacity: 1,
               }}
               animate={
                 isFinal
                   ? {
-                      x: ['-152vw', '-76vw', '0vw', '76vw', '152vw'],
-                      y: ['-3vh', '2vh', '-1vh', '2.5vh', '5vh'],
-                      rotateZ: [-8, 3, -2, 4, -6],
-                      rotateY: [10, -4, 3, -5, -10],
-                      scale: [1.0, 1.02, 1.04, 1.02, 1.0],
+                      x: ['-152vw', '-44vw', '0vw', '44vw', '152vw'],
+                      y: ['2vh', '-1vh', '0vh', '1vh', '3vh'],
+                      rotateZ: [-12, -4, 0, 4, 12],
+                      rotateY: [14, 5, 0, -5, -14],
+                      scale: [1.0, 1.02, 1.05, 1.02, 1.0],
                       opacity: 1,
                     }
                   : {
-                      x: ['-128vw', '-64vw', '0vw', '64vw', '128vw'],
-                      y: ['-6vh', '2.5vh', '-2vh', '3.5vh', '8vh'],
-                      rotateZ: [-9, 4, -3, 5, -7],
-                      rotateY: [14, -5, 4, -6, -14],
-                      scale: [0.95, 1.01, 1.03, 1.0, 0.94],
+                      x: ['-128vw', '-38vw', '0vw', '38vw', '128vw'],
+                      y: ['3vh', '-1.5vh', '0vh', '1.5vh', '4vh'],
+                      rotateZ: [-14, -5, 0, 5, 14],
+                      rotateY: [18, 6, 0, -6, -18],
+                      scale: [0.96, 1.02, 1.04, 1.02, 0.95],
                       opacity: 1,
                     }
               }
               exit={{ opacity: 0 }}
               transition={{
                 duration: activeWipe.durMs / 1000,
-                times: [0, 0.25, 0.5, 0.75, 1],
-                ease: 'linear',
+                times: [0, 0.28, 0.5, 0.72, 1],
+                ease: 'easeInOut',
               }}
               style={{ transformStyle: 'preserve-3d', willChange: 'transform', backfaceVisibility: 'hidden' }}
               className="fixed inset-0 z-[430] pointer-events-none flex items-center justify-center"
