@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import GandhiPic from './GandhiPic';
-import GalaxyEnergyRayLayer, { PLANET_ORDER } from './GalaxyEnergyRayLayer';
+import GalaxyEnergyRayLayer, { PLANET_ORDER, getPlanetOrderIdx } from './GalaxyEnergyRayLayer';
 import { addDays, formatDate, getDaysRemaining } from '../utils/date';
 
 const PRELOAD_IMAGES = [
@@ -1349,9 +1349,9 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
               raySegments={raySegments}
             />
 
-            {/* Planet 6 (Order #5): Ultra-Far Pale Blue Dot (Earth / Home) */}
+            {/* Planet 6: Ultra-Far Pale Blue Dot (Earth / Home) */}
             {(() => {
-              const idx = 5;
+              const idx = getPlanetOrderIdx('earth');
               const meta = PLANET_ORDER[idx];
               const isCompleted = idx < completedCount && completedCount < PLANET_ORDER.length;
               const isActiveReady = navStarted && planetReady && idx === activePlanetIdx && idx >= completedCount;
@@ -1390,9 +1390,9 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
               );
             })()}
 
-            {/* Planet 5 (Order #4): Far Ruby-Gold Ringed Dwarf (exact 3-layer back-ring -> planet -> front-ring wrap!) */}
+            {/* Planet 5: Far Ruby-Gold Ringed Dwarf (exact 3-layer back-ring -> planet -> front-ring wrap!) */}
             {(() => {
-              const idx = 4;
+              const idx = getPlanetOrderIdx('ruby');
               const meta = PLANET_ORDER[idx];
               const isCompleted = idx < completedCount;
               const isActiveReady = navStarted && planetReady && idx === activePlanetIdx && !isCompleted;
@@ -1442,9 +1442,9 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
               );
             })()}
 
-            {/* Planet 3 (Order #3): Vivid Amethyst-Violet Ice Giant */}
+            {/* Planet 3: Vivid Amethyst-Violet Ice Giant */}
             {(() => {
-              const idx = 3;
+              const idx = getPlanetOrderIdx('violet');
               const meta = PLANET_ORDER[idx];
               const isCompleted = idx < completedCount;
               const isActiveReady = navStarted && planetReady && idx === activePlanetIdx && !isCompleted;
@@ -1489,9 +1489,9 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
               );
             })()}
 
-            {/* Planet 2 (Order #1): Radiant Emerald-Turquoise & Azure Ocean World */}
+            {/* Planet 2: Radiant Emerald-Turquoise & Azure Ocean World */}
             {(() => {
-              const idx = 1;
+              const idx = getPlanetOrderIdx('ocean');
               const meta = PLANET_ORDER[idx];
               const isCompleted = idx < completedCount;
               const isActiveReady = navStarted && planetReady && idx === activePlanetIdx && !isCompleted;
@@ -1536,9 +1536,9 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
               );
             })()}
 
-            {/* Planet 1 (Order #0): Golden Honey Saturn-Style Ringed Gas Giant */}
+            {/* Planet 1: Golden Honey Saturn-Style Ringed Gas Giant */}
             {(() => {
-              const idx = 0;
+              const idx = getPlanetOrderIdx('saturn');
               const meta = PLANET_ORDER[idx];
               const isCompleted = idx < completedCount;
               const isActiveReady = navStarted && planetReady && idx === activePlanetIdx && !isCompleted;
@@ -1597,9 +1597,9 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
               );
             })()}
 
-            {/* Planet 4 (Order #2): Fiery Terracotta / Coral World */}
+            {/* Planet 4: Fiery Terracotta / Coral World */}
             {(() => {
-              const idx = 2;
+              const idx = getPlanetOrderIdx('terracotta');
               const meta = PLANET_ORDER[idx];
               const isCompleted = idx < completedCount;
               const isActiveReady = navStarted && planetReady && idx === activePlanetIdx && !isCompleted;
