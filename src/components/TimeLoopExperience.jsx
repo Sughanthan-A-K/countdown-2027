@@ -1903,13 +1903,13 @@ export default function TimeLoopExperience({
           100% { transform: translateY(100vh); opacity: 0; }
         }
         @keyframes tl-timeline-glitch-loop {
-          0%, 82%, 100% { transform: translate3d(0, 0, 0); filter: brightness(1) contrast(1); }
-          84% { transform: translate3d(-4px, 1px, 0); filter: brightness(1.22) contrast(1.18); }
-          86% { transform: translate3d(4px, -1px, 0); filter: brightness(0.86) contrast(1.24); }
-          88% { transform: translate3d(-2px, 0, 0); filter: brightness(1.14) contrast(1.1); }
-          90% { transform: translate3d(0, 0, 0); filter: brightness(1) contrast(1); }
-          95% { transform: translate3d(2px, -1px, 0); filter: brightness(1.12); }
-          97% { transform: translate3d(-1px, 0, 0); filter: brightness(0.94); }
+          0%, 82%, 100% { transform: translate3d(0, 0, 0); }
+          84% { transform: translate3d(-4px, 1px, 0); }
+          86% { transform: translate3d(4px, -1px, 0); }
+          88% { transform: translate3d(-2px, 0, 0); }
+          90% { transform: translate3d(0, 0, 0); }
+          95% { transform: translate3d(2px, -1px, 0); }
+          97% { transform: translate3d(-1px, 0, 0); }
         }
       `}</style>
 
@@ -2508,7 +2508,7 @@ export default function TimeLoopExperience({
         <div
           style={{
             animation: 'tl-timeline-glitch-loop 2.1s steps(1, end) infinite',
-            willChange: 'transform, filter',
+            willChange: 'transform',
           }}
           className={`absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden ${
             tmInFront && introPhase === 'glitch' ? 'z-20' : 'z-0'
@@ -2632,39 +2632,23 @@ export default function TimeLoopExperience({
             <motion.div
               key={activeWipe.id}
               initial={{
-                x: isFinal ? '-152vw' : '-128vw',
+                x: isFinal ? '-145vw' : '-124vw',
                 y: isFinal ? '2vh' : '3vh',
-                rotateZ: isFinal ? -12 : -14,
-                rotateY: isFinal ? 14 : 18,
-                scale: isFinal ? 1.0 : 0.96,
+                rotateZ: isFinal ? -8 : -11,
                 opacity: 1,
               }}
-              animate={
-                isFinal
-                  ? {
-                      x: ['-152vw', '-44vw', '0vw', '44vw', '152vw'],
-                      y: ['2vh', '-1vh', '0vh', '1vh', '3vh'],
-                      rotateZ: [-12, -4, 0, 4, 12],
-                      rotateY: [14, 5, 0, -5, -14],
-                      scale: [1.0, 1.02, 1.05, 1.02, 1.0],
-                      opacity: 1,
-                    }
-                  : {
-                      x: ['-128vw', '-38vw', '0vw', '38vw', '128vw'],
-                      y: ['3vh', '-1.5vh', '0vh', '1.5vh', '4vh'],
-                      rotateZ: [-14, -5, 0, 5, 14],
-                      rotateY: [18, 6, 0, -6, -18],
-                      scale: [0.96, 1.02, 1.04, 1.02, 0.95],
-                      opacity: 1,
-                    }
-              }
+              animate={{
+                x: isFinal ? '145vw' : '124vw',
+                y: isFinal ? '-2vh' : '-2vh',
+                rotateZ: isFinal ? 8 : 11,
+                opacity: 1,
+              }}
               exit={{ opacity: 0 }}
               transition={{
                 duration: activeWipe.durMs / 1000,
-                times: [0, 0.28, 0.5, 0.72, 1],
-                ease: 'easeInOut',
+                ease: 'linear',
               }}
-              style={{ transformStyle: 'preserve-3d', willChange: 'transform', backfaceVisibility: 'hidden' }}
+              style={{ willChange: 'transform', backfaceVisibility: 'hidden', transform: 'translateZ(0)' }}
               className="fixed inset-0 z-[430] pointer-events-none flex items-center justify-center"
             >
               <div
@@ -2672,11 +2656,12 @@ export default function TimeLoopExperience({
                   background: wt.cardGradient || wt.cardBg,
                   borderColor: wt.border,
                   color: wt.text,
+                  transform: 'translateZ(0)',
                 }}
                 className={
                   isFinal
-                    ? 'relative w-[138vw] min-w-[138vw] h-[138vh] min-h-[138vh] rounded-[48px] border-[3px] flex flex-col items-center justify-center overflow-hidden shadow-[0_0_120px_rgba(0,0,0,0.95)]'
-                    : 'relative w-[104vw] max-w-[540px] h-[82vh] max-h-[710px] rounded-[42px] border-[2.5px] flex flex-col items-center justify-center overflow-hidden shadow-[0_38px_90px_rgba(0,0,0,0.62)]'
+                    ? 'relative w-[138vw] min-w-[138vw] h-[138vh] min-h-[138vh] rounded-[48px] border-[3px] flex flex-col items-center justify-center overflow-hidden shadow-[0_0_60px_rgba(0,0,0,0.85)]'
+                    : 'relative w-[104vw] max-w-[540px] h-[82vh] max-h-[710px] rounded-[42px] border-[2.5px] flex flex-col items-center justify-center overflow-hidden shadow-[0_20px_44px_rgba(0,0,0,0.5)]'
                 }
               >
                 <EraCardArtwork id={activeWipe.id} />
