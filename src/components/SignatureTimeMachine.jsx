@@ -1068,20 +1068,21 @@ export default function SignatureTimeMachine({
 
           {/* ICONIC LUNAR-STYLE INDUSTRIAL BATTERY CANISTER POD (Left flank — roll-cage handle, 6 stacked glowing ribbed cells, heavy base & CAUTION tag!) */}
           {(() => {
-            const batteryPct = isOrange
-              ? 0
-              : batteryLevel !== null
+            const batteryPct =
+              batteryLevel !== null
                 ? Math.max(0, Math.min(100, batteryLevel))
-                : powerTier === 'off'
+                : isOrange
                   ? 0
-                  : powerTier === 'critical'
-                    ? 24
-                    : powerTier === 'weak'
-                      ? 58
-                      : 100;
+                  : powerTier === 'off'
+                    ? 0
+                    : powerTier === 'critical'
+                      ? 24
+                      : powerTier === 'weak'
+                        ? 58
+                        : 100;
             const activeCells = batteryPct <= 0 ? 0 : Math.ceil((batteryPct / 100) * 6);
-            const isCrit = batteryPct > 0 && batteryPct <= 28;
-            const isMid = batteryPct > 28 && batteryPct <= 58;
+            const isCrit = batteryPct > 0 && batteryPct <= 32;
+            const isMid = batteryPct > 32 && batteryPct <= 58;
             const isBurnt = batteryPct === 0;
             const cellColorOn = isCrit
               ? 'linear-gradient(90deg, #991b1b 0%, #ef4444 35%, #fca5a5 52%, #dc2626 78%, #7f1d1d 100%)'

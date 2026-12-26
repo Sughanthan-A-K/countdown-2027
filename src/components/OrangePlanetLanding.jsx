@@ -55,9 +55,13 @@ const AMBIENT_EMBERS = Array.from({ length: 16 }, (_, i) => ({
 function CrashedOrangeTimeMachine({ landed, timelineLabel }) {
   const [leverPulled, setLeverPulled] = useState(false);
   const [isAttempting, setIsAttempting] = useState(false);
+  const [pullCount, setPullCount] = useState(0); // 0 -> 28% RED, 1 -> 16% RED, 2 -> 6% RED, 3+ -> 0% DEAD!
   const [sparkBurst, setSparkBurst] = useState(0);
   const [signalGlitch, setSignalGlitch] = useState(false);
   const [dimFlicker, setDimFlicker] = useState(false);
+
+  const batteryLevel = pullCount === 0 ? 28 : pullCount === 1 ? 16 : pullCount === 2 ? 6 : 0;
+  const isBatteryDead = batteryLevel === 0;
 
   const audioCtxRef = useRef(null);
   const timersRef = useRef([]);
@@ -69,9 +73,9 @@ function CrashedOrangeTimeMachine({ landed, timelineLabel }) {
     };
   }, []);
 
-  // Occasional subtle ambient flicker / spark on the crashed powerless machine
+  // Occasional subtle ambient flicker / spark ONLY while a tiny drop of RED battery remains!
   useEffect(() => {
-    if (!landed) return;
+    if (!landed || isBatteryDead) return;
     let alive = true;
     let t = null;
     const pulse = () => {
@@ -81,17 +85,17 @@ function CrashedOrangeTimeMachine({ landed, timelineLabel }) {
         setDimFlicker(true);
         setTimeout(() => alive && setDimFlicker(false), 120 + Math.random() * 140);
       }
-      if (roll < 0.24) {
+      if (roll < 0.22) {
         setSparkBurst((c) => c + 1);
       }
-      t = setTimeout(pulse, 1500 + Math.random() * 2300);
+      t = setTimeout(pulse, 1700 + Math.random() * 2400);
     };
-    t = setTimeout(pulse, 1200);
+    t = setTimeout(pulse, 1300);
     return () => {
       alive = false;
       clearTimeout(t);
     };
-  }, [landed]);
+  }, [landed, isBatteryDead]);
 
   const playSound = (type) => {
     try {
@@ -153,13 +157,22 @@ function CrashedOrangeTimeMachine({ landed, timelineLabel }) {
 
   const triggerLever = () => {
     if (isAttempting || !landed) return;
-    if (navigator.vibrate) navigator.vibrate([22, 18]);
 
     setLeverPulled(true);
     setIsAttempting(true);
     playSound('lever');
-
     timersRef.current.push(setTimeout(() => setLeverPulled(false), 380));
+
+    // After 3 pulls, battery is 0% DEAD — dry mechanical clunk ONLY (no sparks, no power, no glitch!)
+    if (isBatteryDead) {
+      if (navigator.vibrate) navigator.vibrate(14);
+      timersRef.current.push(setTimeout(() => setIsAttempting(false), 480));
+      return;
+    }
+
+    const nextPull = pullCount + 1;
+    if (navigator.vibrate) navigator.vibrate([22, 18]);
+
     timersRef.current.push(setTimeout(() => playSound('sputter'), 110));
     timersRef.current.push(
       setTimeout(() => {
@@ -167,20 +180,21 @@ function CrashedOrangeTimeMachine({ landed, timelineLabel }) {
         setSparkBurst((c) => c + 1);
         setSignalGlitch(true);
         setDimFlicker(true);
-        if (navigator.vibrate) navigator.vibrate([36, 20, 28]);
-      }, 560)
+        setPullCount(nextPull); // Drains RED battery step-by-step on every pull (3rd pull hits 0%!)
+        if (navigator.vibrate) navigator.vibrate([32, 18, 24]);
+      }, 540)
     );
     timersRef.current.push(
       setTimeout(() => {
         setDimFlicker(false);
-        setSparkBurst((c) => c + 1);
+        if (nextPull < 3) setSparkBurst((c) => c + 1);
       }, 780)
     );
     timersRef.current.push(
       setTimeout(() => {
         setSignalGlitch(false);
         setIsAttempting(false);
-      }, 1350)
+      }, 1250)
     );
   };
 
@@ -202,7 +216,8 @@ function CrashedOrangeTimeMachine({ landed, timelineLabel }) {
         crashedAngle={-15}
         installedCrystals={{ hex: false, circle: false, tri: false }}
         clocksRunning={{ left: false, right: false, outer: false }}
-        powerTier="off"
+        batteryLevel={batteryLevel}
+        powerTier={isBatteryDead ? 'off' : 'critical'}
         timelineLabel={timelineLabel}
         leverPulled={leverPulled}
         isAttempting={isAttempting}

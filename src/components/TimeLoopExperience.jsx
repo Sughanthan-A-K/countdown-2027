@@ -1804,16 +1804,16 @@ export default function TimeLoopExperience({
     earth: 0.96,
     cosmos: 1,
   };
-  // Electrical battery drains steadily across reverse time travel (100% GREEN -> YELLOW -> RED -> 0% DEAD on Galaxy!)
+  // Electrical battery drains steadily across reverse time travel (100% GREEN -> YELLOW -> faint dying 28% RED on Galaxy/Orange!)
   const eraBatteryMap = {
     present: 100,
-    '20c': 82,
-    renaissance: 64,
-    ancient: 46,
-    ice: 30,
-    dino: 18,
-    earth: 7,
-    cosmos: 0,
+    '20c': 84,
+    renaissance: 68,
+    ancient: 54,
+    ice: 44,
+    dino: 36,
+    earth: 32,
+    cosmos: 28,
   };
   const dec31BatteryLevel = introPhase === 'glitch' ? 100 : (eraBatteryMap[eraId] ?? 0);
   const baseCardReveal = Math.min(0.32, Math.max(0, (latestCardIdx - 2) / 34) * 0.32);
@@ -2000,7 +2000,7 @@ export default function TimeLoopExperience({
                     installedCrystals={installedCrystals}
                     chargingCrystal={chargingCrystal}
                     clocksRunning={clocksRunning}
-                    batteryLevel={0}
+                    batteryLevel={28}
                     powerTier={machinePower}
                     dimFlicker={machineFlicker}
                     timelineLabel={SHARED_TIMELINE_LABEL}
