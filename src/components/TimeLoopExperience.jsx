@@ -1024,10 +1024,10 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
+      initial={false}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.25 }}
+      transition={{ duration: 0.2 }}
       style={{
         perspective: '1300px',
         backgroundColor: galaxyCutReady ? '#010208' : activeTheme.bg,
@@ -1237,40 +1237,44 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
         </div>
       )}
 
-      {/* Progressive Accelerating Pouring Card Stack */}
+      {/* Progressive Accelerating Pouring Card Stack — matches CalendarPage pt-4 wrapper for 0px jump! */}
       {!galaxyCutReady && (
-        <div className="relative z-10 w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px]">
-          {cards.map((card, i) => {
-            const isFirstBase = card.index === 0;
-            return (
-              <motion.div
-                key={card.id}
-                initial={
-                  isFirstBase
-                    ? { x: 0, y: 0, rotateZ: 0, scale: 1, opacity: 1 }
-                    : {
-                        x: card.fly.x,
-                        y: card.fly.y,
-                        rotateZ: card.fly.rotStart,
-                        scale: 1.1,
-                        opacity: 0.96,
-                      }
-                }
-                animate={{
-                  x: 0,
-                  y: 0,
-                  rotateZ: isFirstBase ? 0 : card.fly.rotLand,
-                  scale: 1,
-                  opacity: 1,
-                }}
-                transition={{ duration: getCardFlyDuration(card.index), ease: [0.22, 1, 0.36, 1] }}
-                style={{ zIndex: 10 + i }}
-                className="absolute inset-0"
-              >
-                <RealDeckCard card={card} isDarkMode={isDarkMode} />
-              </motion.div>
-            );
-          })}
+        <div className="relative z-10 w-full max-w-[400px] h-[60vh] min-h-[450px] flex items-center justify-center">
+          <div className="relative pt-4 w-full flex justify-center">
+            <div className="relative w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px]">
+              {cards.map((card, i) => {
+                const isFirstBase = card.index === 0;
+                return (
+                  <motion.div
+                    key={card.id}
+                    initial={
+                      isFirstBase
+                        ? { x: 0, y: 0, rotateZ: 0, scale: 1, opacity: 1 }
+                        : {
+                            x: card.fly.x,
+                            y: card.fly.y,
+                            rotateZ: card.fly.rotStart,
+                            scale: 1.1,
+                            opacity: 0.96,
+                          }
+                    }
+                    animate={{
+                      x: 0,
+                      y: 0,
+                      rotateZ: isFirstBase ? 0 : card.fly.rotLand,
+                      scale: 1,
+                      opacity: 1,
+                    }}
+                    transition={{ duration: getCardFlyDuration(card.index), ease: [0.22, 1, 0.36, 1] }}
+                    style={{ zIndex: 10 + i }}
+                    className="absolute inset-0"
+                  >
+                    <RealDeckCard card={card} isDarkMode={isDarkMode} />
+                  </motion.div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
 

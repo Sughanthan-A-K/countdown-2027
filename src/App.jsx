@@ -1858,7 +1858,12 @@ function App() {
 
                     if (navigator.vibrate) navigator.vibrate([50]);
                   }}
-                  className={`absolute top-8 right-24 z-[250] p-3 rounded-full border-2 shadow-md ${
+                  style={
+                    showTimeLoop
+                      ? { opacity: 0, pointerEvents: 'none', transition: 'opacity 2.4s ease-out 0.35s' }
+                      : undefined
+                  }
+                  className={`absolute top-8 right-24 ${showTimeLoop ? 'z-[420]' : 'z-[250]'} p-3 rounded-full border-2 shadow-md ${
                     isDarkMode 
                       ? 'bg-neutral-900 border-neutral-400 text-neutral-200 hover:bg-neutral-800' 
                       : 'bg-white border-neutral-800 text-neutral-800 hover:bg-neutral-100'
@@ -1873,7 +1878,10 @@ function App() {
                 onClick={toggleTheme}
                 initial={{ opacity: 1, x: 0, y: 0, scale: 1, rotate: 0 }}
                 animate={
-                  isDec16Card && lokiCrackStage >= 4 ? {
+                  showTimeLoop ? {
+                    opacity: 0,
+                    transition: { duration: 2.4, delay: 0.35, ease: 'easeOut' }
+                  } : isDec16Card && lokiCrackStage >= 4 ? {
                     opacity: 0,
                     x: 200,
                     y: -180,
@@ -1889,9 +1897,9 @@ function App() {
                   }
                 }
                 style={{
-                  pointerEvents: isDec16Card && lokiCrackStage >= 4 ? 'none' : 'auto'
+                  pointerEvents: showTimeLoop || (isDec16Card && lokiCrackStage >= 4) ? 'none' : 'auto'
                 }}
-                className={`absolute top-8 right-8 z-[50] p-3 rounded-full border-2 shadow-md ${
+                className={`absolute top-8 right-8 ${showTimeLoop ? 'z-[420]' : 'z-[50]'} p-3 rounded-full border-2 shadow-md ${
                   isDarkMode 
                     ? 'bg-neutral-900 border-neutral-400 text-neutral-200 hover:bg-neutral-800' 
                     : 'bg-white border-neutral-800 text-neutral-800 hover:bg-neutral-100'
@@ -1927,7 +1935,10 @@ function App() {
                 onClick={handleInfoClick}
                 initial={{ opacity: 1, x: 0, y: 0, scale: 1, rotate: 0 }}
                 animate={
-                  isDec16Card && lokiCrackStage >= 4 ? {
+                  showTimeLoop ? {
+                    opacity: 0,
+                    transition: { duration: 2.4, delay: 0.35, ease: 'easeOut' }
+                  } : isDec16Card && lokiCrackStage >= 4 ? {
                     opacity: 0,
                     x: -200,
                     y: -180,
@@ -1943,9 +1954,9 @@ function App() {
                   }
                 }
                 style={{
-                  pointerEvents: isDec16Card && lokiCrackStage >= 4 ? 'none' : 'auto'
+                  pointerEvents: showTimeLoop || (isDec16Card && lokiCrackStage >= 4) ? 'none' : 'auto'
                 }}
-                className={`absolute top-8 left-8 z-[50] p-3 rounded-full border-2 shadow-md ${
+                className={`absolute top-8 left-8 ${showTimeLoop ? 'z-[420]' : 'z-[50]'} p-3 rounded-full border-2 shadow-md ${
                   isDarkMode 
                     ? 'bg-neutral-900 border-neutral-400 text-neutral-200 hover:bg-neutral-800' 
                     : 'bg-white border-neutral-800 text-neutral-800 hover:bg-neutral-100'
@@ -1967,7 +1978,12 @@ function App() {
                       }
                     }
                   }}
-                  className={`absolute top-8 left-24 z-[250] p-3 rounded-full border-2 shadow-md flex items-center justify-center ${
+                  style={
+                    showTimeLoop
+                      ? { opacity: 0, pointerEvents: 'none', transition: 'opacity 2.4s ease-out 0.35s' }
+                      : undefined
+                  }
+                  className={`absolute top-8 left-24 ${showTimeLoop ? 'z-[420]' : 'z-[250]'} p-3 rounded-full border-2 shadow-md flex items-center justify-center ${
                     isDarkMode 
                       ? 'bg-neutral-900 border-neutral-400 text-neutral-200 hover:bg-neutral-800' 
                       : 'bg-white border-neutral-800 text-neutral-800 hover:bg-neutral-100'
