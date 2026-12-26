@@ -1,7 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-
-const REEL_SYMBOLS = ['2', '0', '7', '★', '✦', '9', '4', '1'];
+import { motion } from 'framer-motion';
 
 // Exact same seeded Mulberry32 PRNG as TimeLoopExperience so the sky stars match 100%!
 const createRng = (seed) => {
@@ -45,28 +43,544 @@ const AMBIENT_EMBERS = Array.from({ length: 18 }, (_, i) => ({
   delay: (i * 0.45) % 4,
 }));
 
+// Precision centered gear SVG (teeth generated mathematically so it rotates strictly around center!)
+function GearSVG({ size, teeth = 10, color = '#7c4a2d', inner = '#1e0e08', dur = 18, reverse = false, boosted = false }) {
+  const pts = useMemo(() => {
+    const out = [];
+    const rOuter = 46;
+    const rInner = 37;
+    const step = (Math.PI * 2) / teeth;
+    for (let i = 0; i < teeth; i++) {
+      const a0 = i * step;
+      const a1 = a0 + step * 0.22;
+      const a2 = a0 + step * 0.48;
+      const a3 = a0 + step * 0.7;
+      out.push(`${(50 + Math.cos(a0) * rInner).toFixed(1)},${(50 + Math.sin(a0) * rInner).toFixed(1)}`);
+      out.push(`${(50 + Math.cos(a1) * rOuter).toFixed(1)},${(50 + Math.sin(a1) * rOuter).toFixed(1)}`);
+      out.push(`${(50 + Math.cos(a2) * rOuter).toFixed(1)},${(50 + Math.sin(a2) * rOuter).toFixed(1)}`);
+      out.push(`${(50 + Math.cos(a3) * rInner).toFixed(1)},${(50 + Math.sin(a3) * rInner).toFixed(1)}`);
+    }
+    return out.join(' ');
+  }, [teeth]);
+
+  return (
+    <motion.div
+      animate={{ rotate: reverse ? [0, -360] : [0, 360] }}
+      transition={{ duration: boosted ? dur * 0.22 : dur, repeat: Infinity, ease: 'linear' }}
+      style={{ width: size, height: size, transformOrigin: '50% 50%', willChange: 'transform' }}
+      className="pointer-events-none select-none"
+    >
+      <svg viewBox="0 0 100 100" className="w-full h-full">
+        <polygon points={pts} fill={color} stroke="#3f2114" strokeWidth="1.5" />
+        <circle cx="50" cy="50" r="24" fill={inner} stroke={color} strokeWidth="3" />
+        <circle cx="50" cy="50" r="8" fill={color} />
+      </svg>
+    </motion.div>
+  );
+}
+
+/**
+ * Ancient-yet-Advanced Alien Time Reactor (Orange Planet Stage 2)
+ * - 3 vertical rotating circular crystal mechanisms:
+ *     1. Hexagonal Crystal (installed · amber-gold glow)
+ *     2. Circular Crystal  (installed · cyan-teal glow)
+ *     3. Triangular Crystal (MISSING · visibly damaged, empty socket, sparks & warning flicker!)
+ * - Vintage mechanical side lever: pulling triggers a damaged ignition attempt -> top two spin up,
+ *   energy hits the broken triangular socket -> spark burst + signal glitch + power-down hum!
+ */
+function AlienTimeMachine({ landed }) {
+  const [leverPulled, setLeverPulled] = useState(false);
+  const [isAttempting, setIsAttempting] = useState(false);
+  const [sparkBurst, setSparkBurst] = useState(0);
+  const [signalGlitch, setSignalGlitch] = useState(false);
+  const [dimFlicker, setDimFlicker] = useState(false);
+
+  const leverDragStartRef = useRef(null);
+  const audioCtxRef = useRef(null);
+  const timersRef = useRef([]);
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach(clearTimeout);
+      timersRef.current = [];
+    };
+  }, []);
+
+  // Occasional subtle ambient flicker / spark on the damaged machine
+  useEffect(() => {
+    if (!landed) return;
+    let alive = true;
+    let t = null;
+    const pulse = () => {
+      if (!alive) return;
+      const roll = Math.random();
+      if (roll < 0.35) {
+        setDimFlicker(true);
+        setTimeout(() => alive && setDimFlicker(false), 110 + Math.random() * 140);
+      }
+      if (roll < 0.22) {
+        setSparkBurst((c) => c + 1);
+      }
+      t = setTimeout(pulse, 1400 + Math.random() * 2200);
+    };
+    t = setTimeout(pulse, 1200);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [landed]);
+
+  const playSound = (type) => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current) audioCtxRef.current = new AudioCtx();
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const now = ctx.currentTime;
+
+      if (type === 'lever') {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(110, now);
+        osc.frequency.exponentialRampToValueAtTime(52, now + 0.16);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.07, now + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.19);
+      } else if (type === 'charge') {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.72);
+        osc.frequency.exponentialRampToValueAtTime(75, now + 1.25);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.055, now + 0.3);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.28);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 1.3);
+      } else if (type === 'short') {
+        // Short-circuit crackle zap
+        const dur = 0.28;
+        const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const f = ctx.createBiquadFilter();
+        f.type = 'bandpass';
+        f.frequency.setValueAtTime(1600, now);
+        f.Q.setValueAtTime(2.5, now);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.09, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        src.connect(f);
+        f.connect(g);
+        g.connect(ctx.destination);
+        src.start(now);
+      }
+    } catch (_) {}
+  };
+
+  const triggerLever = () => {
+    if (isAttempting || !landed) return;
+    if (navigator.vibrate) navigator.vibrate([25, 20, 35]);
+
+    setLeverPulled(true);
+    setIsAttempting(true);
+    playSound('lever');
+
+    timersRef.current.push(setTimeout(() => setLeverPulled(false), 380));
+    timersRef.current.push(setTimeout(() => playSound('charge'), 120));
+
+    // At peak energy surge, hit the missing triangular slot -> spark burst + signal glitch!
+    timersRef.current.push(
+      setTimeout(() => {
+        playSound('short');
+        setSparkBurst((c) => c + 1);
+        setSignalGlitch(true);
+        setDimFlicker(true);
+        if (navigator.vibrate) navigator.vibrate([50, 30, 40]);
+      }, 780)
+    );
+
+    timersRef.current.push(
+      setTimeout(() => {
+        setDimFlicker(false);
+        setSparkBurst((c) => c + 1);
+      }, 980)
+    );
+
+    timersRef.current.push(
+      setTimeout(() => {
+        setSignalGlitch(false);
+        setIsAttempting(false);
+      }, 1550)
+    );
+  };
+
+  const handleLeverDown = (e) => {
+    e.stopPropagation();
+    leverDragStartRef.current = e.clientY;
+  };
+  const handleLeverMove = (e) => {
+    if (leverDragStartRef.current === null) return;
+    if (e.clientY - leverDragStartRef.current > 22) {
+      leverDragStartRef.current = null;
+      triggerLever();
+    }
+  };
+  const handleLeverUp = (e) => {
+    e.stopPropagation();
+    if (leverDragStartRef.current !== null) {
+      leverDragStartRef.current = null;
+      triggerLever();
+    }
+  };
+
+  return (
+    <motion.div
+      initial={false}
+      animate={{
+        opacity: landed ? 1 : 0,
+        y: landed ? 0 : 48,
+        scale: landed ? 1 : 0.92,
+      }}
+      transition={{ duration: 0.9, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      className="relative z-20 mb-[8.5vh] flex items-end justify-center"
+    >
+      {/* Grounded Ambient Contact Shadow on Orange Dunes */}
+      <div
+        className="absolute -bottom-3 w-[280px] h-7 rounded-[50%] pointer-events-none"
+        style={{
+          background: 'radial-gradient(ellipse at center, rgba(20,6,2,0.92) 0%, rgba(44,11,4,0) 75%)',
+        }}
+      />
+
+      {/* Slowly Rotating Rear Mechanical Gears peeking out behind the reactor */}
+      <div className="absolute -left-9 top-[58px] opacity-80">
+        <GearSVG size={58} teeth={10} color="#6b3d24" inner="#160a05" dur={18} boosted={isAttempting} />
+      </div>
+      <div className="absolute -left-6 bottom-[78px] opacity-75">
+        <GearSVG size={44} teeth={8} color="#8b5536" inner="#160a05" dur={14} reverse boosted={isAttempting} />
+      </div>
+      <div className="absolute -right-7 bottom-[42px] opacity-75">
+        <GearSVG size={48} teeth={9} color="#704026" inner="#160a05" dur={20} reverse boosted={isAttempting} />
+      </div>
+
+      {/* Exposed Braided Metallic Wires & Cables connecting Reactor into the Orange Soil */}
+      <svg
+        viewBox="0 0 320 380"
+        className="absolute -inset-x-9 -bottom-4 w-[calc(100%+72px)] h-[calc(100%+16px)] pointer-events-none z-0"
+      >
+        {/* Left side power cables */}
+        <path d="M52,110 C12,135 8,215 38,295 C52,332 28,360 18,376" fill="none" stroke="#452718" strokeWidth="6" strokeLinecap="round" />
+        <path d="M52,110 C12,135 8,215 38,295 C52,332 28,360 18,376" fill="none" stroke="#a16207" strokeWidth="1.6" strokeDasharray="6 6" opacity="0.55" />
+        <path d="M56,228 C22,250 18,308 42,368" fill="none" stroke="#29150c" strokeWidth="5" strokeLinecap="round" />
+        {/* Right side exposed frayed cable */}
+        <path d="M268,246 C302,262 308,312 284,366" fill="none" stroke="#3b2013" strokeWidth="5.5" strokeLinecap="round" />
+        <path d="M268,286 C294,296 298,324 276,346" fill="none" stroke="#9a3412" strokeWidth="2.5" strokeLinecap="round" />
+      </svg>
+
+      {/* Main Vertical Alien Reactor Chassis */}
+      <div
+        className={`relative z-10 w-[236px] sm:w-[258px] rounded-t-[44px] rounded-b-[20px] border-2 border-[#a86a3d]/70 px-4 pt-3.5 pb-4 flex flex-col items-center shadow-[0_26px_65px_rgba(0,0,0,0.85),_inset_0_2px_14px_rgba(253,186,116,0.18)] transition-all duration-150 ${
+          signalGlitch ? 'translate-x-[1px]' : ''
+        }`}
+        style={{
+          background: 'linear-gradient(180deg, #3a2015 0%, #21110b 38%, #150a06 78%, #0d0503 100%)',
+        }}
+      >
+        {/* Subtle Armor Rivets */}
+        <div className="absolute top-5 left-5 w-1.5 h-1.5 rounded-full bg-amber-300/45" />
+        <div className="absolute top-5 right-5 w-1.5 h-1.5 rounded-full bg-amber-300/45" />
+        <div className="absolute bottom-4 left-4 w-1.5 h-1.5 rounded-full bg-orange-300/35" />
+        <div className="absolute bottom-4 right-4 w-1.5 h-1.5 rounded-full bg-orange-300/35" />
+
+        {/* Left & Right Glowing Vertical Energy Tubes running through the machine */}
+        <div className="absolute left-2.5 top-[78px] bottom-[34px] w-2.5 rounded-full bg-black/85 border border-amber-200/20 overflow-hidden flex flex-col">
+          <div className="h-[34%] bg-gradient-to-b from-amber-300/90 via-amber-400/75 to-amber-500/40 shadow-[0_0_8px_#f59e0b]" />
+          <div className="h-[34%] bg-gradient-to-b from-teal-300/85 via-cyan-400/75 to-cyan-500/30 shadow-[0_0_8px_#2dd4bf]" />
+          <div
+            className="flex-1 transition-opacity duration-100"
+            style={{
+              opacity: isAttempting ? 0.95 : dimFlicker ? 0.08 : 0.25,
+              background: 'linear-gradient(180deg, rgba(239,68,68,0.6) 0%, rgba(127,29,29,0.2) 100%)',
+            }}
+          />
+        </div>
+        <div className="absolute right-2.5 top-[78px] bottom-[34px] w-2.5 rounded-full bg-black/85 border border-amber-200/20 overflow-hidden flex flex-col">
+          <div className="h-[34%] bg-gradient-to-b from-amber-300/90 via-amber-400/75 to-amber-500/40 shadow-[0_0_8px_#f59e0b]" />
+          <div className="h-[34%] bg-gradient-to-b from-teal-300/85 via-cyan-400/75 to-cyan-500/30 shadow-[0_0_8px_#2dd4bf]" />
+          <div
+            className="flex-1 transition-opacity duration-100"
+            style={{
+              opacity: isAttempting ? 0.95 : dimFlicker ? 0.05 : 0.22,
+              background: 'linear-gradient(180deg, rgba(239,68,68,0.55) 0%, rgba(127,29,29,0.18) 100%)',
+            }}
+          />
+        </div>
+
+        {/* Central Broken / Unstable Timeline Signal Display */}
+        <div className="w-[88%] rounded-xl bg-black/85 border border-amber-400/35 px-2.5 py-2 mb-3 relative overflow-hidden shadow-inner">
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-[8px] font-bold tracking-[0.26em] uppercase text-amber-200/65">
+              Timeline
+            </span>
+            <span
+              className={`text-[8px] font-black tracking-[0.22em] uppercase transition-opacity ${
+                signalGlitch ? 'text-red-400' : dimFlicker ? 'text-red-500/35' : 'text-red-400/85'
+              }`}
+            >
+              {signalGlitch ? 'ERROR · FAULT' : 'UNSTABLE'}
+            </span>
+          </div>
+          {/* Oscilloscope waveform with visible BREAK in signal */}
+          <svg viewBox="0 0 160 22" className="w-full h-5 overflow-visible">
+            <path
+              d={
+                signalGlitch
+                  ? 'M0,11 L16,3 L26,18 L40,5 L54,19 L62,11'
+                  : 'M0,11 L18,11 L26,4 L34,17 L42,11 L62,11'
+              }
+              fill="none"
+              stroke="#fbbf24"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+            />
+            {/* Jagged dead gap representing missing crystal / broken portal link */}
+            <path
+              d={
+                signalGlitch
+                  ? 'M98,11 L110,2 L122,20 L138,4 L152,16 L160,11'
+                  : 'M98,11 L112,11 L120,16 L128,7 L136,11 L160,11'
+              }
+              fill="none"
+              stroke={signalGlitch ? '#ef4444' : '#f87171'}
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              opacity={dimFlicker ? 0.3 : 0.9}
+            />
+            {/* Intermittent tiny arc bridging gap */}
+            <circle cx="80" cy="11" r={signalGlitch ? 2.8 : 1.5} fill="#ef4444" opacity={dimFlicker ? 0.2 : 0.85} />
+          </svg>
+        </div>
+
+        {/* THREE VERTICAL ROTATING CIRCULAR CRYSTAL MECHANISMS */}
+        <div className="relative flex flex-col items-center gap-3 py-1">
+          {/* Vertical energy spine linking the 3 reactor rings */}
+          <div className="absolute inset-y-4 w-1 bg-gradient-to-b from-amber-400/55 via-teal-400/55 to-red-500/20 rounded-full pointer-events-none" />
+
+          {/* SLOT 1 (Top): HEXAGONAL CRYSTAL — INSTALLED & ACTIVE */}
+          <div className="relative w-[78px] h-[78px] flex items-center justify-center">
+            <motion.div
+              animate={{ rotate: [0, 360] }}
+              transition={{ duration: isAttempting ? 1.8 : 14, repeat: Infinity, ease: 'linear' }}
+              style={{ transformOrigin: '50% 50%', willChange: 'transform' }}
+              className="absolute inset-0"
+            >
+              <svg viewBox="0 0 100 100" className="w-full h-full">
+                <circle cx="50" cy="50" r="46" fill="none" stroke="#f59e0b" strokeWidth="2.4" strokeDasharray="16 6" opacity="0.82" />
+                <circle cx="50" cy="50" r="38" fill="rgba(245,158,11,0.08)" stroke="#fde68a" strokeWidth="1" opacity="0.55" />
+              </svg>
+            </motion.div>
+            {/* Glowing Hexagonal Crystal */}
+            <motion.svg
+              viewBox="0 0 60 60"
+              animate={{
+                filter: isAttempting
+                  ? 'drop-shadow(0 0 16px #fbbf24)'
+                  : ['drop-shadow(0 0 6px rgba(251,191,36,0.65))', 'drop-shadow(0 0 12px rgba(251,191,36,0.9))', 'drop-shadow(0 0 6px rgba(251,191,36,0.65))'],
+              }}
+              transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+              className="relative z-10 w-11 h-11"
+            >
+              <polygon
+                points="30,5 52,17.5 52,42.5 30,55 8,42.5 8,17.5"
+                fill="url(#hexCrystal)"
+                stroke="#fef3c7"
+                strokeWidth="1.6"
+              />
+              <polygon points="30,5 52,17.5 30,29 8,17.5" fill="rgba(255,255,255,0.28)" />
+              <line x1="30" y1="29" x2="30" y2="55" stroke="rgba(254,243,199,0.5)" strokeWidth="1" />
+              <defs>
+                <linearGradient id="hexCrystal" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#fef9c3" />
+                  <stop offset="48%" stopColor="#f59e0b" />
+                  <stop offset="100%" stopColor="#92400e" />
+                </linearGradient>
+              </defs>
+            </motion.svg>
+          </div>
+
+          {/* SLOT 2 (Middle): CIRCULAR CRYSTAL — INSTALLED & ACTIVE */}
+          <div className="relative w-[78px] h-[78px] flex items-center justify-center">
+            <motion.div
+              animate={{ rotate: [0, -360] }}
+              transition={{ duration: isAttempting ? 1.5 : 11, repeat: Infinity, ease: 'linear' }}
+              style={{ transformOrigin: '50% 50%', willChange: 'transform' }}
+              className="absolute inset-0"
+            >
+              <svg viewBox="0 0 100 100" className="w-full h-full">
+                <circle cx="50" cy="50" r="46" fill="none" stroke="#14b8a6" strokeWidth="2.4" strokeDasharray="12 5 4 5" opacity="0.85" />
+                <circle cx="50" cy="50" r="38" fill="rgba(45,212,191,0.08)" stroke="#99f6e4" strokeWidth="1" opacity="0.55" />
+              </svg>
+            </motion.div>
+            {/* Glowing Circular Crystal Orb */}
+            <motion.div
+              animate={{
+                scale: isAttempting ? [1, 1.12, 1] : [1, 1.04, 1],
+              }}
+              transition={{ duration: isAttempting ? 0.35 : 2.8, repeat: Infinity, ease: 'easeInOut' }}
+              className="relative z-10 w-10 h-10 rounded-full border border-teal-100/80"
+              style={{
+                background: 'radial-gradient(circle at 32% 28%, #ecfeff 0%, #2dd4bf 36%, #0e7490 78%, #083344 100%)',
+                boxShadow: isAttempting
+                  ? '0 0 22px rgba(45,212,191,0.95), inset 0 0 10px rgba(255,255,255,0.6)'
+                  : '0 0 14px rgba(45,212,191,0.65), inset 0 0 8px rgba(255,255,255,0.45)',
+              }}
+            />
+          </div>
+
+          {/* SLOT 3 (Bottom): TRIANGULAR CRYSTAL — MISSING & VISIBLY DAMAGED! */}
+          <div className="relative w-[82px] h-[82px] flex items-center justify-center">
+            {/* Stalled, broken rotating collar that only twitches */}
+            <motion.div
+              animate={
+                isAttempting
+                  ? { rotate: [0, 18, -12, 8, -4, 0] }
+                  : { rotate: [0, 4, -2, 0] }
+              }
+              transition={
+                isAttempting
+                  ? { duration: 0.7, ease: 'easeInOut' }
+                  : { duration: 4.5, repeat: Infinity, ease: 'easeInOut' }
+              }
+              style={{ transformOrigin: '50% 50%' }}
+              className="absolute inset-0"
+            >
+              <svg viewBox="0 0 100 100" className="w-full h-full">
+                {/* Broken cracked ring segments */}
+                <circle cx="50" cy="50" r="46" fill="none" stroke="#991b1b" strokeWidth="2.4" strokeDasharray="34 14 18 22" opacity="0.82" />
+                <circle cx="50" cy="50" r="38" fill="rgba(127,29,29,0.12)" stroke="#57534e" strokeWidth="1.2" opacity="0.7" />
+                {/* Bent damaged metallic socket prongs */}
+                <path d="M50,4 L50,15" stroke="#a8a29e" strokeWidth="2.2" />
+                <path d="M12,72 L22,64" stroke="#a8a29e" strokeWidth="2.2" transform="rotate(14 16 68)" />
+                <path d="M88,72 L78,64" stroke="#78716c" strokeWidth="2.2" transform="rotate(-18 82 68)" />
+              </svg>
+            </motion.div>
+
+            {/* Empty Dark Scorched Triangular Cavity */}
+            <motion.svg
+              viewBox="0 0 60 60"
+              animate={{
+                opacity: signalGlitch ? [0.4, 1, 0.25, 1] : dimFlicker ? 0.35 : [0.55, 0.92, 0.55],
+              }}
+              transition={{ duration: signalGlitch ? 0.28 : 2.1, repeat: signalGlitch ? 2 : Infinity }}
+              className="relative z-10 w-12 h-12"
+            >
+              {/* Dark hollow socket recess */}
+              <polygon
+                points="30,6 54,48 6,48"
+                fill="rgba(10,4,4,0.92)"
+                stroke="#ef4444"
+                strokeWidth="1.8"
+                strokeDasharray="6 4"
+              />
+              {/* Tiny inner crack lines signifying damage */}
+              <path d="M30,14 L26,26 L34,30" fill="none" stroke="#fca5a5" strokeWidth="0.9" opacity="0.55" />
+              <path d="M16,44 L23,36" fill="none" stroke="#78716c" strokeWidth="1" opacity="0.6" />
+              <path d="M44,44 L38,37" fill="none" stroke="#78716c" strokeWidth="1" opacity="0.6" />
+            </motion.svg>
+
+            {/* Intermittent Spark Burst popping off the broken triangular socket */}
+            {sparkBurst > 0 && (
+              <div key={sparkBurst} className="absolute inset-0 pointer-events-none z-20">
+                {[0, 1, 2, 3, 4, 5].map((i) => {
+                  const angle = (i / 6) * Math.PI * 2 + (sparkBurst % 3) * 0.4;
+                  const dx = Math.cos(angle) * (24 + (i % 2) * 14);
+                  const dy = Math.sin(angle) * (22 + (i % 2) * 12);
+                  return (
+                    <motion.div
+                      key={i}
+                      initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
+                      animate={{ x: dx, y: dy, opacity: 0, scale: 0.2 }}
+                      transition={{ duration: 0.36 + (i % 3) * 0.08, ease: 'easeOut' }}
+                      style={{
+                        left: '50%',
+                        top: '50%',
+                        backgroundColor: i % 2 === 0 ? '#fef08a' : '#fb923c',
+                        boxShadow: '0 0 8px #f97316',
+                      }}
+                      className="absolute w-1.5 h-1.5 rounded-full"
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Bottom Subtle Status Line (zero casino text!) */}
+        <div className="mt-2.5 px-3 py-1 rounded-full bg-black/65 border border-red-500/35 flex items-center gap-1.5">
+          <span
+            className={`w-1.5 h-1.5 rounded-full bg-red-500 transition-opacity ${
+              dimFlicker ? 'opacity-20' : 'opacity-100 shadow-[0_0_6px_#ef4444]'
+            }`}
+          />
+          <span className="text-[8.5px] font-bold tracking-[0.22em] uppercase text-orange-100/80">
+            1 Crystal Missing
+          </span>
+        </div>
+
+        {/* Vintage Mechanical Side Lever (inspired by classic pull lever, weathered iron & brass!) */}
+        <div
+          onPointerDown={handleLeverDown}
+          onPointerMove={handleLeverMove}
+          onPointerUp={handleLeverUp}
+          onPointerCancel={() => { leverDragStartRef.current = null; }}
+          className="absolute -right-[42px] top-[118px] w-[46px] h-[142px] flex flex-col items-center cursor-pointer z-20"
+          role="button"
+          aria-label="Test Time Machine Lever"
+        >
+          {/* Armored bolted pivot box */}
+          <div className="absolute left-0 top-[76px] w-4 h-12 rounded-r-md bg-gradient-to-b from-[#a86a3d] via-[#5c321c] to-[#27120a] border border-amber-200/35 shadow-md" />
+
+          {/* Moving lever shaft + weathered crimson-iron ball knob */}
+          <motion.div
+            animate={{ rotate: leverPulled ? 126 : 0 }}
+            transition={{ type: 'spring', stiffness: 250, damping: 16 }}
+            style={{ transformOrigin: 'center bottom' }}
+            className="absolute top-[12px] flex flex-col items-center"
+          >
+            <div
+              className="w-8 h-8 rounded-full border border-amber-200/60 shadow-[0_0_16px_rgba(185,28,28,0.6)]"
+              style={{
+                background: 'radial-gradient(circle at 30% 26%, #fca5a5 0%, #b91c1c 42%, #450a0a 92%)',
+              }}
+            />
+            <div className="w-2.5 h-[62px] bg-gradient-to-r from-[#57534e] via-[#d6d3d1] to-[#44403c] rounded-b-sm" />
+          </motion.div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
 /**
  * Stage 2 — Orange Planet (Terracotta Ember World) Cinematic Descent & Surface Landing
- *  1) Approach (0.0–0.65s): Galaxy zooms straight into the giant Orange planet.
- *  2) Cloud Plunge (0.45–1.95s): Thick swirling orange clouds, wind streaks & fiery embers rush past!
- *  3) Touchdown (1.75–2.55s): Clouds part upward revealing the rocky orange surface, exact Milky Way
- *     galaxy + exact 5 other planets in the sky, and the interactive lever jackpot Time Machine!
  */
 export default function OrangePlanetLanding({ onCompleteAndReturn }) {
   const [landed, setLanded] = useState(false);
   const [showEntryFx, setShowEntryFx] = useState(true);
-
-  const [leverPulled, setLeverPulled] = useState(false);
-  const [isSpinning, setIsSpinning] = useState(false);
-  const [reels, setReels] = useState(['0', '0', '0']);
-  const [spinningCols, setSpinningCols] = useState([false, false, false]);
-  const [pullCount, setPullCount] = useState(0);
-  const [isWon, setIsWon] = useState(false);
-  const [elapsedSec, setElapsedSec] = useState(0);
-
-  const leverDragStartRef = useRef(null);
   const audioCtxRef = useRef(null);
-  const spinTimersRef = useRef([]);
 
   // Exact same 180 Mulberry32 organic stars + Milky Way dust stars as TimeLoopExperience!
   const skyStars = useMemo(() => {
@@ -112,7 +626,6 @@ export default function OrangePlanetLanding({ onCompleteAndReturn }) {
     return list;
   }, []);
 
-  // Soft atmospheric entry wind-whoosh audio
   const playDescentWhoosh = () => {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -149,15 +662,12 @@ export default function OrangePlanetLanding({ onCompleteAndReturn }) {
     } catch (_) {}
   };
 
-  // Orchestrate the 3-beat atmospheric descent -> surface touchdown
   useEffect(() => {
     const tWhoosh = setTimeout(() => playDescentWhoosh(), 350);
-    // Right inside the thickest orange cloud veil, swap to the full landed world underneath!
     const tReveal = setTimeout(() => {
       setLanded(true);
       if (navigator.vibrate) navigator.vibrate([18, 25]);
     }, 1350);
-    // Cleanly unmount entry cloud FX after they part completely away
     const tCleanup = setTimeout(() => setShowEntryFx(false), 2650);
 
     return () => {
@@ -166,124 +676,6 @@ export default function OrangePlanetLanding({ onCompleteAndReturn }) {
       clearTimeout(tCleanup);
     };
   }, []);
-
-  // Ticking timer starts once landed
-  useEffect(() => {
-    if (!landed) return;
-    const id = setInterval(() => {
-      setElapsedSec((s) => s + 1);
-    }, 1000);
-    return () => clearInterval(id);
-  }, [landed]);
-
-  useEffect(() => {
-    return () => {
-      spinTimersRef.current.forEach(clearTimeout);
-      spinTimersRef.current = [];
-    };
-  }, []);
-
-  const formatTimer = (sec) => {
-    const m = String(Math.floor(sec / 60)).padStart(2, '0');
-    const s = String(sec % 60).padStart(2, '0');
-    return `${m}:${s}`;
-  };
-
-  const playTick = (freq = 220, dur = 0.04, vol = 0.04) => {
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      if (!audioCtxRef.current) audioCtxRef.current = new AudioCtx();
-      const ctx = audioCtxRef.current;
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.55, now + dur);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(vol, now + 0.006);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + dur + 0.01);
-    } catch (_) {}
-  };
-
-  const triggerPull = () => {
-    if (isSpinning || !landed) return;
-    if (navigator.vibrate) navigator.vibrate([22, 18, 28]);
-
-    const nextPull = pullCount + 1;
-    setPullCount(nextPull);
-    setLeverPulled(true);
-    setIsSpinning(true);
-    setIsWon(false);
-    setSpinningCols([true, true, true]);
-    playTick(180, 0.11, 0.06);
-
-    const tLever = setTimeout(() => setLeverPulled(false), 360);
-    spinTimersRef.current.push(tLever);
-
-    const finalDigits = ['2', '0', '7'];
-
-    const flickerId = setInterval(() => {
-      playTick(280 + Math.random() * 140, 0.03, 0.025);
-      setReels((prev) =>
-        prev.map((val) =>
-          Math.random() > 0.15
-            ? REEL_SYMBOLS[Math.floor(Math.random() * REEL_SYMBOLS.length)]
-            : val
-        )
-      );
-    }, 85);
-
-    const stopCol = (colIdx, delayMs) => {
-      const t = setTimeout(() => {
-        playTick(360 + colIdx * 90, 0.09, 0.065);
-        setSpinningCols((prev) => prev.map((v, i) => (i === colIdx ? false : v)));
-        setReels((prev) => prev.map((v, i) => (i === colIdx ? finalDigits[colIdx] : v)));
-
-        if (colIdx === 2) {
-          clearInterval(flickerId);
-          setIsSpinning(false);
-          setIsWon(true);
-          if (navigator.vibrate) navigator.vibrate([30, 40, 60]);
-          setTimeout(() => playTick(523.25, 0.25, 0.06), 60);
-          setTimeout(() => playTick(659.25, 0.28, 0.06), 160);
-          setTimeout(() => playTick(783.99, 0.45, 0.07), 260);
-        }
-      }, delayMs);
-      spinTimersRef.current.push(t);
-    };
-
-    stopCol(0, 950);
-    stopCol(1, 1550);
-    stopCol(2, 2200);
-  };
-
-  const handleLeverPointerDown = (e) => {
-    e.stopPropagation();
-    leverDragStartRef.current = e.clientY;
-  };
-
-  const handleLeverPointerMove = (e) => {
-    if (leverDragStartRef.current === null) return;
-    if (e.clientY - leverDragStartRef.current > 24) {
-      leverDragStartRef.current = null;
-      triggerPull();
-    }
-  };
-
-  const handleLeverPointerUp = (e) => {
-    e.stopPropagation();
-    if (leverDragStartRef.current !== null) {
-      leverDragStartRef.current = null;
-      triggerPull();
-    }
-  };
 
   return (
     <div className="fixed inset-0 z-[450] overflow-hidden select-none touch-none pointer-events-auto">
@@ -299,7 +691,7 @@ export default function OrangePlanetLanding({ onCompleteAndReturn }) {
         }
       `}</style>
 
-      {/* LANDED WORLD (revealed seamlessly underneath the parting orange clouds!) */}
+      {/* LANDED WORLD */}
       <motion.div
         initial={false}
         animate={{
@@ -319,12 +711,22 @@ export default function OrangePlanetLanding({ onCompleteAndReturn }) {
             'radial-gradient(ellipse at 52% 48%, rgba(30,27,75,0.65) 0%, rgba(7,10,28,0.96) 55%, #010208 100%)',
         }}
       >
-        {/* EXACT MILKY WAY GALAXY & EXACT 5 OTHER PLANETS IN THE SKY (Orange omitted because you're standing on it!) */}
+        {/* Minimal subtle corner return pill for testing without cluttering the scene */}
+        {landed && onCompleteAndReturn && (
+          <button
+            type="button"
+            onClick={onCompleteAndReturn}
+            className="fixed top-5 left-5 z-40 px-3 py-1.5 rounded-full bg-black/45 hover:bg-white/10 border border-amber-200/30 text-amber-100/80 text-[10px] font-bold tracking-[0.2em] uppercase backdrop-blur-sm cursor-pointer transition active:scale-95"
+          >
+            ‹ Galaxy
+          </button>
+        )}
+
+        {/* EXACT MILKY WAY GALAXY & EXACT 5 OTHER PLANETS IN THE SKY */}
         <div
           className="absolute inset-0 pointer-events-none overflow-hidden"
           style={{ contain: 'layout style paint' }}
         >
-          {/* Exact Milky Way Diagonal Ribbon */}
           <div
             className="absolute -left-[25%] top-[16%] w-[155vw] h-[48vh] opacity-75"
             style={{
@@ -334,7 +736,6 @@ export default function OrangePlanetLanding({ onCompleteAndReturn }) {
               transform: 'rotate(-26deg) translateZ(0)',
             }}
           />
-          {/* Exact Warm Golden Galactic Core Bulge */}
           <div
             className="absolute left-[22%] top-[28%] w-[58vw] max-w-[440px] h-[28vh] opacity-65"
             style={{
@@ -344,7 +745,6 @@ export default function OrangePlanetLanding({ onCompleteAndReturn }) {
               transform: 'rotate(-26deg) translateZ(0)',
             }}
           />
-          {/* Exact Dark Cosmic Dust Lane */}
           <div
             className="absolute -left-[10%] top-[36%] w-[125vw] h-[8vh] opacity-55"
             style={{
@@ -355,7 +755,6 @@ export default function OrangePlanetLanding({ onCompleteAndReturn }) {
             }}
           />
 
-          {/* Exact 180 Mulberry32 Organic Twinkling Stars */}
           {skyStars.map((s) => (
             <div
               key={s.id}
@@ -375,7 +774,7 @@ export default function OrangePlanetLanding({ onCompleteAndReturn }) {
             />
           ))}
 
-          {/* Exact Planet 6: Ultra-Far Pale Blue Dot (Earth / Home) */}
+          {/* Planet 6: Ultra-Far Pale Blue Dot (Earth / Home) */}
           <motion.div
             animate={{ x: [0, 3, 0], y: [0, -2, 0] }}
             transition={{ duration: 40, repeat: Infinity, ease: 'easeInOut' }}
@@ -387,7 +786,7 @@ export default function OrangePlanetLanding({ onCompleteAndReturn }) {
             }}
           />
 
-          {/* Exact Planet 5: Far Ruby-Gold Ringed Dwarf (3-layer wrap!) */}
+          {/* Planet 5: Far Ruby-Gold Ringed Dwarf */}
           <motion.div
             animate={{ x: [0, 5, 0], y: [0, -4, 0], rotate: [12, 16, 12] }}
             transition={{ duration: 34, repeat: Infinity, ease: 'easeInOut' }}
@@ -411,7 +810,7 @@ export default function OrangePlanetLanding({ onCompleteAndReturn }) {
             />
           </motion.div>
 
-          {/* Exact Planet 3: Vivid Amethyst-Violet Ice Giant */}
+          {/* Planet 3: Vivid Amethyst-Violet Ice Giant */}
           <motion.div
             animate={{ x: [0, 11, 0], y: [0, -8, 0] }}
             transition={{ duration: 26, repeat: Infinity, ease: 'easeInOut' }}
@@ -426,7 +825,7 @@ export default function OrangePlanetLanding({ onCompleteAndReturn }) {
             <div className="absolute inset-x-[-10%] top-[62%] h-2.5 bg-purple-100/18 blur-[2px] rotate-[10deg]" />
           </motion.div>
 
-          {/* Exact Planet 2: Radiant Emerald-Turquoise & Azure Ocean World (lifted slightly above orange horizon!) */}
+          {/* Planet 2: Radiant Emerald-Turquoise & Azure Ocean World */}
           <motion.div
             animate={{ x: [0, -10, 0], y: [0, 11, 0] }}
             transition={{ duration: 24, repeat: Infinity, ease: 'easeInOut' }}
@@ -441,7 +840,7 @@ export default function OrangePlanetLanding({ onCompleteAndReturn }) {
             <div className="absolute right-[10%] top-[54%] w-12 h-3.5 rounded-full bg-cyan-100/25 blur-[3px] rotate-[8deg]" />
           </motion.div>
 
-          {/* Exact Planet 1: Golden Honey Saturn-Style Double-Ringed Gas Giant */}
+          {/* Planet 1: Golden Honey Saturn-Style Double-Ringed Gas Giant */}
           <motion.div
             animate={{ x: [-10, 14, -10], y: [-7, 9, -7], rotate: [-15, -10, -15] }}
             transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
@@ -475,7 +874,7 @@ export default function OrangePlanetLanding({ onCompleteAndReturn }) {
             />
           </motion.div>
 
-          {/* Soft Warm Orange Atmospheric Horizon Haze blending sky into planet ground */}
+          {/* Soft Warm Orange Atmospheric Horizon Haze */}
           <div
             className="absolute inset-x-0 bottom-[26%] h-[28%]"
             style={{
@@ -518,127 +917,13 @@ export default function OrangePlanetLanding({ onCompleteAndReturn }) {
           ))}
         </div>
 
-        {/* Center Interactive Jackpot Time-Machine + Pull Lever */}
-        <motion.div
-          initial={false}
-          animate={{
-            opacity: landed ? 1 : 0,
-            y: landed ? 0 : 48,
-            scale: landed ? 1 : 0.9,
-          }}
-          transition={{ duration: 0.85, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-          className="relative z-20 mb-[11vh] flex items-center justify-center"
-        >
-          <div
-            className="relative w-[248px] sm:w-[276px] rounded-[28px] border-2 border-amber-300/65 p-4 flex flex-col items-center shadow-[0_24px_60px_rgba(0,0,0,0.75),_0_0_40px_rgba(249,115,22,0.35)]"
-            style={{
-              background: 'linear-gradient(180deg, #3b1309 0%, #240b05 55%, #160602 100%)',
-            }}
-          >
-            {/* Top Timer Display */}
-            <div className="w-full px-4 py-2 rounded-2xl bg-black/75 border border-orange-400/50 flex items-center justify-between mb-3.5">
-              <span className="text-[10px] font-bold tracking-[0.22em] uppercase text-amber-300/80">
-                Time Core
-              </span>
-              <span className="font-mono text-sm font-black tracking-widest text-amber-200">
-                {formatTimer(elapsedSec)}
-              </span>
-            </div>
-
-            {/* 3 Spinning Jackpot Reels */}
-            <div className="w-full grid grid-cols-3 gap-2.5 p-2.5 rounded-2xl bg-black/80 border border-amber-400/40 shadow-inner">
-              {reels.map((sym, idx) => (
-                <div
-                  key={idx}
-                  className={`relative h-[86px] rounded-xl border flex items-center justify-center overflow-hidden transition-all ${
-                    isWon
-                      ? 'border-amber-300 bg-gradient-to-b from-amber-900/50 via-orange-950/80 to-black shadow-[0_0_18px_rgba(251,191,36,0.55)]'
-                      : 'border-orange-500/40 bg-gradient-to-b from-neutral-900 via-black to-neutral-900'
-                  }`}
-                >
-                  <motion.span
-                    animate={
-                      spinningCols[idx]
-                        ? { y: [-24, 24, -24], opacity: [0.6, 1, 0.6] }
-                        : { y: 0, opacity: 1 }
-                    }
-                    transition={
-                      spinningCols[idx]
-                        ? { duration: 0.16, repeat: Infinity, ease: 'linear' }
-                        : { type: 'spring', stiffness: 320, damping: 18 }
-                    }
-                    className={`text-4xl font-black tracking-tight select-none ${
-                      isWon ? 'text-amber-200 drop-shadow-[0_0_12px_rgba(251,191,36,0.8)]' : 'text-orange-100'
-                    }`}
-                  >
-                    {sym}
-                  </motion.span>
-                </div>
-              ))}
-            </div>
-
-            {/* Subtle status lamp / Continue button */}
-            <div className="mt-3.5 h-6 flex items-center justify-center">
-              <AnimatePresence mode="wait">
-                {isWon ? (
-                  <motion.button
-                    key="won-next"
-                    type="button"
-                    initial={{ opacity: 0, scale: 0.85 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0 }}
-                    onClick={onCompleteAndReturn}
-                    className="px-5 py-1.5 rounded-full bg-amber-400/20 hover:bg-amber-400/35 border border-amber-300 text-amber-100 text-[11px] font-black tracking-[0.22em] uppercase cursor-pointer shadow-[0_0_20px_rgba(251,191,36,0.5)] active:scale-95 transition"
-                  >
-                    Continue
-                  </motion.button>
-                ) : (
-                  <motion.span
-                    key="pull-hint"
-                    animate={{ opacity: isSpinning ? 0.5 : [0.45, 0.95, 0.45] }}
-                    transition={{ duration: 1.8, repeat: Infinity }}
-                    className="text-[10px] font-bold tracking-[0.28em] uppercase text-amber-200/75"
-                  >
-                    {isSpinning ? 'Spinning…' : 'Pull Lever'}
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* Interactive Right-Side Jackpot Pull Lever (tap OR drag DOWN!) */}
-            <div
-              onPointerDown={handleLeverPointerDown}
-              onPointerMove={handleLeverPointerMove}
-              onPointerUp={handleLeverPointerUp}
-              onPointerCancel={() => { leverDragStartRef.current = null; }}
-              className="absolute -right-[42px] top-[34px] w-[48px] h-[145px] flex flex-col items-center cursor-pointer"
-              role="button"
-              aria-label="Pull Time Machine Lever"
-            >
-              <div className="absolute left-0 top-[76px] w-4 h-12 rounded-r-lg bg-gradient-to-b from-amber-300 via-orange-500 to-amber-900 border border-amber-200/50" />
-              <motion.div
-                animate={{ rotate: leverPulled ? 128 : 0 }}
-                transition={{ type: 'spring', stiffness: 260, damping: 16 }}
-                style={{ transformOrigin: 'center bottom' }}
-                className="absolute top-[12px] flex flex-col items-center"
-              >
-                <div
-                  className="w-9 h-9 rounded-full border-2 border-amber-200/80 shadow-[0_0_22px_rgba(239,68,68,0.85)]"
-                  style={{
-                    background: 'radial-gradient(circle at 32% 28%, #fecaca 0%, #ef4444 45%, #7f1d1d 92%)',
-                  }}
-                />
-                <div className="w-2.5 h-[62px] bg-gradient-to-r from-amber-200 via-white to-amber-500 rounded-b-sm" />
-              </motion.div>
-            </div>
-          </div>
-        </motion.div>
+        {/* Ancient-Yet-Advanced Alien Time Reactor (3 Vertical Crystal Slots) */}
+        <AlienTimeMachine landed={landed} />
       </motion.div>
 
-      {/* ATMOSPHERIC ENTRY CLOUD PLUNGE FX (rushing orange clouds + vertical wind/ember streaks!) */}
+      {/* Atmospheric Cloud-Plunge Entry FX */}
       {showEntryFx && (
         <div className="absolute inset-0 pointer-events-none z-50 overflow-hidden">
-          {/* Warm fiery orange atmospheric veil peaking mid-plunge */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: [0, 0.92, 0.98, 0] }}
@@ -650,7 +935,6 @@ export default function OrangePlanetLanding({ onCompleteAndReturn }) {
             className="absolute inset-0"
           />
 
-          {/* Thick swirling orange cloud banks rushing past & parting outward around the camera */}
           {ENTRY_CLOUDS.map((cl) => (
             <motion.div
               key={cl.id}
@@ -681,7 +965,6 @@ export default function OrangePlanetLanding({ onCompleteAndReturn }) {
             />
           ))}
 
-          {/* High-speed vertical atmospheric wind & ember streaks whipping upward */}
           {ENTRY_STREAKS.map((st) => (
             <motion.div
               key={st.id}
