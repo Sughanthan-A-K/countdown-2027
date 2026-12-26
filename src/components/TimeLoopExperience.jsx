@@ -1125,23 +1125,30 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
             }}
           />
 
-          {/* Planet 5: Far Ruby-Gold Ringed Dwarf */}
+          {/* Planet 5: Far Ruby-Gold Ringed Dwarf (exact 3-layer back-ring -> planet -> front-ring wrap!) */}
           <motion.div
             animate={{ x: [0, 5, 0], y: [0, -4, 0], rotate: [12, 16, 12] }}
             transition={{ duration: 34, repeat: Infinity, ease: 'easeInOut' }}
             style={{ willChange: 'transform', backfaceVisibility: 'hidden' }}
-            className="absolute left-[11%] top-[12%] w-[58px] h-[58px] flex items-center justify-center opacity-90"
+            className="absolute left-[11%] top-[12%] w-[72px] h-[58px] flex items-center justify-center opacity-90"
           >
+            {/* Back ring half (behind planet) */}
             <div
-              className="absolute w-[68px] h-[15px] rounded-[50%] border-[2.5px] border-rose-200/55"
-              style={{ transform: 'rotate(20deg)', boxShadow: '0 0 8px rgba(251,113,133,0.35)' }}
+              className="absolute z-0 w-[68px] h-[16px] rounded-[50%] border-[2.5px] border-rose-200/45"
+              style={{ transform: 'rotate(20deg)', boxShadow: '0 0 8px rgba(251,113,133,0.3)' }}
             />
+            {/* Planet sphere centered inside the ring */}
             <div
-              className="w-[30px] h-[30px] rounded-full"
+              className="relative z-10 w-[30px] h-[30px] rounded-full"
               style={{
                 background: 'radial-gradient(circle at 32% 28%, #fecdd3 0%, #e11d48 45%, #4c0519 88%)',
-                boxShadow: '0 0 16px rgba(244,63,94,0.38)',
+                boxShadow: '0 0 16px rgba(244,63,94,0.38), inset -5px -6px 10px rgba(0,0,0,0.75)',
               }}
+            />
+            {/* Front ring half (wraps cleanly in front of planet equator!) */}
+            <div
+              className="absolute z-20 w-[68px] h-[16px] rounded-[50%] border-b-[2.5px] border-l-[2px] border-r-[2px] border-rose-100/75 border-t-transparent"
+              style={{ transform: 'rotate(20deg)', filter: 'drop-shadow(0 0 4px rgba(251,113,133,0.4))' }}
             />
           </motion.div>
 
