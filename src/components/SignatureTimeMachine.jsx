@@ -1217,12 +1217,30 @@ export default function SignatureTimeMachine({
             );
           })()}
 
-          {/* Shared Timeline Display Monitor (SAME timeline info across Galaxy & Orange Planet!) */}
+          {/* Shared Timeline Display Monitor — switches completely OFF (blank dark screen) when electrical battery hits 0% */}
+          {(() => {
+            const monBatteryPct =
+              batteryLevel !== null
+                ? Math.max(0, Math.min(100, batteryLevel))
+                : isOrange
+                  ? 0
+                  : powerTier === 'off'
+                    ? 0
+                    : powerTier === 'critical'
+                      ? 24
+                      : powerTier === 'weak'
+                        ? 58
+                        : 100;
+            const isMonitorOff = monBatteryPct <= 0;
+            return (
           <div
-            className="stm-sync-box w-[90%] rounded-xl bg-black/88 border px-2 py-1.5 mb-2.5 shadow-inner overflow-hidden"
-            style={{ borderColor: monitorBorder }}
+            className="stm-sync-box w-[90%] rounded-xl border px-2 py-1.5 mb-2.5 shadow-inner overflow-hidden"
+            style={{
+              backgroundColor: isMonitorOff ? '#090403' : 'rgba(0,0,0,0.88)',
+              borderColor: isMonitorOff ? '#2c1208' : monitorBorder,
+            }}
           >
-            <div className="flex items-center justify-between gap-1 mb-0.5">
+            <div className="flex items-center justify-between gap-1 mb-0.5" style={{ opacity: isMonitorOff ? 0 : 1 }}>
               <span
                 className="stm-sync-box text-[7px] font-extrabold tracking-[0.07em] uppercase truncate leading-none"
                 style={{ color: monitorTextColor }}
@@ -1241,7 +1259,7 @@ export default function SignatureTimeMachine({
                 }}
               />
             </div>
-            <svg viewBox="0 0 140 18" className="w-full h-3.5 overflow-visible">
+            <svg viewBox="0 0 140 18" className="w-full h-3.5 overflow-visible" style={{ opacity: isMonitorOff ? 0 : 1 }}>
               {allStopped || installedCount === 0 ? (
                 <>
                   {/* Dead flat/broken powerless signal */}
@@ -1308,6 +1326,8 @@ export default function SignatureTimeMachine({
               )}
             </svg>
           </div>
+            );
+          })()}
 
           {/* Vertical Energy Spine Connecting All 3 Crystal Slots */}
           <div className="relative flex flex-col items-center gap-2.5 py-0.5">

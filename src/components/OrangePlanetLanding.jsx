@@ -237,6 +237,7 @@ function CrashedOrangeTimeMachine({ landed, timelineLabel }) {
  */
 export default function OrangePlanetLanding({
   onCompleteAndReturn,
+  onLanded,
   timelineLabel = SHARED_TIMELINE_LABEL,
 }) {
   const [landed, setLanded] = useState(false);
@@ -327,6 +328,7 @@ export default function OrangePlanetLanding({
     const tWhoosh = setTimeout(() => playDescentWhoosh(), 350);
     const tReveal = setTimeout(() => {
       setLanded(true);
+      if (onLanded) onLanded();
       if (navigator.vibrate) navigator.vibrate([18, 25]);
     }, 1350);
     const tCleanup = setTimeout(() => setShowEntryFx(false), 2650);
@@ -395,12 +397,16 @@ export default function OrangePlanetLanding({
           style={{ contain: 'layout style paint' }}
         >
           <div
+            className="absolute inset-0 pointer-events-none"
+            style={{ transform: 'translateZ(0)', backfaceVisibility: 'hidden' }}
+          >
+          <div
             className="absolute -left-[25%] top-[16%] w-[155vw] h-[48vh] opacity-75"
             style={{
               background:
                 'linear-gradient(90deg, transparent 0%, rgba(56,189,248,0.16) 14%, rgba(129,140,248,0.28) 32%, rgba(251,191,36,0.28) 48%, rgba(244,114,182,0.26) 58%, rgba(99,102,241,0.25) 74%, rgba(14,165,233,0.14) 88%, transparent 100%)',
               filter: 'blur(38px)',
-              transform: 'rotate(-26deg) translateZ(0)',
+              transform: 'rotate(-26deg)',
             }}
           />
           <div
@@ -409,7 +415,7 @@ export default function OrangePlanetLanding({
               background:
                 'radial-gradient(ellipse at center, rgba(254,243,199,0.42) 0%, rgba(245,158,11,0.22) 30%, rgba(192,132,252,0.16) 58%, transparent 82%)',
               filter: 'blur(30px)',
-              transform: 'rotate(-26deg) translateZ(0)',
+              transform: 'rotate(-26deg)',
             }}
           />
           <div
@@ -418,9 +424,10 @@ export default function OrangePlanetLanding({
               background:
                 'linear-gradient(90deg, transparent 5%, rgba(2,3,12,0.85) 30%, rgba(5,4,18,0.9) 52%, rgba(2,3,12,0.8) 76%, transparent 95%)',
               filter: 'blur(14px)',
-              transform: 'rotate(-26deg) translateZ(0)',
+              transform: 'rotate(-26deg)',
             }}
           />
+          </div>
 
           {skyStars.map((s) => (
             <div
@@ -435,7 +442,6 @@ export default function OrangePlanetLanding({
                 '--tl-min': s.minOp,
                 '--tl-max': s.maxOp,
                 animation: `op-twinkle ${s.dur}s ease-in-out ${s.delay}s infinite`,
-                willChange: 'opacity',
               }}
               className="absolute rounded-full"
             />

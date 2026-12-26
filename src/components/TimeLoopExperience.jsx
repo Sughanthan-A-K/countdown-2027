@@ -586,10 +586,10 @@ function RealDeckCard({ card, isDarkMode }) {
         <div className="absolute top-1 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-slate-400/50 bg-[#040d21] z-10" />
         <div className="absolute top-1 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-slate-400/50 bg-[#040d21] z-10" />
         <div className="relative w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px] rounded-3xl border-2 border-amber-300/60 overflow-hidden flex flex-col items-center justify-between bg-gradient-to-b from-[#040d21] via-[#0b2042] to-[#153152] shadow-[0_18px_42px_rgba(0,0,0,0.42)] z-20">
-          <img src="/Christmas/christmas_tree.png" alt="" className="absolute bottom-[14%] left-1/2 -translate-x-1/2 w-[78%] h-auto object-contain pointer-events-none" />
-          <img src="/Christmas/gift_box.png" alt="" className="absolute bottom-[16%] left-[19%] w-9 h-9 object-contain" />
-          <img src="/Christmas/gift_box_blue.png" alt="" className="absolute bottom-[16%] right-[19%] w-9 h-9 object-contain" />
-          <img src="/Christmas/gift_box_gold.png" alt="" className="absolute bottom-[14.5%] left-[32%] w-8 h-8 object-contain" />
+          <img src="/Christmas/christmas_tree.png" alt="" decoding="async" className="absolute bottom-[14%] left-1/2 -translate-x-1/2 w-[78%] h-auto object-contain pointer-events-none" />
+          <img src="/Christmas/gift_box.png" alt="" decoding="async" className="absolute bottom-[16%] left-[19%] w-9 h-9 object-contain" />
+          <img src="/Christmas/gift_box_blue.png" alt="" decoding="async" className="absolute bottom-[16%] right-[19%] w-9 h-9 object-contain" />
+          <img src="/Christmas/gift_box_gold.png" alt="" decoding="async" className="absolute bottom-[14.5%] left-[32%] w-8 h-8 object-contain" />
           <div className="pt-5 px-6 flex flex-col items-center z-10 relative">
             <h2 className="text-base sm:text-lg font-black tracking-[0.18em] uppercase text-slate-100">{card.dateText}</h2>
             <span className="mt-1 text-sm font-black tracking-wider bg-gradient-to-r from-amber-200 via-yellow-300 to-red-300 bg-clip-text text-transparent">
@@ -617,7 +617,7 @@ function RealDeckCard({ card, isDarkMode }) {
         <div className="absolute top-1 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-emerald-400/80 bg-neutral-950 z-10" />
         <div className="absolute top-1 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-emerald-400/80 bg-neutral-950 z-10" />
         <div className="relative w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px] rounded-3xl border-2 border-emerald-400/80 overflow-hidden flex flex-col items-center justify-between bg-black shadow-[0_18px_42px_rgba(0,0,0,0.5)] z-20">
-          <img src="/Doomsday/DOOMSDAY.jpg" alt="" className="absolute inset-0 w-full h-full object-cover" />
+          <img src="/Doomsday/DOOMSDAY.jpg" alt="" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-transparent to-black/75" />
           <div className="pt-6 px-6 z-10 relative">
             <h2 className="text-lg font-black tracking-widest uppercase text-white">{card.dateText}</h2>
@@ -874,6 +874,7 @@ export default function TimeLoopExperience({
   const [completedCount, setCompletedCount] = useState(0);
   const [planetReady, setPlanetReady] = useState(false);
   const [enteredPlanetIdx, setEnteredPlanetIdx] = useState(null);
+  const [galaxyOccluded, setGalaxyOccluded] = useState(false);
   const [rayVisible, setRayVisible] = useState(false);
   const [rayFading, setRayFading] = useState(false);
   const [galaxySize, setGalaxySize] = useState({ width: 0, height: 0 });
@@ -1475,6 +1476,7 @@ export default function TimeLoopExperience({
       setCompletedCount(0);
       setPlanetReady(false);
       setEnteredPlanetIdx(null);
+    setGalaxyOccluded(false);
       setRayVisible(false);
       setRayFading(false);
       setIntroPhase('reversing');
@@ -1512,6 +1514,7 @@ export default function TimeLoopExperience({
     setCompletedCount(0);
     setPlanetReady(false);
     setEnteredPlanetIdx(null);
+    setGalaxyOccluded(false);
     setRayVisible(false);
     setRayFading(false);
     setIntroPhase('glitch');
@@ -1573,7 +1576,7 @@ export default function TimeLoopExperience({
         cardIdxRef.current = nextIdx;
         eraTickRef.current += 1;
         const next = makeNextCard(nextIdx, eraIdRef.current, eraTickRef.current);
-        setCards((prev) => [...prev.slice(-8), next]);
+        setCards((prev) => [...prev.slice(-4), next]);
         spawnNextCard(false);
       }, delay);
     };
@@ -1671,6 +1674,7 @@ export default function TimeLoopExperience({
     setGalaxyInteractive(true);
     setNavStarted(true);
     setEnteredPlanetIdx(null);
+    setGalaxyOccluded(false);
     setCompletedCount(targetIdx);
     setActivePlanetIdx(targetIdx);
     setPlanetReady(true);
@@ -1710,6 +1714,7 @@ export default function TimeLoopExperience({
     if (justDoneIdx === null) return;
 
     setEnteredPlanetIdx(null);
+    setGalaxyOccluded(false);
 
     // Stage 1 scope guard: returning from Orange planet keeps it crashed & active without starting Stage 2 puzzles/trails!
     if (justDoneIdx === 0 && completedCount === 0) {
@@ -1862,10 +1867,14 @@ export default function TimeLoopExperience({
           100% { transform: translate3d(0, 0, 0) rotate(0deg); filter: brightness(1); }
         }
         @keyframes tl-scan-sweep {
-          0%   { transform: translateY(-100%); opacity: 0; }
+          0%   { transform: translate3d(0, -100%, 0); opacity: 0; }
           20%  { opacity: 0.42; }
           80%  { opacity: 0.28; }
-          100% { transform: translateY(100vh); opacity: 0; }
+          100% { transform: translate3d(0, 100vh, 0); opacity: 0; }
+        }
+        .tl-galaxy-paused,
+        .tl-galaxy-paused * {
+          animation-play-state: paused !important;
         }
         @keyframes tl-timeline-glitch-loop {
           0%, 82%, 100% { transform: translate3d(0, 0, 0); }
@@ -1891,21 +1900,29 @@ export default function TimeLoopExperience({
               'radial-gradient(ellipse at 52% 48%, rgba(30,27,75,0.65) 0%, rgba(7,10,28,0.96) 55%, #010208 100%)',
           }}
         >
-          {/* GPU-Accelerated Camera Zoom Wrapper */}
+          {/* GPU-Accelerated Camera Zoom Wrapper (paused/hidden once occluded by opaque Orange Planet) */}
           <motion.div
             animate={cameraTarget}
             transition={{ duration: 1.15, ease: [0.22, 1, 0.36, 1] }}
-            style={{ transformOrigin: '50% 50%', willChange: 'transform', backfaceVisibility: 'hidden' }}
-            className="absolute inset-0 w-full h-full"
+            style={{
+              transformOrigin: '50% 50%',
+              willChange: 'transform',
+              backfaceVisibility: 'hidden',
+              visibility: galaxyOccluded ? 'hidden' : 'visible',
+            }}
+            className={`absolute inset-0 w-full h-full ${galaxyOccluded ? 'tl-galaxy-paused' : ''}`}
           >
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{ transform: 'translateZ(0)', backfaceVisibility: 'hidden' }}
+            >
             <div
               className="absolute -left-[25%] top-[16%] w-[155vw] h-[48vh] -rotate-[26deg] opacity-75 pointer-events-none"
               style={{
                 background:
                   'linear-gradient(90deg, transparent 0%, rgba(56,189,248,0.16) 14%, rgba(129,140,248,0.28) 32%, rgba(251,191,36,0.28) 48%, rgba(244,114,182,0.26) 58%, rgba(99,102,241,0.25) 74%, rgba(14,165,233,0.14) 88%, transparent 100%)',
                 filter: 'blur(38px)',
-                transform: 'rotate(-26deg) translateZ(0)',
-                willChange: 'transform',
+                transform: 'rotate(-26deg)',
               }}
             />
             <div
@@ -1914,8 +1931,7 @@ export default function TimeLoopExperience({
                 background:
                   'radial-gradient(ellipse at center, rgba(254,243,199,0.42) 0%, rgba(245,158,11,0.22) 30%, rgba(192,132,252,0.16) 58%, transparent 82%)',
                 filter: 'blur(30px)',
-                transform: 'rotate(-26deg) translateZ(0)',
-                willChange: 'transform',
+                transform: 'rotate(-26deg)',
               }}
             />
             <div
@@ -1924,10 +1940,10 @@ export default function TimeLoopExperience({
                 background:
                   'linear-gradient(90deg, transparent 5%, rgba(2,3,12,0.85) 30%, rgba(5,4,18,0.9) 52%, rgba(2,3,12,0.8) 76%, transparent 95%)',
                 filter: 'blur(14px)',
-                transform: 'rotate(-26deg) translateZ(0)',
-                willChange: 'transform',
+                transform: 'rotate(-26deg)',
               }}
             />
+            </div>
 
             {stars.map((s) => (
               <div
@@ -1942,7 +1958,6 @@ export default function TimeLoopExperience({
                   '--tl-min': s.minOp,
                   '--tl-max': s.maxOp,
                   animation: `tl-twinkle ${s.dur}s ease-in-out ${s.delay}s infinite`,
-                  willChange: 'opacity',
                 }}
                 className="absolute rounded-full pointer-events-none"
               />
@@ -2376,6 +2391,7 @@ export default function TimeLoopExperience({
                   <OrangePlanetLanding
                     key="orange-planet-landing"
                     timelineLabel={SHARED_TIMELINE_LABEL}
+                    onLanded={() => setGalaxyOccluded(true)}
                     onCompleteAndReturn={handleReturnToGalaxy}
                   />
                 );
@@ -2495,6 +2511,7 @@ export default function TimeLoopExperience({
             style={{
               animation: introPhase === 'glitch' ? 'tl-scan-sweep 0.52s ease-out forwards' : 'tl-scan-sweep 2.6s linear infinite',
               opacity: introPhase === 'glitch' ? 1 : 0.48,
+              willChange: 'transform, opacity',
               background:
                 'linear-gradient(180deg, transparent 0%, rgba(165,243,252,0.18) 38%, rgba(254,243,199,0.28) 50%, rgba(251,113,133,0.14) 62%, transparent 100%)',
             }}
