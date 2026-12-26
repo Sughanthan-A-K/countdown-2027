@@ -1533,12 +1533,40 @@ export default function TimeLoopExperience({
     setGalaxyShake(false);
 
     let cancelled = false;
-    const timers = [];
+    // Pauseable absolute-timestamp timeline scheduler:
+    // Prevents tab-switch / background-app throttling from firing multiple transition cards on top of each other!
+    const events = [];
+    let nextEventTimer = null;
+    let paused = Boolean(typeof document !== 'undefined' && document.hidden);
+    let elapsedMs = 0;
+    let resumedAt = performance.now();
+
+    const getElapsed = () => (paused ? elapsedMs : elapsedMs + (performance.now() - resumedAt));
+
+    const pumpEvents = () => {
+      if (cancelled || paused) return;
+      const nowElapsed = getElapsed();
+      let nextEvt = null;
+      for (let i = 0; i < events.length; i += 1) {
+        const ev = events[i];
+        if (ev.done) continue;
+        if (ev.atMs <= nowElapsed + 8) {
+          ev.done = true;
+          ev.fn();
+        } else if (!nextEvt || ev.atMs < nextEvt.atMs) {
+          nextEvt = ev;
+        }
+      }
+      if (cancelled || paused || !nextEvt) return;
+      const waitMs = Math.max(0, nextEvt.atMs - getElapsed());
+      nextEventTimer = setTimeout(() => {
+        nextEventTimer = null;
+        pumpEvents();
+      }, waitMs);
+    };
+
     const schedule = (ms, fn) => {
-      const t = setTimeout(() => {
-        if (!cancelled) fn();
-      }, ms);
-      timers.push(t);
+      events.push({ atMs: ms, fn, done: false });
     };
 
     // Beat 1 (0ms -> 990ms): Micro-second front <-> behind Z-glitch over Dec 31 + red lever snaps DOWN -> UP!
@@ -1564,15 +1592,14 @@ export default function TimeLoopExperience({
       if (navigator.vibrate) navigator.vibrate([26]);
     });
 
-    // Progressive accelerating recursive deck spawner:
-    // Dec 30 drops snappy & crisp right as activation finishes (<2s!), then accelerates smoothly!
+    // Progressive accelerating recursive deck spawner (pauses cleanly when tab is hidden!)
     const LAUNCH_DELAY_MS = 1750;
     const spawnNextCard = (firstImmediate = false) => {
-      if (cancelled || deckStopRef.current) return;
+      if (cancelled || paused || deckStopRef.current) return;
       const nextIdx = cardIdxRef.current + 1;
       const delay = firstImmediate ? 60 : getCardDelayMs(nextIdx, eraIdRef.current);
       deckTimerRef.current = setTimeout(() => {
-        if (cancelled || deckStopRef.current) return;
+        if (cancelled || paused || deckStopRef.current) return;
         cardIdxRef.current = nextIdx;
         eraTickRef.current += 1;
         const next = makeNextCard(nextIdx, eraIdRef.current, eraTickRef.current);
@@ -1581,7 +1608,7 @@ export default function TimeLoopExperience({
       }, delay);
     };
 
-    // Beat 3 (1880ms): Sudden snappy reverse-time launch!
+    // Beat 3 (1750ms): Sudden snappy reverse-time launch!
     schedule(LAUNCH_DELAY_MS, () => {
       setIntroPhase('reversing');
       playTransitionWhoosh(1.0);
@@ -1589,52 +1616,85 @@ export default function TimeLoopExperience({
     });
 
     WIPE_SCHEDULE.forEach((wipe) => {
-      schedule(LAUNCH_DELAY_MS + wipe.startMs, () => {
+      const wipeStart = LAUNCH_DELAY_MS + wipe.startMs;
+      const midpointMs = Math.round(wipe.durMs * 0.49);
+
+      schedule(wipeStart, () => {
         setActiveWipe(wipe);
         playTransitionWhoosh(wipe.isFinal ? 2.4 : 1.75);
+      });
 
-        const midpointMs = Math.round(wipe.durMs * 0.49);
-
-        if (wipe.isFinal) {
-          schedule(midpointMs, () => {
-            deckStopRef.current = true;
-            if (deckTimerRef.current) {
-              clearTimeout(deckTimerRef.current);
-              deckTimerRef.current = null;
-            }
-            setGalaxyCutReady(true);
-            setEraId('cosmos');
-            setFlightReady(false);
-            setMachinePhase('arriving');
-            setInstalledCrystals({ hex: true, circle: true, tri: true });
-            setMachinePower('off');
-          });
-          // Start ONCE smoothly right behind the opaque final curtain (ZERO remount, ZERO jerk!)
-          schedule(midpointMs + 100, () => {
-            measurePlanets();
-            startCrashSequence(0);
-          });
-          schedule(wipe.durMs + 400, () => setGalaxyTextPhase('in'));
-          schedule(wipe.durMs + 3400, () => setGalaxyTextPhase('out'));
-          schedule(wipe.durMs + 5200, () => setGalaxyTextPhase('done'));
-        } else {
-          schedule(midpointMs, () => {
-            eraIdRef.current = wipe.id;
-            eraTickRef.current = 0;
-            setEraId(wipe.id);
-          });
-        }
-
-        schedule(wipe.durMs + 80, () => {
-          setActiveWipe((cur) => (cur?.id === wipe.id ? null : cur));
+      if (wipe.isFinal) {
+        schedule(wipeStart + midpointMs, () => {
+          deckStopRef.current = true;
+          if (deckTimerRef.current) {
+            clearTimeout(deckTimerRef.current);
+            deckTimerRef.current = null;
+          }
+          setGalaxyCutReady(true);
+          setEraId('cosmos');
+          setFlightReady(false);
+          setMachinePhase('arriving');
+          setInstalledCrystals({ hex: true, circle: true, tri: true });
+          setMachinePower('off');
         });
+        // Start ONCE smoothly right behind the opaque final curtain (ZERO remount, ZERO jerk!)
+        schedule(wipeStart + midpointMs + 100, () => {
+          measurePlanets();
+          startCrashSequence(0);
+        });
+        schedule(wipeStart + wipe.durMs + 400, () => setGalaxyTextPhase('in'));
+        schedule(wipeStart + wipe.durMs + 3400, () => setGalaxyTextPhase('out'));
+        schedule(wipeStart + wipe.durMs + 5200, () => setGalaxyTextPhase('done'));
+      } else {
+        schedule(wipeStart + midpointMs, () => {
+          eraIdRef.current = wipe.id;
+          eraTickRef.current = 0;
+          setEraId(wipe.id);
+        });
+      }
+
+      schedule(wipeStart + wipe.durMs + 80, () => {
+        setActiveWipe((cur) => (cur?.id === wipe.id ? null : cur));
       });
     });
+
+    const handleVisibilityChange = () => {
+      if (cancelled) return;
+      if (document.hidden) {
+        if (!paused) {
+          elapsedMs = getElapsed();
+          paused = true;
+          if (nextEventTimer) {
+            clearTimeout(nextEventTimer);
+            nextEventTimer = null;
+          }
+          if (deckTimerRef.current) {
+            clearTimeout(deckTimerRef.current);
+            deckTimerRef.current = null;
+          }
+        }
+      } else if (paused) {
+        paused = false;
+        resumedAt = performance.now();
+        pumpEvents();
+        if (!deckStopRef.current && getElapsed() >= LAUNCH_DELAY_MS) {
+          spawnNextCard(false);
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    pumpEvents();
 
     return () => {
       cancelled = true;
       deckStopRef.current = true;
-      timers.forEach(clearTimeout);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (nextEventTimer) {
+        clearTimeout(nextEventTimer);
+        nextEventTimer = null;
+      }
       if (deckTimerRef.current) {
         clearTimeout(deckTimerRef.current);
         deckTimerRef.current = null;
@@ -1796,7 +1856,20 @@ export default function TimeLoopExperience({
   if (!active) return null;
 
   const activeTheme = getThemeColors(eraId, isDarkMode);
-  const latestCardIdx = cards.length > 0 ? cards[cards.length - 1].index : 0;
+  const galaxyPaused = enteredPlanetIdx !== null;
+  const latestCard = cards.length > 0 ? cards[cards.length - 1] : null;
+  const latestCardIdx = latestCard ? latestCard.index : 0;
+  // Live monitor timeline readout updating naturally from Present Day -> 4 Billion Years Ago
+  const dec31TimelineLabel = (() => {
+    if (!latestCard) return 'Dec 31, 2026';
+    if (eraId === 'present' || eraId === '20c' || eraId === 'renaissance' || eraId === 'ancient') {
+      return latestCard.dateText;
+    }
+    if (eraId === 'ice') return `Ice Age · ${latestCard.displayCount} YA`;
+    if (eraId === 'dino') return `Dinosaurs · ${latestCard.displayCount} YA`;
+    if (eraId === 'earth') return `Earth · ${latestCard.displayCount} YA`;
+    return SHARED_TIMELINE_LABEL;
+  })();
   // Stage 1: Full-screen Time Machine gradually emerges behind the Dec 31 card stack
   // Starts very faint (0.04) and rises steadily toward 0.96 as card reversal accelerates through eras
   const eraProgressMap = {
@@ -1910,7 +1983,7 @@ export default function TimeLoopExperience({
               backfaceVisibility: 'hidden',
               visibility: galaxyOccluded ? 'hidden' : 'visible',
             }}
-            className={`absolute inset-0 w-full h-full ${galaxyOccluded ? 'tl-galaxy-paused' : ''}`}
+            className={`absolute inset-0 w-full h-full ${galaxyPaused ? 'tl-galaxy-paused' : ''}`}
           >
             <div
               className="absolute inset-0 pointer-events-none"
@@ -2070,7 +2143,7 @@ export default function TimeLoopExperience({
               return (
                 <motion.div
                   ref={(el) => { planetRefs.current[idx] = el; }}
-                  animate={{ x: [0, 3, 0], y: [0, -2, 0] }}
+                  animate={galaxyPaused ? undefined : { x: [0, 3, 0], y: [0, -2, 0] }}
                   transition={{ duration: 40, repeat: Infinity, ease: 'easeInOut' }}
                   onClick={(e) => handlePlanetTap(idx, e)}
                   className="absolute left-[46%] top-[16%] w-[18px] h-[18px] rounded-full flex items-center justify-center z-20"
@@ -2110,7 +2183,7 @@ export default function TimeLoopExperience({
               return (
                 <motion.div
                   ref={(el) => { planetRefs.current[idx] = el; }}
-                  animate={{ x: [0, 5, 0], y: [0, -4, 0], rotate: [12, 16, 12] }}
+                  animate={galaxyPaused ? undefined : { x: [0, 5, 0], y: [0, -4, 0], rotate: [12, 16, 12] }}
                   transition={{ duration: 34, repeat: Infinity, ease: 'easeInOut' }}
                   onClick={(e) => handlePlanetTap(idx, e)}
                   style={{
@@ -2161,7 +2234,7 @@ export default function TimeLoopExperience({
               return (
                 <motion.div
                   ref={(el) => { planetRefs.current[idx] = el; }}
-                  animate={{ x: [0, 11, 0], y: [0, -8, 0] }}
+                  animate={galaxyPaused ? undefined : { x: [0, 11, 0], y: [0, -8, 0] }}
                   transition={{ duration: 26, repeat: Infinity, ease: 'easeInOut' }}
                   onClick={(e) => handlePlanetTap(idx, e)}
                   className="absolute left-[6%] sm:left-[12%] top-[36%] w-[68px] sm:w-[82px] h-[68px] sm:h-[82px] rounded-full flex items-center justify-center z-20"
@@ -2209,7 +2282,7 @@ export default function TimeLoopExperience({
               return (
                 <motion.div
                   ref={(el) => { planetRefs.current[idx] = el; }}
-                  animate={{ x: [0, -10, 0], y: [0, 11, 0] }}
+                  animate={galaxyPaused ? undefined : { x: [0, -10, 0], y: [0, 11, 0] }}
                   transition={{ duration: 24, repeat: Infinity, ease: 'easeInOut' }}
                   onClick={(e) => handlePlanetTap(idx, e)}
                   className="absolute right-[8%] sm:right-[14%] bottom-[16%] w-[82px] sm:w-[98px] h-[82px] sm:h-[98px] rounded-full flex items-center justify-center z-20"
@@ -2257,7 +2330,7 @@ export default function TimeLoopExperience({
               return (
                 <motion.div
                   ref={(el) => { planetRefs.current[idx] = el; }}
-                  animate={{ x: [-10, 14, -10], y: [-7, 9, -7], rotate: [-15, -10, -15] }}
+                  animate={galaxyPaused ? undefined : { x: [-10, 14, -10], y: [-7, 9, -7], rotate: [-15, -10, -15] }}
                   transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
                   onClick={(e) => handlePlanetTap(idx, e)}
                   style={{
@@ -2319,7 +2392,7 @@ export default function TimeLoopExperience({
               return (
                 <motion.div
                   ref={(el) => { planetRefs.current[idx] = el; }}
-                  animate={{ x: [-5, 7, -5], y: [5, -6, 5] }}
+                  animate={galaxyPaused ? undefined : { x: [-5, 7, -5], y: [5, -6, 5] }}
                   transition={{ duration: 30, repeat: Infinity, ease: 'easeInOut' }}
                   onClick={(e) => handlePlanetTap(idx, e)}
                   className="absolute -left-10 -bottom-8 sm:left-[3%] sm:bottom-[5%] w-[112px] sm:w-[138px] h-[112px] sm:h-[138px] rounded-full flex items-center justify-center z-20"
@@ -2490,6 +2563,7 @@ export default function TimeLoopExperience({
               externalScaled
               eraPalette={activeTheme}
               batteryLevel={dec31BatteryLevel}
+              timelineLabel={dec31TimelineLabel}
               leverPulled={tmLeverDown}
               clocksRunning={
                 introPhase === 'glitch' && tmLeverDown
@@ -2524,6 +2598,7 @@ export default function TimeLoopExperience({
       {!galaxyCutReady && (
         <div
           style={{
+            contain: 'layout style paint',
             animation: introPhase === 'glitch' ? 'tl-dec31-disturb 0.62s ease-in-out' : undefined,
           }}
           className="relative z-10 w-full max-w-[400px] h-[60vh] min-h-[450px] flex items-center justify-center"

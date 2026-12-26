@@ -151,7 +151,7 @@ function IntegratedClock({
         style={{
           transform: `rotate(${initialHourDeg}deg)`,
           transformOrigin: '50% 50%',
-          willChange: 'transform',
+          willChange: stopped ? undefined : 'transform',
         }}
         className="absolute inset-0"
       >
@@ -175,7 +175,7 @@ function IntegratedClock({
         style={{
           transform: `rotate(${initialMinDeg}deg)`,
           transformOrigin: '50% 50%',
-          willChange: 'transform',
+          willChange: stopped ? undefined : 'transform',
         }}
         className="absolute inset-0"
       >
@@ -205,6 +205,7 @@ function MachineGear({
   innerBg = '#0f0b0b',
   gearRef = null,
   initialDeg = 0,
+  stopped = false,
 }) {
   const pts = useMemo(() => {
     const out = [];
@@ -232,7 +233,7 @@ function MachineGear({
         height: size,
         transform: `rotate(${initialDeg}deg)`,
         transformOrigin: '50% 50%',
-        willChange: 'transform',
+        willChange: stopped ? undefined : 'transform',
       }}
       className="pointer-events-none select-none"
     >
@@ -632,7 +633,7 @@ export default function SignatureTimeMachine({
         opacity: revealOpacity,
         transition: isGalaxy ? 'opacity 0.9s ease-out' : isBackdrop ? 'opacity 0.85s ease-out' : undefined,
         transformStyle: 'preserve-3d',
-        willChange: 'transform, opacity',
+        willChange: isOrange ? undefined : 'transform, opacity',
       }}
       className={`relative flex items-center justify-center select-none ${
         onLeverPull ? 'pointer-events-auto' : 'pointer-events-none'
@@ -684,7 +685,7 @@ export default function SignatureTimeMachine({
           style={{
             transform: isOrange ? 'rotate(-14deg)' : 'rotate(0deg)',
             transformOrigin: '50% 50%',
-            willChange: 'transform',
+            willChange: outerClockOn && !isOrange ? 'transform' : undefined,
           }}
           className="absolute w-[400px] h-[400px] flex items-center justify-center pointer-events-none"
         >
@@ -749,7 +750,7 @@ export default function SignatureTimeMachine({
           style={{
             transform: isOrange ? 'rotate(18deg)' : 'rotate(0deg)',
             transformOrigin: '50% 50%',
-            willChange: 'transform',
+            willChange: outerClockOn && !isOrange ? 'transform' : undefined,
             opacity: isOrange ? 0.22 : outerClockOn ? Math.max(0.2, 0.54 * baseEnergy + 0.14) : 0.18,
           }}
           className="absolute w-[312px] h-[312px] pointer-events-none transition-opacity duration-700"
@@ -788,6 +789,7 @@ export default function SignatureTimeMachine({
             innerBg={gearInnerBg}
             gearRef={gearAElRef}
             initialDeg={12}
+            stopped={!leftClockOn}
           />
         </div>
         <div className="absolute -right-[56px] bottom-[56px] opacity-80 pointer-events-none">
@@ -799,6 +801,7 @@ export default function SignatureTimeMachine({
             innerBg={gearInnerBg}
             gearRef={gearBElRef}
             initialDeg={-18}
+            stopped={!rightClockOn}
           />
         </div>
         <div className="absolute -left-[46px] bottom-[44px] opacity-75 pointer-events-none">
@@ -810,6 +813,7 @@ export default function SignatureTimeMachine({
             innerBg={gearInnerBg}
             gearRef={gearCElRef}
             initialDeg={24}
+            stopped={!outerClockOn}
           />
         </div>
 
@@ -976,9 +980,9 @@ export default function SignatureTimeMachine({
             viewBox="0 0 198 308"
             className="absolute inset-0 w-full h-full pointer-events-none rounded-t-[40px] rounded-b-[26px] overflow-hidden"
           >
-            {/* Sculpted armor panel seam lines strictly outside the 3 crystal slots */}
-            <path d="M18,66 L180,66" stroke={isOrange ? '#5c321c' : `rgba(${borderRgb}, 0.28)`} strokeWidth="1.4" className="stm-sync-svg" />
-            <path d="M22,286 L176,286" stroke={isOrange ? '#5c321c' : `rgba(${borderRgb}, 0.22)`} strokeWidth="1.2" className="stm-sync-svg" />
+            {/* Sculpted armor panel seam lines nudged cleanly outside the 3 crystal rings (zero height change!) */}
+            <path d="M18,58 L180,58" stroke={isOrange ? '#5c321c' : `rgba(${borderRgb}, 0.28)`} strokeWidth="1.4" className="stm-sync-svg" />
+            <path d="M22,292 L176,292" stroke={isOrange ? '#5c321c' : `rgba(${borderRgb}, 0.22)`} strokeWidth="1.2" className="stm-sync-svg" />
 
             {/* Left & Right chamfered vertical steel armor framing ribs (leaving ALL 3 crystal slots 100% clear!) */}
             <path
@@ -1058,11 +1062,11 @@ export default function SignatureTimeMachine({
 
             {/* Heavy lower chassis cooling-vent grille slots */}
             <g fill="rgba(0,0,0,0.82)">
-              <rect x="64" y="292" width="11" height="4.5" rx="1" />
-              <rect x="79" y="292" width="11" height="4.5" rx="1" />
-              <rect x="94" y="292" width="11" height="4.5" rx="1" />
-              <rect x="109" y="292" width="11" height="4.5" rx="1" />
-              <rect x="124" y="292" width="11" height="4.5" rx="1" />
+              <rect x="64" y="296" width="11" height="4.5" rx="1" />
+              <rect x="79" y="296" width="11" height="4.5" rx="1" />
+              <rect x="94" y="296" width="11" height="4.5" rx="1" />
+              <rect x="109" y="296" width="11" height="4.5" rx="1" />
+              <rect x="124" y="296" width="11" height="4.5" rx="1" />
             </g>
           </svg>
 
@@ -1348,7 +1352,7 @@ export default function SignatureTimeMachine({
             <div className="relative w-[68px] h-[68px] flex items-center justify-center">
               <div
                 ref={slotHexRingRef}
-                style={{ transformOrigin: '50% 50%', willChange: 'transform' }}
+                style={{ transformOrigin: '50% 50%', willChange: leftClockOn && !isOrange ? 'transform' : undefined }}
                 className="absolute inset-0 pointer-events-none"
               >
                 <svg viewBox="0 0 100 100" className="w-full h-full">
@@ -1395,7 +1399,7 @@ export default function SignatureTimeMachine({
             <div className="relative w-[68px] h-[68px] flex items-center justify-center">
               <div
                 ref={slotCircleRingRef}
-                style={{ transformOrigin: '50% 50%', willChange: 'transform' }}
+                style={{ transformOrigin: '50% 50%', willChange: rightClockOn && !isOrange ? 'transform' : undefined }}
                 className="absolute inset-0 pointer-events-none"
               >
                 <svg viewBox="0 0 100 100" className="w-full h-full">
@@ -1442,7 +1446,7 @@ export default function SignatureTimeMachine({
             <div className="relative w-[68px] h-[68px] flex items-center justify-center">
               <div
                 ref={slotTriRingRef}
-                style={{ transformOrigin: '50% 50%', willChange: 'transform' }}
+                style={{ transformOrigin: '50% 50%', willChange: outerClockOn && !isOrange ? 'transform' : undefined }}
                 className="absolute inset-0 pointer-events-none"
               >
                 <svg viewBox="0 0 100 100" className="w-full h-full">

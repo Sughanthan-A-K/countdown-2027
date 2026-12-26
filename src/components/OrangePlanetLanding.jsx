@@ -358,6 +358,10 @@ export default function OrangePlanetLanding({
           65%  { opacity: 0.24; }
           100% { transform: translate3d(var(--sm-dx, 12px), -140px, 0) scale(1.65); opacity: 0; }
         }
+        .op-world-paused,
+        .op-world-paused * {
+          animation-play-state: paused !important;
+        }
       `}</style>
 
       {/* LANDED WORLD */}
@@ -373,7 +377,7 @@ export default function OrangePlanetLanding({
           y: { duration: 0.9, times: [0, 0.72, 1], ease: [0.22, 1, 0.36, 1] },
           scale: { duration: 1.0, ease: [0.22, 1, 0.36, 1] },
         }}
-        className="absolute inset-0 flex flex-col items-center justify-end overflow-hidden"
+        className={`absolute inset-0 flex flex-col items-center justify-end overflow-hidden ${landed ? '' : 'op-world-paused'}`}
         style={{
           willChange: 'transform, opacity',
           background:
