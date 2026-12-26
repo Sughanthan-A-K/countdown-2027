@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import GandhiPic from './GandhiPic';
 import GalaxyEnergyRayLayer, { PLANET_ORDER, getPlanetOrderIdx } from './GalaxyEnergyRayLayer';
 import OrangePlanetLanding from './OrangePlanetLanding';
+import SignatureTimeMachine from './SignatureTimeMachine';
 import { addDays, formatDate, getDaysRemaining } from '../utils/date';
 
 const PRELOAD_IMAGES = [
@@ -1303,8 +1304,20 @@ export default function TimeLoopExperience({
 
   const activeTheme = getThemeColors(eraId, isDarkMode);
   const latestCardIdx = cards.length > 0 ? cards[cards.length - 1].index : 0;
-  // Keep clocks hidden on initial slow taps; fade them in smoothly as cards accelerate (cards 5..16 -> 0..1)
-  const clockFadeOpacity = Math.min(1, Math.max(0, (latestCardIdx - 4) / 12));
+  // Stage 1: Gradually reveal the signature Time Machine behind the Dec 31 card stack
+  // Starts barely visible (0.04) and builds smoothly toward 0.88 as reverse-time accelerates through eras
+  const eraProgressMap = {
+    present: 0,
+    '20c': 0.25,
+    renaissance: 0.42,
+    ancient: 0.56,
+    ice: 0.70,
+    dino: 0.82,
+    earth: 0.94,
+    cosmos: 1,
+  };
+  const baseCardReveal = Math.min(0.28, Math.max(0, (latestCardIdx - 3) / 48) * 0.28);
+  const machineRevealOpacity = Math.min(0.9, 0.04 + baseCardReveal + (eraProgressMap[eraId] || 0) * 0.62);
 
   return (
     <motion.div
@@ -1395,6 +1408,16 @@ export default function TimeLoopExperience({
                 className="absolute rounded-full pointer-events-none"
               />
             ))}
+
+            {/* Signature Time Machine floating intact inside the Milky Way Galaxy (Stage 1)
+                Positioned cleanly in the open galactic center so ALL 6 planets remain fully visible! */}
+            <div className="absolute left-1/2 top-[54%] -translate-x-1/2 -translate-y-1/2 z-[12] pointer-events-none">
+              <SignatureTimeMachine
+                mode="galaxy"
+                revealOpacity={galaxyTextPhase === 'hidden' ? 0.65 : 1}
+                accentColor="#fde68a"
+              />
+            </div>
 
             {/* Continuous Natural Cosmic Energy Rays connecting planets in sequence */}
             <GalaxyEnergyRayLayer
@@ -1765,33 +1788,14 @@ export default function TimeLoopExperience({
         </div>
       )}
 
-      {/* Time Loop Clocks — fade in smoothly as card speed ramps up; unmounted cleanly behind final curtain */}
+      {/* Signature Time Machine behind Dec 31 card stack (integrates reverse-spinning clocks directly into the machine!) */}
       {!galaxyCutReady && (
-        <div
-          style={{
-            opacity: clockFadeOpacity,
-            transition: 'opacity 0.9s ease-out',
-          }}
-          className="absolute inset-0 pointer-events-none"
-        >
-          {FLOATING_CLOCKS.map((clk) => (
-            <div key={clk.id} style={{ left: clk.left, top: clk.top }} className="absolute">
-              <ReverseClock size={clk.size} dur={clk.dur} opacity={clk.opacity} color={activeTheme.clock} />
-            </div>
-          ))}
-
-          <div className="absolute inset-0 flex items-center justify-center">
-              <motion.svg
-              viewBox="0 0 420 420"
-              animate={{ rotate: -360 }}
-              transition={{ duration: 7.5, repeat: Infinity, ease: 'linear' }}
-              style={{ transformOrigin: '50% 50%', willChange: 'transform', backfaceVisibility: 'hidden' }}
-              className="w-[96vw] max-w-[460px] h-auto opacity-30"
-            >
-              <circle cx="210" cy="210" r="196" fill="none" stroke={activeTheme.clock} strokeWidth="1.2" strokeDasharray="8 14" />
-              <circle cx="210" cy="210" r="176" fill="none" stroke={activeTheme.clock} strokeWidth="1.6" strokeDasharray="48 16 12 16" />
-            </motion.svg>
-          </div>
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden">
+          <SignatureTimeMachine
+            mode="backdrop"
+            revealOpacity={machineRevealOpacity}
+            accentColor={activeTheme.clock}
+          />
         </div>
       )}
 
