@@ -541,7 +541,7 @@ function ReverseClock({ size, dur, opacity, color }) {
       <motion.div
         animate={{ rotate: [0, -360] }}
         transition={{ duration: dur * 12, repeat: Infinity, ease: 'linear' }}
-        style={{ transformOrigin: '50% 50%' }}
+        style={{ transformOrigin: '50% 50%', willChange: 'transform', backfaceVisibility: 'hidden' }}
         className="absolute inset-0"
       >
         <svg viewBox="0 0 100 100" className="w-full h-full">
@@ -552,7 +552,7 @@ function ReverseClock({ size, dur, opacity, color }) {
       <motion.div
         animate={{ rotate: [0, -360] }}
         transition={{ duration: dur, repeat: Infinity, ease: 'linear' }}
-        style={{ transformOrigin: '50% 50%' }}
+        style={{ transformOrigin: '50% 50%', willChange: 'transform', backfaceVisibility: 'hidden' }}
         className="absolute inset-0"
       >
         <svg viewBox="0 0 100 100" className="w-full h-full">
@@ -900,7 +900,9 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
   useEffect(() => {
     PRELOAD_IMAGES.forEach((src) => {
       const img = new Image();
+      img.decoding = 'async';
       img.src = encodeURI(src);
+      if (img.decode) img.decode().catch(() => {});
     });
   }, []);
 
@@ -1042,11 +1044,20 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
       }}
       className="fixed inset-0 z-[400] overflow-hidden select-none touch-none flex items-center justify-center"
     >
-      {/* Pure Approved Milky Way Galaxy & 6 Distinct Planets */}
+      {/* GPU-composited pure CSS star twinkle keyframes (zero JS rAF overhead for 180 stars on mobile!) */}
+      <style>{`
+        @keyframes tl-twinkle {
+          0%, 100% { opacity: var(--tl-min, 0.25); }
+          50% { opacity: var(--tl-max, 0.95); }
+        }
+      `}</style>
+
+      {/* Pure Approved Milky Way Galaxy & 6 Distinct Planets (GPU-cached blurred layers + pure CSS stars) */}
       {galaxyCutReady && (
         <div
           className="absolute inset-0 pointer-events-none overflow-hidden"
           style={{
+            contain: 'layout style paint',
             background:
               'radial-gradient(ellipse at 52% 48%, rgba(30,27,75,0.65) 0%, rgba(7,10,28,0.96) 55%, #010208 100%)',
           }}
@@ -1057,6 +1068,8 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
               background:
                 'linear-gradient(90deg, transparent 0%, rgba(56,189,248,0.16) 14%, rgba(129,140,248,0.28) 32%, rgba(251,191,36,0.28) 48%, rgba(244,114,182,0.26) 58%, rgba(99,102,241,0.25) 74%, rgba(14,165,233,0.14) 88%, transparent 100%)',
               filter: 'blur(38px)',
+              transform: 'rotate(-26deg) translateZ(0)',
+              willChange: 'transform',
             }}
           />
           <div
@@ -1065,6 +1078,8 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
               background:
                 'radial-gradient(ellipse at center, rgba(254,243,199,0.42) 0%, rgba(245,158,11,0.22) 30%, rgba(192,132,252,0.16) 58%, transparent 82%)',
               filter: 'blur(30px)',
+              transform: 'rotate(-26deg) translateZ(0)',
+              willChange: 'transform',
             }}
           />
           <div
@@ -1073,14 +1088,14 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
               background:
                 'linear-gradient(90deg, transparent 5%, rgba(2,3,12,0.85) 30%, rgba(5,4,18,0.9) 52%, rgba(2,3,12,0.8) 76%, transparent 95%)',
               filter: 'blur(14px)',
+              transform: 'rotate(-26deg) translateZ(0)',
+              willChange: 'transform',
             }}
           />
 
           {stars.map((s) => (
-            <motion.div
+            <div
               key={s.id}
-              animate={{ opacity: [s.minOp, s.maxOp, s.minOp] }}
-              transition={{ duration: s.dur, delay: s.delay, repeat: Infinity, ease: 'easeInOut' }}
               style={{
                 left: s.left,
                 top: s.top,
@@ -1088,6 +1103,10 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
                 height: s.size,
                 backgroundColor: s.color,
                 boxShadow: s.size >= 2.1 ? `0 0 ${s.size * 3}px ${s.color}` : undefined,
+                '--tl-min': s.minOp,
+                '--tl-max': s.maxOp,
+                animation: `tl-twinkle ${s.dur}s ease-in-out ${s.delay}s infinite`,
+                willChange: 'opacity',
               }}
               className="absolute rounded-full"
             />
@@ -1099,6 +1118,8 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
             transition={{ duration: 40, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute left-[46%] top-[16%] w-[18px] h-[18px] rounded-full opacity-80"
             style={{
+              willChange: 'transform',
+              backfaceVisibility: 'hidden',
               background: 'radial-gradient(circle at 30% 30%, #e0f2fe 0%, #38bdf8 48%, #0c4a6e 88%, #020617 100%)',
               boxShadow: '0 0 10px rgba(125,211,252,0.45)',
             }}
@@ -1108,6 +1129,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
           <motion.div
             animate={{ x: [0, 5, 0], y: [0, -4, 0], rotate: [12, 16, 12] }}
             transition={{ duration: 34, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ willChange: 'transform', backfaceVisibility: 'hidden' }}
             className="absolute left-[11%] top-[12%] w-[58px] h-[58px] flex items-center justify-center opacity-90"
           >
             <div
@@ -1129,6 +1151,8 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
             transition={{ duration: 26, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute left-[6%] sm:left-[12%] top-[36%] w-[68px] sm:w-[82px] h-[68px] sm:h-[82px] rounded-full overflow-hidden"
             style={{
+              willChange: 'transform',
+              backfaceVisibility: 'hidden',
               background: 'radial-gradient(circle at 28% 26%, #f5d0fe 0%, #a855f7 32%, #4c1d95 68%, #0f0722 95%)',
               boxShadow: '0 0 28px rgba(192,132,252,0.42), inset -12px -12px 22px rgba(0,0,0,0.82)',
             }}
@@ -1143,6 +1167,8 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
             transition={{ duration: 24, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute right-[8%] sm:right-[14%] bottom-[16%] w-[82px] sm:w-[98px] h-[82px] sm:h-[98px] rounded-full overflow-hidden"
             style={{
+              willChange: 'transform',
+              backfaceVisibility: 'hidden',
               background: 'radial-gradient(circle at 30% 28%, #a7f3d0 0%, #14b8a6 30%, #0369a1 64%, #082f49 92%)',
               boxShadow: '0 0 34px rgba(45,212,191,0.45), inset -14px -15px 26px rgba(0,0,0,0.80)',
             }}
@@ -1155,6 +1181,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
           <motion.div
             animate={{ x: [-10, 14, -10], y: [-7, 9, -7], rotate: [-15, -10, -15] }}
             transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ willChange: 'transform', backfaceVisibility: 'hidden' }}
             className="absolute right-[-4%] sm:right-[6%] top-[9%] sm:top-[11%] w-[210px] sm:w-[255px] h-[210px] sm:h-[255px] flex items-center justify-center"
           >
             <div
@@ -1190,6 +1217,8 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
             transition={{ duration: 30, repeat: Infinity, ease: 'easeInOut' }}
             className="absolute -left-10 -bottom-8 sm:left-[3%] sm:bottom-[5%] w-[112px] sm:w-[138px] h-[112px] sm:h-[138px] rounded-full overflow-hidden"
             style={{
+              willChange: 'transform',
+              backfaceVisibility: 'hidden',
               background: 'radial-gradient(circle at 68% 26%, #fed7aa 0%, #f97316 28%, #be123c 62%, #2e0712 92%)',
               boxShadow: '0 0 38px rgba(249,115,22,0.34), inset 16px -18px 32px rgba(0,0,0,0.85)',
             }}
@@ -1230,11 +1259,11 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
           ))}
 
           <div className="absolute inset-0 flex items-center justify-center">
-            <motion.svg
+              <motion.svg
               viewBox="0 0 420 420"
               animate={{ rotate: -360 }}
               transition={{ duration: 7.5, repeat: Infinity, ease: 'linear' }}
-              style={{ transformOrigin: '50% 50%' }}
+              style={{ transformOrigin: '50% 50%', willChange: 'transform', backfaceVisibility: 'hidden' }}
               className="w-[96vw] max-w-[460px] h-auto opacity-30"
             >
               <circle cx="210" cy="210" r="196" fill="none" stroke={activeTheme.clock} strokeWidth="1.2" strokeDasharray="8 14" />
@@ -1271,7 +1300,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
                   opacity: 1,
                 }}
                 transition={{ duration: getCardFlyDuration(card.index), ease: [0.22, 1, 0.36, 1] }}
-                style={{ zIndex: 10 + i, transformOrigin: 'top center' }}
+                style={{ zIndex: 10 + i, transformOrigin: 'top center', willChange: 'transform', backfaceVisibility: 'hidden' }}
                 className="absolute inset-0 flex items-center justify-center"
               >
                 <RealDeckCard card={card} isDarkMode={isDarkMode} />
@@ -1322,7 +1351,7 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
                 times: [0, 0.28, 0.5, 0.72, 1],
                 ease: [0.37, 0, 0.63, 1],
               }}
-              style={{ transformStyle: 'preserve-3d' }}
+              style={{ transformStyle: 'preserve-3d', willChange: 'transform', backfaceVisibility: 'hidden' }}
               className="fixed inset-0 z-[430] pointer-events-none flex items-center justify-center"
             >
               <div
