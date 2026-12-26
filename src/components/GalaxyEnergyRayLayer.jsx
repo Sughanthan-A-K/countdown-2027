@@ -15,7 +15,7 @@ export const PLANET_ORDER = [
     accentRgb: '254, 215, 170',
     glow: 'rgba(249, 115, 22, 0.78)',
     halo: 'rgba(253, 186, 116, 0.42)',
-    zoomScale: 1.95,
+    zoomScale: 4.6,
     fogRadius: 42,
     curveBend: 0.16,
   },
