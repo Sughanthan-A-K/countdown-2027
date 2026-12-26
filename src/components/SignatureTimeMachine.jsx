@@ -1190,76 +1190,115 @@ export default function SignatureTimeMachine({
             </div>
           </div>
 
-          {/* High-Tech Vertical Electrical Breaker Lever & Elongated Grip Handle (straight UP <-> DOWN everywhere!) */}
+          {/* Heavy Recessed Sci-Fi Industrial Pull-Handle Lever Bay (straight UP <-> DOWN everywhere!) */}
           <div
             onPointerDown={handlePointerDown}
             role={onLeverPull ? 'button' : undefined}
             aria-label={onLeverPull ? 'Pull Time Machine Lever' : undefined}
-            className={`absolute -right-[46px] top-[120px] w-[52px] h-[118px] flex items-start z-30 ${
+            className={`stm-sync-box absolute -right-[38px] top-[120px] w-[42px] h-[96px] rounded-r-xl border-2 p-[4px] flex flex-col items-center z-30 ${
               onLeverPull ? 'cursor-pointer pointer-events-auto' : 'pointer-events-none'
             }`}
+            style={{
+              borderColor: isOrange ? 'rgba(154,91,50,0.52)' : `rgba(${borderRgb}, ${allStopped ? 0.32 : 0.56})`,
+              background: isOrange
+                ? 'linear-gradient(180deg, #3a2015 0%, #24120b 52%, #180b06 100%)'
+                : `linear-gradient(180deg, ${syncCardBg} 0%, ${syncBg} 58%, #07080f 100%)`,
+              boxShadow: 'inset 0 2px 8px rgba(0,0,0,0.88), 0 6px 18px rgba(0,0,0,0.72)',
+            }}
           >
-            {/* Vertical Slotted Steel Guide Rail mounted to chassis side */}
+            {/* Corner armor rivets */}
+            <div className="absolute top-[3px] right-[3px] w-[3px] h-[3px] rounded-full bg-white/25" />
+            <div className="absolute bottom-[3px] right-[3px] w-[3px] h-[3px] rounded-full bg-white/25" />
+
+            {/* Dark Recessed Vertical Handle Bay */}
             <div
-              className="stm-sync-box absolute left-0 top-0 w-[14px] h-[112px] rounded-r-lg border flex flex-col items-center justify-between py-2"
+              className="relative w-full h-full rounded-lg border overflow-hidden flex flex-col items-center"
               style={{
-                borderColor: isOrange ? 'rgba(217,140,86,0.42)' : `rgba(${borderRgb}, ${allStopped ? 0.30 : 0.56})`,
-                background: isOrange
-                  ? 'linear-gradient(90deg, #210f08 0%, #5c321c 48%, #341a0d 100%)'
-                  : `linear-gradient(90deg, #0b0e17 0%, ${syncCardBg} 52%, #1e293b 100%)`,
-                boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.85)',
+                borderColor: isOrange ? 'rgba(124,45,18,0.65)' : `rgba(${borderRgb}, 0.24)`,
+                background: 'linear-gradient(180deg, #090707 0%, #16100e 52%, #070505 100%)',
+                boxShadow: 'inset 0 3px 10px rgba(0,0,0,0.95)',
               }}
             >
-              <div className="w-1.5 h-1.5 rounded-full bg-white/25" />
-              {/* Recessed vertical slide channel slot */}
-              <div className="w-[4px] flex-1 my-1 rounded-full bg-black/95 border border-white/10" />
-              <div className="w-1.5 h-1.5 rounded-full bg-white/25" />
-            </div>
+              {/* Subtle vertical recessed guide track down the middle */}
+              <div
+                className="absolute inset-y-[6px] w-[10px] rounded-full border border-white/10"
+                style={{
+                  background: isOrange
+                    ? 'linear-gradient(180deg, #1f0d07 0%, #0d0503 100%)'
+                    : 'linear-gradient(180deg, #0f111c 0%, #05060b 100%)',
+                }}
+              />
 
-            {/* Vertically Sliding Carriage + Short Neck + Medium-Width Horizontal Dark-Red Vault Pull Handle */}
-            <motion.div
-              animate={{ y: leverPulled ? 68 : 0 }}
-              transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-              style={{ willChange: 'transform' }}
-              className="relative left-[2px] top-[10px] flex items-center"
-            >
-              {/* Weathered sliding block inside rail */}
-              <div
-                className="stm-sync-box w-[10px] h-[22px] rounded-sm border shadow-md"
-                style={{
-                  borderColor: isOrange ? 'rgba(154,91,50,0.42)' : `rgba(${borderRgb}, 0.36)`,
-                  background: isOrange
-                    ? 'linear-gradient(180deg, #5c321c 0%, #341a0d 55%, #1c0c06 100%)'
-                    : `linear-gradient(180deg, ${syncCardBg} 0%, #1c1d28 55%, #0c0d14 100%)`,
-                }}
-              />
-              {/* Short horizontal collar neck matching machine metal */}
-              <div
-                className="stm-sync-box w-[9px] h-[8px] -ml-[1px]"
-                style={{
-                  background: isOrange
-                    ? 'linear-gradient(180deg, #6e3d24 0%, #341a0d 62%, #180904 100%)'
-                    : `linear-gradient(180deg, rgba(${borderRgb}, 0.34) 0%, #1e202c 58%, #0a0b12 100%)`,
-                }}
-              />
-              {/* Medium-Width Horizontal Deep Dark-Red Vault/Mechanism Pull Bar */}
-              <div
-                className="relative -ml-[2px] w-[28px] h-[11px] rounded-full border flex items-center justify-center gap-[3.5px]"
-                style={{
-                  borderColor: isOrange ? 'rgba(153, 27, 27, 0.48)' : 'rgba(185, 28, 28, 0.46)',
-                  background: 'linear-gradient(180deg, #7f1d1d 0%, #5c1212 46%, #360a0a 78%, #180404 100%)',
-                  boxShadow:
-                    isOrange || allStopped
-                      ? '0 3px 8px rgba(0,0,0,0.84), inset 0 1px 2px rgba(254,202,202,0.18)'
-                      : '0 3px 10px rgba(0,0,0,0.80), inset 0 1px 2px rgba(254,202,202,0.24)',
-                }}
+              {/* Subtle etched downward chevron arrows + micro hazard strip inside bay */}
+              <svg viewBox="0 0 30 42" className="absolute bottom-[6px] w-[22px] h-[30px] opacity-55 pointer-events-none">
+                <path
+                  d="M6,10 L15,19 L24,10"
+                  fill="none"
+                  stroke={isOrange ? '#c27a4c' : syncClock}
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="stm-sync-svg"
+                />
+                <path
+                  d="M6,22 L15,31 L24,22"
+                  fill="none"
+                  stroke={isOrange ? '#b45309' : syncBorder}
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="stm-sync-svg"
+                />
+              </svg>
+
+              {/* Recessed Horizontal Cylindrical Pull Bar held by Dual Side End-Collars (slides straight UP <-> DOWN!) */}
+              <motion.div
+                animate={{ y: leverPulled ? 44 : 0 }}
+                transition={{ type: 'spring', stiffness: 250, damping: 21 }}
+                style={{ willChange: 'transform' }}
+                className="relative z-10 mt-[8px] w-[34px] h-[22px] flex items-center justify-center"
               >
-                <div className="w-[1.5px] h-[6px] rounded-full bg-black/55" />
-                <div className="w-[1.5px] h-[6px] rounded-full bg-black/55" />
-                <div className="w-[1.5px] h-[6px] rounded-full bg-black/55" />
-                <div className="w-[1.5px] h-[6px] rounded-full bg-black/55" />
-              </div>
-            </motion.div>
+                {/* Left heavy yoke end-collar */}
+                <div
+                  className="stm-sync-box w-[6px] h-[22px] rounded-sm border shrink-0"
+                  style={{
+                    borderColor: isOrange ? 'rgba(154,91,50,0.48)' : `rgba(${borderRgb}, 0.42)`,
+                    background: isOrange
+                      ? 'linear-gradient(180deg, #6e3d24 0%, #2c160d 55%, #160a05 100%)'
+                      : `linear-gradient(180deg, rgba(${borderRgb}, 0.34) 0%, #1d202d 55%, #0a0c14 100%)`,
+                  }}
+                />
+                {/* Wide Horizontal Cylindrical Pull Bar with weathered diagonal industrial hazard stripes */}
+                <div
+                  className="relative flex-1 h-[14px] border-y flex items-center justify-center overflow-hidden"
+                  style={{
+                    borderColor: isOrange ? 'rgba(217,119,6,0.42)' : `rgba(${borderRgb}, 0.42)`,
+                    background: isOrange
+                      ? 'repeating-linear-gradient(-52deg, #1b0b06 0px, #1b0b06 4px, #8c4b22 4px, #8c4b22 8px)'
+                      : `repeating-linear-gradient(-52deg, #0b0d14 0px, #0b0d14 4px, rgba(${borderRgb}, 0.62) 4px, rgba(${borderRgb}, 0.62) 8px)`,
+                    boxShadow: 'inset 0 2px 3px rgba(255,255,255,0.16), inset 0 -3px 5px rgba(0,0,0,0.82), 0 4px 8px rgba(0,0,0,0.85)',
+                  }}
+                >
+                  {/* Tiny dark-red indicator cap sheen along top edge to preserve subtle red accent */}
+                  <div
+                    className="absolute inset-x-0 top-0 h-[3px] opacity-65"
+                    style={{
+                      background: 'linear-gradient(90deg, transparent 0%, #7f1d1d 22%, #991b1b 50%, #7f1d1d 78%, transparent 100%)',
+                    }}
+                  />
+                </div>
+                {/* Right heavy yoke end-collar */}
+                <div
+                  className="stm-sync-box w-[6px] h-[22px] rounded-sm border shrink-0"
+                  style={{
+                    borderColor: isOrange ? 'rgba(154,91,50,0.48)' : `rgba(${borderRgb}, 0.42)`,
+                    background: isOrange
+                      ? 'linear-gradient(180deg, #6e3d24 0%, #2c160d 55%, #160a05 100%)'
+                      : `linear-gradient(180deg, rgba(${borderRgb}, 0.34) 0%, #1d202d 55%, #0a0c14 100%)`,
+                  }}
+                />
+              </motion.div>
+            </div>
           </div>
         </div>
       </div>
