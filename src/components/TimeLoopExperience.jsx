@@ -48,25 +48,24 @@ const FLY_ORIGINS = [
   { x: '40vw',  y: '105vh', rotStart: 17,  rotLand: -1.0 },
 ];
 
-// Progressive speed ramp (ms between cards):
-// Starts VERY slow & readable on Dec 30 -> 29 -> 28 -> ... -> smoothly accelerates to a still-legible 115ms cruise!
+// Brisk progressive speed ramp compressed smoothly to reach Galaxy strictly within 30 seconds!
 const getCardDelayMs = (cardIndex) => {
-  if (cardIndex === 1) return 720;
-  if (cardIndex === 2) return 540;
-  if (cardIndex === 3) return 410;
-  if (cardIndex === 4) return 320;
-  if (cardIndex === 5) return 260;
-  if (cardIndex === 6) return 220;
-  if (cardIndex < 14) return Math.round(205 - (cardIndex - 6) * 11);
-  return 115;
+  if (cardIndex === 1) return 460;
+  if (cardIndex === 2) return 350;
+  if (cardIndex === 3) return 270;
+  if (cardIndex === 4) return 210;
+  if (cardIndex === 5) return 170;
+  if (cardIndex === 6) return 145;
+  if (cardIndex < 14) return Math.round(135 - (cardIndex - 6) * 7);
+  return 85;
 };
 
-// Match card fly-in duration smoothly to acceleration ramp
+// Match card fly-in duration smoothly to brisk acceleration ramp
 const getCardFlyDuration = (cardIndex) => {
-  if (cardIndex <= 1) return 0.62;
-  if (cardIndex <= 3) return 0.52;
-  if (cardIndex <= 6) return 0.44;
-  return 0.36;
+  if (cardIndex <= 1) return 0.46;
+  if (cardIndex <= 3) return 0.39;
+  if (cardIndex <= 6) return 0.33;
+  return 0.28;
 };
 
 // Historically & scientifically accurate reverse epochs
@@ -158,15 +157,16 @@ const ERA_THEMES = {
   },
 };
 
-// First transition arrives ~4.8s (after slow readable ramp through Dec 30..25), then crisp ~2.9s breathing gaps!
+// Tightened reverse-era schedule so the ENTIRE journey reaches the Galaxy strictly under 30 seconds!
+// With LAUNCH_DELAY_MS = 1650ms: Galaxy opens at ~27.0s and final curtain finishes at ~28.45s.
 const WIPE_SCHEDULE = [
-  { id: '20c',         startMs: 4800,  durMs: 2600, label: '20th Century',          sub: '1900 – 1999 AD',          isFinal: false },
-  { id: 'renaissance', startMs: 10300, durMs: 2600, label: 'Renaissance',           sub: '14th – 17th Century',     isFinal: false },
-  { id: 'ancient',     startMs: 15800, durMs: 2600, label: 'Ancient Civilizations', sub: '3000 BC – 500 AD',        isFinal: false },
-  { id: 'ice',         startMs: 21300, durMs: 2600, label: 'Last Ice Age',          sub: '11,700 – 115,000 YA',     isFinal: false },
-  { id: 'dino',        startMs: 26800, durMs: 2600, label: 'Age of Dinosaurs',      sub: '66 – 252 Million YA',     isFinal: false },
-  { id: 'earth',       startMs: 32300, durMs: 2600, label: 'Formation of Earth',    sub: '4.5 Billion Years Ago',   isFinal: false },
-  { id: 'cosmos',      startMs: 37800, durMs: 3400, label: 'Very Very Long Ago…',   sub: 'Before Time',             isFinal: true },
+  { id: '20c',         startMs: 3000,  durMs: 2100, label: '20th Century',          sub: '1900 – 1999 AD',          isFinal: false },
+  { id: 'renaissance', startMs: 6500,  durMs: 2100, label: 'Renaissance',           sub: '14th – 17th Century',     isFinal: false },
+  { id: 'ancient',     startMs: 10000, durMs: 2100, label: 'Ancient Civilizations', sub: '3000 BC – 500 AD',        isFinal: false },
+  { id: 'ice',         startMs: 13500, durMs: 2100, label: 'Last Ice Age',          sub: '11,700 – 115,000 YA',     isFinal: false },
+  { id: 'dino',        startMs: 17000, durMs: 2100, label: 'Age of Dinosaurs',      sub: '66 – 252 Million YA',     isFinal: false },
+  { id: 'earth',       startMs: 20500, durMs: 2100, label: 'Formation of Earth',    sub: '4.5 Billion Years Ago',   isFinal: false },
+  { id: 'cosmos',      startMs: 24000, durMs: 2800, label: 'Very Very Long Ago…',   sub: 'Before Time',             isFinal: true },
 ];
 
 const getThemeColors = (eraId, isDarkMode) => {
@@ -1574,12 +1574,12 @@ export default function TimeLoopExperience({
       timers.push(t);
     };
 
-    // Beat 1 (0ms -> 720ms): Brief timeline glitch / disturbance right on Dec 31 card!
+    // Beat 1 (0ms -> 650ms): Brief timeline glitch / disturbance right on Dec 31 card!
     playGlitchDisturbance();
     if (navigator.vibrate) navigator.vibrate([16, 26, 14]);
 
-    // Beat 2 (720ms -> 1880ms): Time Machine wakes up & activates behind the card!
-    schedule(720, () => {
+    // Beat 2 (650ms -> 1650ms): Time Machine wakes up & activates behind the card!
+    schedule(650, () => {
       setIntroPhase('activate');
       playMachineActivate();
       if (navigator.vibrate) navigator.vibrate([26]);
@@ -1587,7 +1587,7 @@ export default function TimeLoopExperience({
 
     // Progressive accelerating recursive deck spawner:
     // Dec 30 drops snappy & crisp right as activation hits full power, then accelerates smoothly!
-    const LAUNCH_DELAY_MS = 1880;
+    const LAUNCH_DELAY_MS = 1650;
     const spawnNextCard = (firstImmediate = false) => {
       if (cancelled || deckStopRef.current) return;
       const nextIdx = cardIdxRef.current + 1;
@@ -1875,6 +1875,15 @@ export default function TimeLoopExperience({
           20%  { opacity: 0.42; }
           80%  { opacity: 0.28; }
           100% { transform: translateY(100vh); opacity: 0; }
+        }
+        @keyframes tl-timeline-glitch-loop {
+          0%, 82%, 100% { transform: translate3d(0, 0, 0); filter: brightness(1) contrast(1); }
+          84% { transform: translate3d(-4px, 1px, 0); filter: brightness(1.22) contrast(1.18); }
+          86% { transform: translate3d(4px, -1px, 0); filter: brightness(0.86) contrast(1.24); }
+          88% { transform: translate3d(-2px, 0, 0); filter: brightness(1.14) contrast(1.1); }
+          90% { transform: translate3d(0, 0, 0); filter: brightness(1) contrast(1); }
+          95% { transform: translate3d(2px, -1px, 0); filter: brightness(1.12); }
+          97% { transform: translate3d(-1px, 0, 0); filter: brightness(0.94); }
         }
       `}</style>
 
@@ -2468,9 +2477,15 @@ export default function TimeLoopExperience({
         </div>
       )}
 
-      {/* Signature Time Machine behind Dec 31 card stack — sleeps in glitch, activates with pulse, then syncs through eras! */}
+      {/* Signature Time Machine behind Dec 31 card stack — glitches continuously during time travel, calms down on Galaxy! */}
       {!galaxyCutReady && (
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden">
+        <div
+          style={{
+            animation: 'tl-timeline-glitch-loop 2.1s steps(1, end) infinite',
+            willChange: 'transform, filter',
+          }}
+          className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden"
+        >
           {introPhase === 'activate' && (
             <motion.div
               initial={{ scale: 0.28, opacity: 0.85 }}
@@ -2520,12 +2535,13 @@ export default function TimeLoopExperience({
         </div>
       )}
 
-      {/* Brief subtle chromatic scanline sweep strictly during the initial Dec 31 glitch blip */}
-      {!galaxyCutReady && introPhase === 'glitch' && (
+      {/* Continuous subtle chromatic scanline glitch during reverse time travel (stops cleanly when Galaxy opens!) */}
+      {!galaxyCutReady && (
         <div className="fixed inset-0 z-[410] pointer-events-none overflow-hidden">
           <div
             style={{
-              animation: 'tl-scan-sweep 0.52s ease-out forwards',
+              animation: introPhase === 'glitch' ? 'tl-scan-sweep 0.52s ease-out forwards' : 'tl-scan-sweep 2.6s linear infinite',
+              opacity: introPhase === 'glitch' ? 1 : 0.48,
               background:
                 'linear-gradient(180deg, transparent 0%, rgba(165,243,252,0.18) 38%, rgba(254,243,199,0.28) 50%, rgba(251,113,133,0.14) 62%, transparent 100%)',
             }}
