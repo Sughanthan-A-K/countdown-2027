@@ -2598,7 +2598,6 @@ export default function TimeLoopExperience({
       {!galaxyCutReady && (
         <div
           style={{
-            contain: 'layout style paint',
             animation: introPhase === 'glitch' ? 'tl-dec31-disturb 0.62s ease-in-out' : undefined,
           }}
           className="relative z-10 w-full max-w-[400px] h-[60vh] min-h-[450px] flex items-center justify-center"
