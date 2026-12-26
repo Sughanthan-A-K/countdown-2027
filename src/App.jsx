@@ -9,6 +9,7 @@ import KeyModal from './components/KeyModal';
 import LokiTimelinePortal from './components/LokiTimelinePortal';
 import LokiLightMasterToolbox from './components/LokiLightMasterToolbox';
 import DoomsdayTunnelVFX from './components/DoomsdayTunnelVFX';
+import TimeLoopExperience from './components/TimeLoopExperience';
 import confetti from 'canvas-confetti';
 import { getDaysRemaining, formatDate, addDays, normalizeDate, getDiffDays, getOnboardingTier, isSpecialCardDate, isKeyEligible } from './utils/date';
 import { Moon, Sun, Info, X, Copy, Check, Calendar, RotateCcw } from 'lucide-react';
@@ -520,6 +521,8 @@ function App() {
   const isDec17OrLater = todayReal.getTime() >= dec17Release.getTime();
   const isDec18OrLater = todayReal.getTime() >= dec18Release.getTime();
   const isDec16Card = (isDevMode || isDec17OrLater || isSharedDoomsdayEntry) && calendarDate.getFullYear() === 2026 && calendarDate.getMonth() === 11 && calendarDate.getDate() === 16;
+  const isDec31Card = calendarDate.getFullYear() === 2026 && calendarDate.getMonth() === 11 && calendarDate.getDate() === 31;
+  const [showTimeLoop, setShowTimeLoop] = useState(false);
   const forceDec16Dark = isDec16Card || doomsdayMediaPhase === 'video';
   const effectiveDarkMode = isSharedCardView 
     ? (sharedCardData?.type === 'diwali' ? isDarkMode : false) 
@@ -1317,6 +1320,12 @@ function App() {
     // Dec 16 Tear Block: The card refuses to tear!
     // It remains completely normal until the user starts tapping it.
     if (isDec16Card) {
+      return false;
+    }
+
+    // Dec 31 Time Loop Trigger (for Key Holders & Developer Mode testing)
+    if (isDec31Card && (isDevMode || hasGandhiKey)) {
+      setShowTimeLoop(true);
       return false;
     }
 
@@ -2451,6 +2460,16 @@ function App() {
         preload={isDec16Card || doomsdaySeqPhase !== 'idle'}
         paused={isDoomsdayPaused}
       />
+
+      {/* Dec 31 New Year Time Loop Experience (Phase 1: Rewind -> Blackout -> Cosmic Era FIND) */}
+      <AnimatePresence>
+        {showTimeLoop && (
+          <TimeLoopExperience
+            active={showTimeLoop}
+            onClose={() => setShowTimeLoop(false)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Final Green Explosion Flash when Dooms Voice finishes */}
       {doomsdaySeqPhase === 'flashFinale' && (
