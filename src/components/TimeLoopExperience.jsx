@@ -1215,23 +1215,21 @@ export default function TimeLoopExperience({
     crashTimersRef.current = [];
   };
 
-  // Unbroken continuous falling/rotating trajectory from full Dec 31 scale straight into the Orange planet!
-  const [flightKey, setFlightKey] = useState(0);
+  // Unbroken continuous falling/rotating trajectory — started ONCE with exact measured coordinates (ZERO double jerk!)
+  const [flightReady, setFlightReady] = useState(false);
   const [continuousFlight, setContinuousFlight] = useState(() => {
     const w = typeof window !== 'undefined' ? window.innerWidth : 390;
     const h = typeof window !== 'undefined' ? window.innerHeight : 844;
     const bScale = w >= 768 ? 1.72 : w >= 640 ? 1.62 : 1.46;
-    const gScale = w >= 640 ? 0.68 : 0.58;
     const tx = -w * 0.42;
     const ty = h * 0.44;
     return {
-      x: [0, tx * 0.38, tx],
-      y: [0, ty * 0.44, ty],
-      scale: [bScale, gScale * 0.78, 0.06],
-      rotate: [0, -18, -36],
-      rotateY: [0, -16, -24],
-      rotateX: [0, 8, 14],
-      opacity: [1, 0.96, 0],
+      x: [0, tx],
+      y: [0, ty],
+      scale: [bScale, 0.06],
+      rotate: [0, -34],
+      rotateY: [0, -24],
+      rotateX: [0, 14],
     };
   });
 
@@ -1290,15 +1288,14 @@ export default function TimeLoopExperience({
     const ty = orangePt.y - h * 0.5;
 
     setContinuousFlight({
-      x: [0, tx * 0.38, tx],
-      y: [0, ty * 0.44, ty],
-      scale: [bScale, gScale * 0.78, 0.06],
-      rotate: [0, -18, -36],
-      rotateY: [0, -16, -24],
-      rotateX: [0, 8, 14],
-      opacity: [1, 0.96, 0],
+      x: [0, tx],
+      y: [0, ty],
+      scale: [bScale, 0.06],
+      rotate: [0, -34],
+      rotateY: [0, -24],
+      rotateX: [0, 14],
     });
-    setFlightKey((k) => k + 1);
+    setFlightReady(true);
     setMachinePhase('falling');
     setInstalledCrystals({ hex: true, circle: true, tri: true });
     setChargingCrystal(null);
@@ -1483,10 +1480,12 @@ export default function TimeLoopExperience({
       setIntroPhase('reversing');
       setTmInFront(false);
       setTmLeverDown(false);
+      setFlightReady(false);
+      setMachinePhase('arriving');
       const t = setTimeout(() => {
         measurePlanets();
         startCrashSequence(0);
-      }, 60);
+      }, 45);
       const tTextOut = setTimeout(() => setGalaxyTextPhase('out'), 3000);
       const tTextDone = setTimeout(() => setGalaxyTextPhase('done'), 4800);
       return () => {
@@ -1518,6 +1517,7 @@ export default function TimeLoopExperience({
     setIntroPhase('glitch');
     setTmInFront(false);
     setTmLeverDown(true); // Lever starts DOWN initially
+    setFlightReady(false);
     setMachinePhase('arriving');
     setInstalledCrystals({ hex: true, circle: true, tri: true });
     setChargingCrystal(null);
@@ -1601,18 +1601,19 @@ export default function TimeLoopExperience({
             }
             setGalaxyCutReady(true);
             setEraId('cosmos');
+            setFlightReady(false);
             setMachinePhase('arriving');
             setInstalledCrystals({ hex: true, circle: true, tri: true });
-            setMachinePower('full');
+            setMachinePower('off');
           });
-          // Automatically begin receding, crystal separation, power loss & Orange fall the instant Galaxy opens!
-          schedule(wipe.durMs + 80, () => {
+          // Start ONCE smoothly right behind the opaque final curtain (ZERO remount, ZERO jerk!)
+          schedule(midpointMs + 100, () => {
             measurePlanets();
             startCrashSequence(0);
           });
-          schedule(wipe.durMs + 600, () => setGalaxyTextPhase('in'));
-          schedule(wipe.durMs + 3800, () => setGalaxyTextPhase('out'));
-          schedule(wipe.durMs + 5650, () => setGalaxyTextPhase('done'));
+          schedule(wipe.durMs + 400, () => setGalaxyTextPhase('in'));
+          schedule(wipe.durMs + 3400, () => setGalaxyTextPhase('out'));
+          schedule(wipe.durMs + 5200, () => setGalaxyTextPhase('done'));
         } else {
           schedule(midpointMs, () => {
             eraIdRef.current = wipe.id;
@@ -1955,32 +1956,39 @@ export default function TimeLoopExperience({
                 className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none"
               >
                 <motion.div
-                  key={`tm-flight-${flightKey}`}
                   ref={tmWrapRef}
-                  initial={{
-                    x: continuousFlight.x[0],
-                    y: continuousFlight.y[0],
-                    scale: continuousFlight.scale[0],
-                    rotate: continuousFlight.rotate[0],
-                    rotateY: continuousFlight.rotateY?.[0] ?? 0,
-                    rotateX: continuousFlight.rotateX?.[0] ?? 0,
-                    opacity: 1,
-                  }}
-                  animate={{
-                    x: continuousFlight.x,
-                    y: continuousFlight.y,
-                    scale: continuousFlight.scale,
-                    rotate: continuousFlight.rotate,
-                    rotateY: continuousFlight.rotateY ?? [0, -16, -24],
-                    rotateX: continuousFlight.rotateX ?? [0, 8, 14],
-                    opacity: continuousFlight.opacity,
-                  }}
-                  transition={{
-                    duration: 12.2,
-                    times: [0, 0.52, 1],
-                    ease: 'linear',
-                  }}
-                  style={{ transformStyle: 'preserve-3d', willChange: 'transform, opacity', backfaceVisibility: 'hidden', transform: 'translateZ(0)' }}
+                  initial={false}
+                  animate={
+                    flightReady
+                      ? {
+                          x: continuousFlight.x[1],
+                          y: continuousFlight.y[1],
+                          scale: continuousFlight.scale[1],
+                          rotate: continuousFlight.rotate[1],
+                          rotateY: continuousFlight.rotateY[1],
+                          rotateX: continuousFlight.rotateX[1],
+                          opacity: [1, 1, 0],
+                        }
+                      : {
+                          x: 0,
+                          y: 0,
+                          scale: tmScales.backdrop,
+                          rotate: 0,
+                          rotateY: 0,
+                          rotateX: 0,
+                          opacity: 1,
+                        }
+                  }
+                  transition={
+                    flightReady
+                      ? {
+                          duration: 12.2,
+                          ease: 'linear',
+                          opacity: { duration: 12.2, times: [0, 0.86, 1], ease: 'linear' },
+                        }
+                      : { duration: 0 }
+                  }
+                  style={{ transformStyle: 'preserve-3d', willChange: 'transform, opacity' }}
                   className="flex items-center justify-center pointer-events-none"
                 >
                   <SignatureTimeMachine
