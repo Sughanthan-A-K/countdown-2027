@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import GandhiPic from './GandhiPic';
 import GalaxyEnergyRayLayer, { PLANET_ORDER, getPlanetOrderIdx } from './GalaxyEnergyRayLayer';
+import OrangePlanetLanding from './OrangePlanetLanding';
 import { addDays, formatDate, getDaysRemaining } from '../utils/date';
 
 const PRELOAD_IMAGES = [
@@ -1708,10 +1709,18 @@ export default function TimeLoopExperience({
             </span>
           </motion.div>
 
-          {/* Temporary Stage 1 Planet Entry Placeholder (no puzzle or landing environment yet!) */}
+          {/* Planet Entry: Orange Planet gets Stage 2 full-screen surface + lever slot machine; others keep Stage 1 placeholder */}
           <AnimatePresence>
             {enteredPlanetIdx !== null && PLANET_ORDER[enteredPlanetIdx] && (() => {
               const meta = PLANET_ORDER[enteredPlanetIdx];
+              if (meta.id === 'terracotta') {
+                return (
+                  <OrangePlanetLanding
+                    key="orange-planet-landing"
+                    onCompleteAndReturn={handleReturnToGalaxy}
+                  />
+                );
+              }
               return (
                 <motion.div
                   key={`stage1-placeholder-${meta.id}`}
