@@ -88,34 +88,34 @@ const ERA_THEMES = {
     clockLight: '#cbd5e1',
     clockDark: '#cbd5e1',
   },
-  // Each era owns a completely UNIQUE hue across the colour wheel (zero clash with cyan-blue Ice Age!):
-  // Present (B&W) -> 20c (Rose-Pink) -> Renaissance (Royal Purple) -> Ancient (Desert Yellow-Gold) -> Ice (Cyan-Blue) -> Dino (Lime-Green) -> Earth (Volcanic Orange) -> Cosmos (Indigo)
+  // Maximum-separation unique palette per era (NO pink, NO purple clash with deep indigo Cosmos,
+  // sunlit Egyptian desert gold for Ancient; Ice/Dino/Earth/Cosmos untouched!):
   '20c': {
     id: '20c',
-    bg: '#210d17',
-    cardBg: '#391828',
-    cardGradient: 'linear-gradient(160deg, #522139 0%, #301321 60%, #190911 100%)',
-    border: '#f472b6',
-    text: '#fce7f3',
-    sub: '#f9a8d4',
-    clock: '#f472b6',
+    bg: '#14171a',
+    cardBg: '#23282e',
+    cardGradient: 'linear-gradient(160deg, #323942 0%, #1e2328 60%, #101316 100%)',
+    border: '#cbd5e1',
+    text: '#f1f5f9',
+    sub: '#94a3b8',
+    clock: '#e2e8f0',
   },
   renaissance: {
     id: 'renaissance',
-    bg: '#170a2b',
-    cardBg: '#2a124d',
-    cardGradient: 'linear-gradient(160deg, #3f1b73 0%, #240f42 58%, #120722 100%)',
-    border: '#c084fc',
-    text: '#f3e8ff',
-    sub: '#d8b4fe',
-    clock: '#c084fc',
+    bg: '#23080a',
+    cardBg: '#3e0e13',
+    cardGradient: 'linear-gradient(160deg, #59141b 0%, #310b0f 58%, #1a0507 100%)',
+    border: '#dc2626',
+    text: '#fef2f2',
+    sub: '#f87171',
+    clock: '#ef4444',
   },
   ancient: {
     id: 'ancient',
-    bg: '#261b05',
-    cardBg: '#422e08',
-    cardGradient: 'linear-gradient(165deg, #5e420b 0%, #362506 58%, #1c1303 100%)',
-    border: '#facc15',
+    bg: '#2b1e07',
+    cardBg: '#4d360c',
+    cardGradient: 'linear-gradient(165deg, #6b4b11 0%, #3f2c09 58%, #211604 100%)',
+    border: '#eab308',
     text: '#fef9c3',
     sub: '#fde047',
     clock: '#facc15',
@@ -162,16 +162,15 @@ const ERA_THEMES = {
   },
 };
 
-// Tightened reverse-era schedule so the ENTIRE journey reaches the Galaxy strictly under 30 seconds!
-// With LAUNCH_DELAY_MS = 1650ms: Galaxy opens at ~27.0s and final curtain finishes at ~28.45s.
+// Graceful continuous feather-glide schedule — Galaxy opens at ~27.7s, curtain exits at ~29.25s (strictly < 30s!)
 const WIPE_SCHEDULE = [
-  { id: '20c',         startMs: 3000,  durMs: 2100, label: '20th Century',          sub: '1900 – 1999 AD',          isFinal: false },
-  { id: 'renaissance', startMs: 6500,  durMs: 2100, label: 'Renaissance',           sub: '14th – 17th Century',     isFinal: false },
-  { id: 'ancient',     startMs: 10000, durMs: 2100, label: 'Ancient Civilizations', sub: '3000 BC – 500 AD',        isFinal: false },
-  { id: 'ice',         startMs: 13500, durMs: 2100, label: 'Last Ice Age',          sub: '11,700 – 115,000 YA',     isFinal: false },
-  { id: 'dino',        startMs: 17000, durMs: 2100, label: 'Age of Dinosaurs',      sub: '66 – 252 Million YA',     isFinal: false },
-  { id: 'earth',       startMs: 20500, durMs: 2100, label: 'Formation of Earth',    sub: '4.5 Billion Years Ago',   isFinal: false },
-  { id: 'cosmos',      startMs: 24000, durMs: 2800, label: 'Very Very Long Ago…',   sub: 'Before Time',             isFinal: true },
+  { id: '20c',         startMs: 2800,  durMs: 2650, label: '20th Century',          sub: '1900 – 1999 AD',          isFinal: false },
+  { id: 'renaissance', startMs: 6400,  durMs: 2650, label: 'Renaissance',           sub: '14th – 17th Century',     isFinal: false },
+  { id: 'ancient',     startMs: 10000, durMs: 2650, label: 'Ancient Civilizations', sub: '3000 BC – 500 AD',        isFinal: false },
+  { id: 'ice',         startMs: 13600, durMs: 2650, label: 'Last Ice Age',          sub: '11,700 – 115,000 YA',     isFinal: false },
+  { id: 'dino',        startMs: 17200, durMs: 2650, label: 'Age of Dinosaurs',      sub: '66 – 252 Million YA',     isFinal: false },
+  { id: 'earth',       startMs: 20800, durMs: 2650, label: 'Formation of Earth',    sub: '4.5 Billion Years Ago',   isFinal: false },
+  { id: 'cosmos',      startMs: 24400, durMs: 3100, label: 'Very Very Long Ago…',   sub: 'Before Time',             isFinal: true },
 ];
 
 const getThemeColors = (eraId, isDarkMode) => {
@@ -2631,37 +2630,37 @@ export default function TimeLoopExperience({
             <motion.div
               key={activeWipe.id}
               initial={{
-                x: isFinal ? '-155vw' : '-132vw',
-                y: isFinal ? 0 : 42,
-                rotateZ: isFinal ? -16 : -13,
-                rotateY: isFinal ? 12 : 20,
-                scale: isFinal ? 1 : 0.98,
+                x: isFinal ? '-152vw' : '-128vw',
+                y: isFinal ? '-3vh' : '-6vh',
+                rotateZ: isFinal ? -8 : -9,
+                rotateY: isFinal ? 10 : 14,
+                scale: isFinal ? 1.0 : 0.95,
                 opacity: 1,
               }}
               animate={
                 isFinal
                   ? {
-                      x: ['-155vw', '-22vw', '0vw', '22vw', '155vw'],
-                      y: [0, -10, 0, 10, 0],
-                      rotateZ: [-16, -5, 0, 6, 16],
-                      rotateY: [12, 4, 0, -4, -12],
-                      scale: [1, 1.04, 1.08, 1.04, 1],
+                      x: ['-152vw', '-76vw', '0vw', '76vw', '152vw'],
+                      y: ['-3vh', '2vh', '-1vh', '2.5vh', '5vh'],
+                      rotateZ: [-8, 3, -2, 4, -6],
+                      rotateY: [10, -4, 3, -5, -10],
+                      scale: [1.0, 1.02, 1.04, 1.02, 1.0],
                       opacity: 1,
                     }
                   : {
-                      x: ['-132vw', '-22vw', '0vw', '22vw', '132vw'],
-                      y: [42, -18, 6, -12, 30],
-                      rotateZ: [-13, -5, -2, 5, 11],
-                      rotateY: [20, 6, 0, -6, -20],
-                      scale: [0.98, 1.06, 1.1, 1.06, 0.96],
+                      x: ['-128vw', '-64vw', '0vw', '64vw', '128vw'],
+                      y: ['-6vh', '2.5vh', '-2vh', '3.5vh', '8vh'],
+                      rotateZ: [-9, 4, -3, 5, -7],
+                      rotateY: [14, -5, 4, -6, -14],
+                      scale: [0.95, 1.01, 1.03, 1.0, 0.94],
                       opacity: 1,
                     }
               }
               exit={{ opacity: 0 }}
               transition={{
                 duration: activeWipe.durMs / 1000,
-                times: [0, 0.28, 0.5, 0.72, 1],
-                ease: [0.37, 0, 0.63, 1],
+                times: [0, 0.25, 0.5, 0.75, 1],
+                ease: 'linear',
               }}
               style={{ transformStyle: 'preserve-3d', willChange: 'transform', backfaceVisibility: 'hidden' }}
               className="fixed inset-0 z-[430] pointer-events-none flex items-center justify-center"
