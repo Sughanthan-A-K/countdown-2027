@@ -1189,8 +1189,8 @@ export default function SignatureTimeMachine({
                         : 'repeating-linear-gradient(-55deg, #111827 0px, #111827 3px, #d97706 3px, #d97706 6px)',
                     }}
                   >
-                    <span className="text-[4.5px] font-black tracking-[0.06em] text-amber-100 bg-black/80 px-[2px] leading-none rounded-[1px]">
-                      PWR
+                    <span className="text-[4.8px] font-black tracking-[0.04em] text-amber-100 bg-black/85 px-[2.5px] leading-none rounded-[1px]">
+                      {Math.round(batteryPct)}%
                     </span>
                   </div>
                   {/* Tiny bottom vent dots */}
