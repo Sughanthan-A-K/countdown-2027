@@ -1216,16 +1216,16 @@ export default function SignatureTimeMachine({
               <div className="w-1.5 h-1.5 rounded-full bg-white/25" />
             </div>
 
-            {/* Vertically Sliding Carriage + Open Hand-Gap Bail + Deep Dark-Oxblood Forged Grip Bar */}
+            {/* Vertically Sliding Carriage + Short Neck + Medium-Width Horizontal Dark-Red Vault Pull Handle */}
             <motion.div
-              animate={{ y: leverPulled ? 62 : 0 }}
+              animate={{ y: leverPulled ? 68 : 0 }}
               transition={{ type: 'spring', stiffness: 260, damping: 20 }}
               style={{ willChange: 'transform' }}
-              className="relative left-[2px] top-[6px] flex items-center"
+              className="relative left-[2px] top-[10px] flex items-center"
             >
-              {/* Weathered sliding block matching chassis material */}
+              {/* Weathered sliding block inside rail */}
               <div
-                className="stm-sync-box w-[10px] h-[28px] rounded-sm border shadow-md"
+                className="stm-sync-box w-[10px] h-[22px] rounded-sm border shadow-md"
                 style={{
                   borderColor: isOrange ? 'rgba(154,91,50,0.42)' : `rgba(${borderRgb}, 0.36)`,
                   background: isOrange
@@ -1233,41 +1233,31 @@ export default function SignatureTimeMachine({
                     : `linear-gradient(180deg, ${syncCardBg} 0%, #1c1d28 55%, #0c0d14 100%)`,
                 }}
               />
-              {/* Two parallel dark weathered metal struts leaving an open hand-grip gap */}
-              <div className="flex flex-col justify-between h-[24px] w-[18px] -ml-[1px]">
-                <div
-                  className="stm-sync-box w-full h-[5px] rounded-r-sm"
-                  style={{
-                    background: isOrange
-                      ? 'linear-gradient(180deg, #6e3d24 0%, #341a0d 62%, #180904 100%)'
-                      : `linear-gradient(180deg, rgba(${borderRgb}, 0.34) 0%, #1e202c 58%, #0a0b12 100%)`,
-                  }}
-                />
-                <div
-                  className="stm-sync-box w-full h-[5px] rounded-r-sm"
-                  style={{
-                    background: isOrange
-                      ? 'linear-gradient(180deg, #5c321c 0%, #2b150b 62%, #140703 100%)'
-                      : `linear-gradient(180deg, rgba(${borderRgb}, 0.28) 0%, #181a24 58%, #08090f 100%)`,
-                  }}
-                />
-              </div>
-              {/* Elongated Vertical Deep Dark-Red Forged Grip Handle (blends naturally with chassis!) */}
+              {/* Short horizontal collar neck matching machine metal */}
               <div
-                className="relative -ml-[2px] w-[13px] h-[36px] rounded-full border flex flex-col items-center justify-center gap-[4px]"
+                className="stm-sync-box w-[9px] h-[8px] -ml-[1px]"
                 style={{
-                  borderColor: isOrange ? 'rgba(153, 27, 27, 0.45)' : 'rgba(185, 28, 28, 0.42)',
-                  background: 'linear-gradient(90deg, #2a0808 0%, #6b1515 42%, #4a0e0e 72%, #190404 100%)',
+                  background: isOrange
+                    ? 'linear-gradient(180deg, #6e3d24 0%, #341a0d 62%, #180904 100%)'
+                    : `linear-gradient(180deg, rgba(${borderRgb}, 0.34) 0%, #1e202c 58%, #0a0b12 100%)`,
+                }}
+              />
+              {/* Medium-Width Horizontal Deep Dark-Red Vault/Mechanism Pull Bar */}
+              <div
+                className="relative -ml-[2px] w-[28px] h-[11px] rounded-full border flex items-center justify-center gap-[3.5px]"
+                style={{
+                  borderColor: isOrange ? 'rgba(153, 27, 27, 0.48)' : 'rgba(185, 28, 28, 0.46)',
+                  background: 'linear-gradient(180deg, #7f1d1d 0%, #5c1212 46%, #360a0a 78%, #180404 100%)',
                   boxShadow:
                     isOrange || allStopped
-                      ? '0 2px 8px rgba(0,0,0,0.82), inset 0 1px 2px rgba(254,202,202,0.16)'
-                      : '0 2px 10px rgba(0,0,0,0.78), inset 0 1px 2px rgba(254,202,202,0.22)',
+                      ? '0 3px 8px rgba(0,0,0,0.84), inset 0 1px 2px rgba(254,202,202,0.18)'
+                      : '0 3px 10px rgba(0,0,0,0.80), inset 0 1px 2px rgba(254,202,202,0.24)',
                 }}
               >
-                <div className="w-[7px] h-[1.5px] rounded-full bg-black/55" />
-                <div className="w-[7px] h-[1.5px] rounded-full bg-black/55" />
-                <div className="w-[7px] h-[1.5px] rounded-full bg-black/55" />
-                <div className="w-[7px] h-[1.5px] rounded-full bg-black/55" />
+                <div className="w-[1.5px] h-[6px] rounded-full bg-black/55" />
+                <div className="w-[1.5px] h-[6px] rounded-full bg-black/55" />
+                <div className="w-[1.5px] h-[6px] rounded-full bg-black/55" />
+                <div className="w-[1.5px] h-[6px] rounded-full bg-black/55" />
               </div>
             </motion.div>
           </div>

@@ -48,27 +48,29 @@ const FLY_ORIGINS = [
   { x: '40vw',  y: '105vh', rotStart: 17,  rotLand: -1.0 },
 ];
 
-// Readable-then-fast per-era speed ramp (slightly snappier while keeping early eras clearly legible):
+// Smoothly accelerating per-era speed ramp — builds unmistakable momentum card by card:
 const getCardDelayMs = (cardIndex, eraId = 'present') => {
   if (eraId === 'present') {
-    if (cardIndex === 1) return 320;
-    if (cardIndex === 2) return 260;
-    if (cardIndex <= 4) return 215;
-    return 172;
+    if (cardIndex === 1) return 300;
+    if (cardIndex === 2) return 235;
+    if (cardIndex === 3) return 190;
+    if (cardIndex === 4) return 160;
+    if (cardIndex === 5) return 138;
+    return 122;
   }
-  if (eraId === '20c') return 162;
-  if (eraId === 'renaissance') return 138;
-  if (eraId === 'ancient') return 116;
-  if (eraId === 'ice') return 92;
-  if (eraId === 'dino') return 78;
-  return 68;
+  if (eraId === '20c') return Math.max(112, 134 - (cardIndex % 10) * 2);
+  if (eraId === 'renaissance') return Math.max(94, 112 - (cardIndex % 10) * 2);
+  if (eraId === 'ancient') return Math.max(80, 94 - (cardIndex % 10) * 2);
+  if (eraId === 'ice') return 72;
+  if (eraId === 'dino') return 60;
+  return 52;
 };
 
-// Match card fly-in duration smoothly to the readable-then-fast era ramp
+// Match card fly-in duration smoothly to the gradual speed-up ramp
 const getCardFlyDuration = (cardIndex, eraId = 'present') => {
-  if (eraId === 'present' || eraId === '20c') return 0.31;
-  if (eraId === 'renaissance' || eraId === 'ancient') return 0.26;
-  return 0.21;
+  if (eraId === 'present' || eraId === '20c') return 0.28;
+  if (eraId === 'renaissance' || eraId === 'ancient') return 0.22;
+  return 0.18;
 };
 
 // Historically & scientifically accurate reverse epochs
