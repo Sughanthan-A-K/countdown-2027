@@ -164,15 +164,15 @@ const ERA_THEMES = {
   },
 };
 
-// Graceful continuous feather-glide schedule — Galaxy opens at ~27.7s, curtain exits at ~29.25s (strictly < 30s!)
+// Slow, clearly readable crossing schedule with unique natural tilt per era (Galaxy opens ~26.7s, < 30s total!):
 const WIPE_SCHEDULE = [
-  { id: '20c',         startMs: 2800,  durMs: 2650, label: '20th Century',          sub: '1900 – 1999 AD',          isFinal: false },
-  { id: 'renaissance', startMs: 6400,  durMs: 2650, label: 'Renaissance',           sub: '14th – 17th Century',     isFinal: false },
-  { id: 'ancient',     startMs: 10000, durMs: 2650, label: 'Ancient Civilizations', sub: '3000 BC – 500 AD',        isFinal: false },
-  { id: 'ice',         startMs: 13600, durMs: 2650, label: 'Last Ice Age',          sub: '11,700 – 115,000 YA',     isFinal: false },
-  { id: 'dino',        startMs: 17200, durMs: 2650, label: 'Age of Dinosaurs',      sub: '66 – 252 Million YA',     isFinal: false },
-  { id: 'earth',       startMs: 20800, durMs: 2650, label: 'Formation of Earth',    sub: '4.5 Billion Years Ago',   isFinal: false },
-  { id: 'cosmos',      startMs: 24400, durMs: 3100, label: 'Very Very Long Ago…',   sub: 'Before Time',             isFinal: true },
+  { id: '20c',         startMs: 2600,  durMs: 3250, label: '20th Century',          sub: '1900 – 1999 AD',          isFinal: false, rotFrom: -20, rotTo: 15,  yFrom: '4vh',  yTo: '-3vh' },
+  { id: 'renaissance', startMs: 6050,  durMs: 3250, label: 'Renaissance',           sub: '14th – 17th Century',     isFinal: false, rotFrom: 18,  rotTo: -16, yFrom: '-3vh', yTo: '4vh'  },
+  { id: 'ancient',     startMs: 9500,  durMs: 3250, label: 'Ancient Civilizations', sub: '3000 BC – 500 AD',        isFinal: false, rotFrom: -22, rotTo: 12,  yFrom: '5vh',  yTo: '-2vh' },
+  { id: 'ice',         startMs: 12950, durMs: 3250, label: 'Last Ice Age',          sub: '11,700 – 115,000 YA',     isFinal: false, rotFrom: 16,  rotTo: -21, yFrom: '-4vh', yTo: '3vh'  },
+  { id: 'dino',        startMs: 16400, durMs: 3250, label: 'Age of Dinosaurs',      sub: '66 – 252 Million YA',     isFinal: false, rotFrom: -17, rotTo: 20,  yFrom: '3vh',  yTo: '-4vh' },
+  { id: 'earth',       startMs: 19850, durMs: 3250, label: 'Formation of Earth',    sub: '4.5 Billion Years Ago',   isFinal: false, rotFrom: 21,  rotTo: -15, yFrom: '-2vh', yTo: '5vh'  },
+  { id: 'cosmos',      startMs: 23300, durMs: 3400, label: 'Very Very Long Ago…',   sub: 'Before Time',             isFinal: true,  rotFrom: -14, rotTo: 14,  yFrom: '2vh',  yTo: '-2vh' },
 ];
 
 const getThemeColors = (eraId, isDarkMode) => {
@@ -2633,14 +2633,14 @@ export default function TimeLoopExperience({
               key={activeWipe.id}
               initial={{
                 x: isFinal ? '-145vw' : '-124vw',
-                y: isFinal ? '2vh' : '3vh',
-                rotateZ: isFinal ? -8 : -11,
+                y: activeWipe.yFrom || '3vh',
+                rotateZ: activeWipe.rotFrom ?? (isFinal ? -14 : -18),
                 opacity: 1,
               }}
               animate={{
                 x: isFinal ? '145vw' : '124vw',
-                y: isFinal ? '-2vh' : '-2vh',
-                rotateZ: isFinal ? 8 : 11,
+                y: activeWipe.yTo || '-2vh',
+                rotateZ: activeWipe.rotTo ?? (isFinal ? 14 : 18),
                 opacity: 1,
               }}
               exit={{ opacity: 0 }}
