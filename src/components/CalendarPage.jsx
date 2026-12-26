@@ -15,7 +15,7 @@ import LokiMindStoneShatter from './LokiMindStoneShatter';
 import ChristmasCard from './ChristmasCard';
 import { incrementGlobalWish, isWishAllowed } from '../utils/wishesService';
 
-export default function CalendarPage({ dateText, daysRemaining, index, onTear, onEyeClick, isTop, isDarkMode, isTearLocked, isGandhiJayanti, isBirthday, isChristmas = false, isDevMode = false, onBirthdaySecret, isDiwali, forceDiwaliMode, diwaliPhase, diwaliRevealed, onCalendarReveal, diwaliPhoto, hasGandhiKey, hasCornerStar, onStarClick, shouldAnimateStarFlight, onDevTap, onDevHoldStart, onDevHoldEnd, onShareSpecialCard, globalLang, isSharedCardView, forceShowShareHint, isAyudhaPooja, isVijayadashami, onCtaReady, isDec16Blocked, lokiCrackStage = 0, onLokiCardTap, isDec16UnderlyingHidden, isDec17Card = false, isDec17Entrance = false, doomsdaySeqPhase = 'idle', doomsdayAdIndex = 0, isDoomsdayPaused = false, activeBeams = null, beamTransforms = null, circleRadius = 98, previewAllBeams = false }) {
+export default function CalendarPage({ dateText, daysRemaining, index, onTear, onEyeClick, isTop, isDarkMode, isTearLocked, isGandhiJayanti, isBirthday, isChristmas = false, isDevMode = false, onBirthdaySecret, isDiwali, forceDiwaliMode, diwaliPhase, diwaliRevealed, onCalendarReveal, diwaliPhoto, hasGandhiKey, hasCornerStar, onStarClick, shouldAnimateStarFlight, onDevTap, onDevHoldStart, onDevHoldEnd, onShareSpecialCard, globalLang, isSharedCardView, forceShowShareHint, isAyudhaPooja, isVijayadashami, onCtaReady, isDec16Blocked, isDec31Blocked = false, onDec31Trigger, lokiCrackStage = 0, onLokiCardTap, isDec16UnderlyingHidden, isDec17Card = false, isDec17Entrance = false, doomsdaySeqPhase = 'idle', doomsdayAdIndex = 0, isDoomsdayPaused = false, activeBeams = null, beamTransforms = null, circleRadius = 98, previewAllBeams = false }) {
   const [exitX, setExitX] = useState(0);
   const [exitY, setExitY] = useState(0);
   const [exitRotate, setExitRotate] = useState(0);
@@ -573,6 +573,19 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     : (effectiveDarkMode ? 'text-neutral-200' : 'text-neutral-800');
 
   const isFirstOutExploded = diwaliRevealed;
+  const dec31StartRef = useRef(null);
+  const dec31TriggeredRef = useRef(false);
+
+  useEffect(() => {
+    if (!isDec31Blocked) dec31TriggeredRef.current = false;
+  }, [isDec31Blocked]);
+
+  const triggerDec31TimeLoop = () => {
+    if (!isTop || !isDec31Blocked || dec31TriggeredRef.current) return;
+    dec31TriggeredRef.current = true;
+    if (navigator.vibrate) navigator.vibrate(25);
+    if (onDec31Trigger) onDec31Trigger();
+  };
 
   return (
     <motion.div
@@ -585,20 +598,38 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
         left: 0,
         width: '100%',
         height: '100%',
-        x: isTop ? x : 0,
-        y: isTop ? y : 0, 
-        rotateX: isTop ? rotateX : 0,
-        rotateY: isTop ? rotateY : 0,
-        rotateZ: isTop ? rotateZ : 0,
+        x: isTop && !isDec31Blocked ? x : 0,
+        y: isTop && !isDec31Blocked ? y : 0, 
+        rotateX: isTop && !isDec31Blocked ? rotateX : 0,
+        rotateY: isTop && !isDec31Blocked ? rotateY : 0,
+        rotateZ: isTop && !isDec31Blocked ? rotateZ : 0,
         scale: 1, 
         transformOrigin: 'top center',
         backfaceVisibility: 'hidden'
       }}
-      drag={isTop && !isTorn && !isFinished && !isTearLocked && !isDec16Blocked}
+      drag={isTop && !isTorn && !isFinished && !isTearLocked && !isDec16Blocked && !isDec31Blocked}
       dragConstraints={{ top: 0, left: 0, right: 0, bottom: 0 }}
       dragElastic={1.2} 
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
+      onPointerDown={isTop && isDec31Blocked ? (e) => {
+        if (e.target.closest('button')) return;
+        dec31StartRef.current = { x: e.clientX, y: e.clientY };
+      } : undefined}
+      onPointerMove={isTop && isDec31Blocked ? (e) => {
+        if (!dec31StartRef.current) return;
+        const dx = e.clientX - dec31StartRef.current.x;
+        const dy = e.clientY - dec31StartRef.current.y;
+        if (Math.hypot(dx, dy) > 12) {
+          dec31StartRef.current = null;
+          triggerDec31TimeLoop();
+        }
+      } : undefined}
+      onPointerUp={isTop && isDec31Blocked ? () => {
+        if (!dec31StartRef.current) return;
+        dec31StartRef.current = null;
+        triggerDec31TimeLoop();
+      } : undefined}
       animate={isTop && !isTorn ? { x: 0, y: 0, rotate: 0 } : undefined}
       exit={{ 
         x: exitX, 

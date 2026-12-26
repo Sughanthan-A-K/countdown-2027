@@ -2233,6 +2233,12 @@ function App() {
                       ) : undefined}
                       globalLang={globalLang}
                       isDec16Blocked={page.index === 0 && isDec16Card}
+                      isDec31Blocked={page.index === 0 && isDec31TimeLoopCard}
+                      onDec31Trigger={() => {
+                        if (isDec31TimeLoopCard && !showTimeLoop) {
+                          setShowTimeLoop(true);
+                        }
+                      }}
                       lokiCrackStage={page.index === 0 ? lokiCrackStage : 0}
                       activeBeams={
                         page.index === 0
