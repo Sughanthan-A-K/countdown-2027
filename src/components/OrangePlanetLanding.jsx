@@ -189,17 +189,19 @@ function CrashedOrangeTimeMachine({ landed, timelineLabel }) {
       initial={false}
       animate={{
         opacity: landed ? 1 : 0,
-        y: landed ? 0 : 42,
-        scale: landed ? 1 : 0.92,
+        y: landed ? 0 : 28,
+        scale: landed ? 1 : 0.94,
       }}
-      transition={{ duration: 0.9, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-      className="relative z-20 mb-[11vh] sm:mb-[12vh] flex items-center justify-center"
+      transition={{ duration: 0.95, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+      className="relative z-20 mb-[3.5vh] sm:mb-[4.5vh] flex items-center justify-center"
     >
       <SignatureTimeMachine
         mode="orange"
         ambientTint="orange"
         crashedTilt
+        crashedAngle={-15}
         installedCrystals={{ hex: false, circle: false, tri: false }}
+        clocksRunning={{ left: false, right: false, outer: false }}
         powerTier="off"
         timelineLabel={timelineLabel}
         leverPulled={leverPulled}
@@ -526,7 +528,7 @@ export default function OrangePlanetLanding({
           />
         </div>
 
-        {/* Layered Orange Planet Rocky Surface / Dunes */}
+        {/* Back Orange Planet Rocky Dunes (behind the crashed machine) */}
         <svg
           viewBox="0 0 400 220"
           preserveAspectRatio="none"
@@ -534,12 +536,21 @@ export default function OrangePlanetLanding({
         >
           <path d="M0,74 Q65,40 135,66 T275,52 T400,70 L400,220 L0,220 Z" fill="#7c2d12" />
           <path d="M0,106 Q85,76 175,100 T335,86 T400,102 L400,220 L0,220 Z" fill="#9a3412" />
-          <path d="M0,146 Q110,120 225,144 T400,134 L400,220 L0,220 Z" fill="#431407" opacity="0.9" />
-          <ellipse cx="78" cy="176" rx="28" ry="7" fill="#2c0b04" opacity="0.52" />
-          <ellipse cx="322" cy="166" rx="34" ry="8" fill="#2c0b04" opacity="0.48" />
+          <ellipse cx="78" cy="176" rx="28" ry="7" fill="#2c0b04" opacity="0.45" />
+          <ellipse cx="322" cy="166" rx="34" ry="8" fill="#2c0b04" opacity="0.42" />
         </svg>
 
-        {/* Slow Rising Ambient Terracotta Ember Specks */}
+        {/* Shallow Impact Crater Pit directly beneath the tilted machine */}
+        <div
+          className="pointer-events-none z-[15] absolute left-1/2 -translate-x-1/2 bottom-[9.5vh] w-[270px] sm:w-[320px] h-[54px] rounded-[50%]"
+          style={{
+            background:
+              'radial-gradient(ellipse at center, rgba(16,5,2,0.92) 0%, rgba(44,11,4,0.75) 54%, rgba(124,45,18,0.0) 80%)',
+            transform: 'rotate(-4deg)',
+          }}
+        />
+
+        {/* Slow Rising Ambient Terracotta Dust/Ember Specks */}
         <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden">
           {AMBIENT_EMBERS.map((e) => (
             <div
@@ -559,8 +570,87 @@ export default function OrangePlanetLanding({
           ))}
         </div>
 
-        {/* EXACT SAME Signature Time Machine — crashed, all 3 crystal slots empty, red lever, outer reverse clocks! */}
+        {/* EXACT SAME Signature Time Machine — crashed sideways, all 3 crystal slots empty, ALL clocks stopped, red lever visible! */}
         <CrashedOrangeTimeMachine landed={landed} timelineLabel={timelineLabel} />
+
+        {/* Foreground Soil Berm, Shallow Crater Rim & Scattered Detached Mechanical Debris
+            Overlaps the bottom tilted edge of the machine so it looks genuinely partially buried in the soil! */}
+        <svg
+          viewBox="0 0 400 130"
+          preserveAspectRatio="xMidYMax slice"
+          className="absolute inset-x-0 bottom-0 w-full h-[18.5vh] min-h-[120px] pointer-events-none z-[25]"
+        >
+          {/* Foreground dark soil ridge burying the lower tilted corner of the machine */}
+          <path
+            d="M0,48 Q58,34 114,50 Q162,64 210,60 Q258,56 308,42 Q356,30 400,44 L400,130 L0,130 Z"
+            fill="#431407"
+          />
+          {/* Displaced shallow crater dirt rim around landing spot */}
+          <path
+            d="M78,56 Q128,36 178,58 Q226,76 286,54 Q314,44 334,54"
+            fill="none"
+            stroke="#9a3412"
+            strokeWidth="7"
+            strokeLinecap="round"
+            opacity="0.72"
+          />
+          <path
+            d="M92,62 Q146,45 198,64 Q246,80 302,58"
+            fill="none"
+            stroke="#2c0b04"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            opacity="0.75"
+          />
+          {/* Subtle hairline ground cracks radiating from impact */}
+          <path d="M126,64 L108,76 L92,78" fill="none" stroke="#1e0703" strokeWidth="1.4" opacity="0.65" />
+          <path d="M266,64 L288,78 L310,82" fill="none" stroke="#1e0703" strokeWidth="1.4" opacity="0.65" />
+          <path d="M204,70 L212,86 L202,98" fill="none" stroke="#1e0703" strokeWidth="1.2" opacity="0.55" />
+
+          {/* Detached small gear half-buried left of the crater */}
+          <g transform="translate(86, 66) rotate(-22)">
+            <circle cx="0" cy="0" r="11" fill="#6e3d24" stroke="#2c1208" strokeWidth="1.4" />
+            <circle cx="0" cy="0" r="5" fill="#1d0b05" stroke="#854d2d" strokeWidth="1.5" />
+            <rect x="-13" y="-2" width="4" height="4" fill="#6e3d24" />
+            <rect x="9" y="-2" width="4" height="4" fill="#6e3d24" />
+            <rect x="-2" y="-13" width="4" height="4" fill="#6e3d24" />
+            <rect x="-2" y="9" width="4" height="4" fill="#6e3d24" />
+          </g>
+          {/* Re-cover bottom edge of fallen gear with soil lip so it looks half-sunk */}
+          <path d="M70,71 Q86,66 102,72 L102,82 L70,82 Z" fill="#431407" />
+
+          {/* Detached bent copper cable snaking out from right lower side */}
+          <path
+            d="M258,56 C282,58 292,74 316,74 C328,74 334,68 340,70"
+            fill="none"
+            stroke="#3b2013"
+            strokeWidth="3.6"
+            strokeLinecap="round"
+          />
+          <path
+            d="M258,56 C282,58 292,74 316,74"
+            fill="none"
+            stroke="#9a3412"
+            strokeWidth="1.2"
+            strokeDasharray="4 4"
+            opacity="0.7"
+          />
+
+          {/* Detached small metallic armor shard resting right of crater */}
+          <polygon
+            points="296,62 322,55 316,69 292,71"
+            fill="#4e3528"
+            stroke="#241009"
+            strokeWidth="1.2"
+          />
+          <line x1="298" y1="64" x2="314" y2="59" stroke="#9a5b32" strokeWidth="1" opacity="0.55" />
+
+          {/* Two tiny bolts/rivet shards */}
+          <circle cx="118" cy="74" r="2.2" fill="#573b2c" stroke="#1e0703" strokeWidth="0.8" />
+          <circle cx="282" cy="72" r="2.0" fill="#6e3d24" stroke="#1e0703" strokeWidth="0.8" />
+          <ellipse cx="148" cy="84" rx="18" ry="4" fill="#240903" opacity="0.52" />
+          <ellipse cx="272" cy="88" rx="22" ry="4.5" fill="#240903" opacity="0.45" />
+        </svg>
       </motion.div>
 
       {/* Atmospheric Cloud-Plunge Entry FX */}
