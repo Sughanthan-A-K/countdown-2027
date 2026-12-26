@@ -971,7 +971,88 @@ export default function SignatureTimeMachine({
             }}
           />
 
-          {/* SINGLE Vertical Electrical Power-Chip Battery Bar (INDEPENDENT of cosmic crystals! GREEN -> YELLOW -> RED -> BURNT OUT!) */}
+          {/* INTRICATE ANCIENT-ALIEN METALLIC CIRCUITRY & TRACE DECK (wraps around all 3 crystal circles, synced to eraPalette!) */}
+          <svg
+            viewBox="0 0 198 308"
+            className="absolute inset-0 w-full h-full pointer-events-none rounded-t-[40px] rounded-b-[26px] overflow-hidden"
+          >
+            {/* Armored panel seam lines */}
+            <path d="M16,66 L182,66" stroke={isOrange ? '#5c321c' : `rgba(${borderRgb}, 0.24)`} strokeWidth="1" className="stm-sync-svg" />
+            <path d="M16,286 L182,286" stroke={isOrange ? '#5c321c' : `rgba(${borderRgb}, 0.2)`} strokeWidth="1" className="stm-sync-svg" />
+
+            {/* Left Battery Pod bus-bar traces feeding the chassis */}
+            <g stroke={isOrange ? '#7c3f22' : `rgba(${borderRgb}, ${allStopped ? 0.26 : 0.46})`} strokeWidth="1.5" fill="none" className="stm-sync-svg">
+              <path d="M0,126 L20,126 L34,112 L58,112" />
+              <path d="M0,144 L16,144 L26,154 L46,154 L58,166" />
+              <path d="M0,162 L24,162 L38,176 L58,176" />
+              <path d="M0,184 L22,184 L38,200 L44,234 L58,248" />
+              <path d="M0,204 L18,204 L30,216 L30,262 L50,278 L72,278" />
+            </g>
+
+            {/* Right Lever Bay control traces wrapping into crystal sockets & monitor */}
+            <g stroke={isOrange ? '#6e3820' : `rgba(${subRgb}, ${allStopped ? 0.24 : 0.42})`} strokeWidth="1.4" fill="none" className="stm-sync-svg">
+              <path d="M198,132 L176,132 L162,118 L140,118" />
+              <path d="M198,150 L180,150 L166,164 L142,164" />
+              <path d="M198,170 L174,170 L158,186 L142,186" />
+              <path d="M198,192 L172,192 L156,208 L156,238 L142,252" />
+            </g>
+
+            {/* Upper Monitor Bus Traces routing down around Slot 1 */}
+            <g stroke={isOrange ? '#8a4b29' : `rgba(${clockRgb}, ${allStopped ? 0.24 : 0.45})`} strokeWidth="1.3" fill="none" className="stm-sync-svg">
+              <path d="M46,66 L46,84 L62,100" />
+              <path d="M152,66 L152,84 L136,100" />
+              <path d="M26,66 L26,96 L18,104 L18,120" />
+              <path d="M172,66 L172,96 L180,104 L180,126" />
+              <path d="M68,66 L68,78 L99,78 L130,78 L130,66" />
+            </g>
+
+            {/* Concentric partial flange arcs & braided wire rings hugging all 3 circular crystal slots */}
+            <g fill="none" stroke={isOrange ? '#8c4b22' : `rgba(${borderRgb}, ${allStopped ? 0.22 : 0.40})`} strokeWidth="1.2" className="stm-sync-svg">
+              <path d="M58,92 A42,42 0 0,0 58,136" strokeDasharray="8 5" />
+              <path d="M140,92 A42,42 0 0,1 140,136" strokeDasharray="8 5" />
+              <path d="M56,162 A44,44 0 0,0 56,208" strokeDasharray="10 4" />
+              <path d="M142,162 A44,44 0 0,1 142,208" strokeDasharray="10 4" />
+              <path d="M58,232 A42,42 0 0,0 58,274" strokeDasharray="6 5" />
+              <path d="M140,232 A42,42 0 0,1 140,274" strokeDasharray="6 5" />
+            </g>
+
+            {/* Solder-node circuit pads / micro-terminals */}
+            <g fill={isOrange ? '#b46e42' : `rgba(${clockRgb}, ${allStopped ? 0.30 : 0.65})`} className="stm-sync-svg">
+              <circle cx="34" cy="112" r="2.2" />
+              <circle cx="26" cy="154" r="2" />
+              <circle cx="38" cy="176" r="2.2" />
+              <circle cx="38" cy="200" r="2" />
+              <circle cx="50" cy="278" r="2.2" />
+              <circle cx="162" cy="118" r="2.2" />
+              <circle cx="166" cy="164" r="2" />
+              <circle cx="158" cy="186" r="2.2" />
+              <circle cx="156" cy="238" r="2" />
+              <circle cx="46" cy="84" r="2" />
+              <circle cx="152" cy="84" r="2" />
+              <circle cx="99" cy="78" r="2.2" />
+            </g>
+
+            {/* Tiny armored IC/capacitor plates inside chassis corners */}
+            <rect x="20" y="246" width="14" height="22" rx="2" fill={isOrange ? '#210f08' : '#0b0e18'} stroke={isOrange ? '#6e3d24' : `rgba(${borderRgb}, 0.28)`} strokeWidth="1" />
+            <rect x="164" y="246" width="14" height="22" rx="2" fill={isOrange ? '#210f08' : '#0b0e18'} stroke={isOrange ? '#6e3d24' : `rgba(${borderRgb}, 0.28)`} strokeWidth="1" />
+            <line x1="23" y1="252" x2="31" y2="252" stroke={isOrange ? '#854d2d' : `rgba(${subRgb}, 0.35)`} strokeWidth="1.2" />
+            <line x1="23" y1="257" x2="31" y2="257" stroke={isOrange ? '#854d2d' : `rgba(${subRgb}, 0.35)`} strokeWidth="1.2" />
+            <line x1="23" y1="262" x2="31" y2="262" stroke={isOrange ? '#854d2d' : `rgba(${subRgb}, 0.35)`} strokeWidth="1.2" />
+            <line x1="167" y1="252" x2="175" y2="252" stroke={isOrange ? '#854d2d' : `rgba(${subRgb}, 0.35)`} strokeWidth="1.2" />
+            <line x1="167" y1="257" x2="175" y2="257" stroke={isOrange ? '#854d2d' : `rgba(${subRgb}, 0.35)`} strokeWidth="1.2" />
+            <line x1="167" y1="262" x2="175" y2="262" stroke={isOrange ? '#854d2d' : `rgba(${subRgb}, 0.35)`} strokeWidth="1.2" />
+
+            {/* Lower chassis cooling-vent grille slots */}
+            <g fill="rgba(0,0,0,0.75)">
+              <rect x="66" y="292" width="10" height="4" rx="1" />
+              <rect x="81" y="292" width="10" height="4" rx="1" />
+              <rect x="96" y="292" width="10" height="4" rx="1" />
+              <rect x="111" y="292" width="10" height="4" rx="1" />
+              <rect x="126" y="292" width="10" height="4" rx="1" />
+            </g>
+          </svg>
+
+          {/* BOLD ARMORED LEFT ELECTRICAL BATTERY CELL POD (mirrors Right Lever Bay! GREEN -> YELLOW -> RED -> BURNT OUT!) */}
           {(() => {
             const batteryPct = isOrange
               ? 0
@@ -986,80 +1067,105 @@ export default function SignatureTimeMachine({
                       : 100;
             const isCrit = batteryPct > 0 && batteryPct <= 28;
             const isMid = batteryPct > 28 && batteryPct <= 58;
+            const isBurnt = batteryPct === 0;
             const batteryFill = isCrit
               ? 'linear-gradient(180deg, #f87171 0%, #ef4444 48%, #991b1b 100%)'
               : isMid
                 ? 'linear-gradient(180deg, #fde047 0%, #eab308 48%, #a16207 100%)'
                 : 'linear-gradient(180deg, #86efac 0%, #22c55e 48%, #15803d 100%)';
             const batteryGlow = isCrit
-              ? '0 0 10px rgba(239,68,68,0.75)'
+              ? '0 0 14px rgba(239,68,68,0.85)'
               : isMid
-                ? '0 0 10px rgba(234,179,8,0.68)'
-                : '0 0 10px rgba(34,197,94,0.75)';
-            const isBurnt = batteryPct === 0;
+                ? '0 0 14px rgba(234,179,8,0.78)'
+                : '0 0 14px rgba(34,197,94,0.85)';
             return (
-              <div className="absolute left-[7px] top-[72px] bottom-[28px] w-[10px] flex flex-col items-center pointer-events-none">
-                {/* Tiny microchip positive terminal cap */}
-                <div
-                  className="w-[6px] h-[3px] rounded-t-sm border-x border-t"
+              <div
+                className="stm-sync-box absolute -left-[32px] top-[116px] w-[30px] h-[108px] rounded-l-xl border-2 p-[4px] flex flex-col items-center z-30 pointer-events-none"
+                style={{
+                  borderColor: isOrange
+                    ? 'rgba(154,91,50,0.52)'
+                    : isBurnt
+                      ? 'rgba(120,68,48,0.55)'
+                      : isCrit
+                        ? 'rgba(239,68,68,0.65)'
+                        : isMid
+                          ? 'rgba(234,179,8,0.58)'
+                          : 'rgba(34,197,94,0.58)',
+                  background: isOrange
+                    ? 'linear-gradient(180deg, #3a2015 0%, #24120b 52%, #180b06 100%)'
+                    : `linear-gradient(180deg, ${syncCardBg} 0%, ${syncBg} 58%, #07080f 100%)`,
+                  boxShadow: 'inset 0 2px 8px rgba(0,0,0,0.88), 0 6px 18px rgba(0,0,0,0.72)',
+                }}
+              >
+                {/* Tiny PWR etched label */}
+                <span
+                  className="text-[5.5px] font-black tracking-[0.14em] uppercase leading-none mb-[3px]"
                   style={{
-                    borderColor: isOrange ? 'rgba(154,91,50,0.45)' : 'rgba(203,213,225,0.38)',
-                    backgroundColor: isBurnt ? '#1c100d' : '#334155',
+                    color: isBurnt ? '#9a5b32' : isCrit ? '#f87171' : isMid ? '#fde047' : '#86efac',
+                  }}
+                >
+                  PWR
+                </span>
+                {/* Terminal cap */}
+                <div
+                  className="w-[10px] h-[3px] rounded-t-sm border-x border-t"
+                  style={{
+                    borderColor: isBurnt ? '#5c321c' : 'rgba(203,213,225,0.45)',
+                    backgroundColor: isBurnt ? '#1c100d' : '#475569',
                   }}
                 />
-                {/* Recessed Power-Chip Vertical Housing */}
+                {/* Thick Unmistakable Single Vertical Battery Cell Bay */}
                 <div
-                  className="relative w-full flex-1 rounded-sm border overflow-hidden flex items-end"
+                  className="relative w-[16px] flex-1 rounded-sm border overflow-hidden flex items-end"
                   style={{
                     borderColor: isBurnt
-                      ? 'rgba(87,64,54,0.52)'
+                      ? 'rgba(87,64,54,0.58)'
                       : isCrit
-                        ? 'rgba(239,68,68,0.55)'
+                        ? 'rgba(239,68,68,0.68)'
                         : isMid
-                          ? 'rgba(234,179,8,0.5)'
-                          : 'rgba(34,197,94,0.5)',
+                          ? 'rgba(234,179,8,0.62)'
+                          : 'rgba(34,197,94,0.62)',
                     background: isBurnt
-                      ? 'linear-gradient(180deg, #160907 0%, #26100b 48%, #0d0504 100%)'
-                      : 'rgba(4,7,12,0.92)',
-                    boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.9)',
+                      ? 'linear-gradient(180deg, #160907 0%, #2a110b 48%, #0b0403 100%)'
+                      : 'rgba(4,7,12,0.94)',
+                    boxShadow: 'inset 0 2px 7px rgba(0,0,0,0.95)',
                     transition: 'border-color 0.7s ease-in-out',
                   }}
                 >
-                  {/* Draining single vertical energy bar (bottom-anchored!) */}
                   <div
                     style={{
                       height: `${batteryPct}%`,
-                      opacity: dimFlicker ? 0.14 : isBurnt ? 0 : 0.96,
+                      opacity: dimFlicker ? 0.16 : isBurnt ? 0 : 1,
                       background: batteryFill,
                       boxShadow: isBurnt ? 'none' : batteryGlow,
-                      transition: 'height 1.1s ease-out, background 0.7s ease-in-out, opacity 0.25s ease-out',
+                      transition: 'height 1.0s ease-out, background 0.7s ease-in-out, opacity 0.25s ease-out',
                     }}
                     className="w-full rounded-[1px]"
                   />
-                  {/* Scorched / burnt crack marks inside dead battery bay on Orange planet & power-off */}
+                  {/* Scorched / burnt crack marks inside dead battery bay */}
                   {isBurnt && (
-                    <svg viewBox="0 0 12 120" preserveAspectRatio="none" className="absolute inset-0 w-full h-full opacity-75">
-                      <path d="M2,18 L9,34 L4,52 L10,74 L3,96" fill="none" stroke="#3b1d14" strokeWidth="1.2" />
-                      <circle cx="6" cy="54" r="3" fill="#090302" opacity="0.85" />
-                      <circle cx="5" cy="94" r="2.2" fill="#090302" opacity="0.8" />
+                    <svg viewBox="0 0 16 90" preserveAspectRatio="none" className="absolute inset-0 w-full h-full opacity-85">
+                      <path d="M3,12 L12,28 L5,46 L13,64 L4,82" fill="none" stroke="#5c2818" strokeWidth="1.4" />
+                      <circle cx="8" cy="44" r="3.4" fill="#090302" opacity="0.9" />
+                      <circle cx="6" cy="74" r="2.6" fill="#090302" opacity="0.85" />
                     </svg>
                   )}
-                  {/* Tiny microchip segment ticks */}
+                  {/* 4 crisp horizontal segment dividers */}
                   <div className="absolute inset-0 flex flex-col justify-evenly pointer-events-none">
-                    <div className="w-full h-[1px] bg-black/55" />
-                    <div className="w-full h-[1px] bg-black/55" />
-                    <div className="w-full h-[1px] bg-black/55" />
+                    <div className="w-full h-[1.5px] bg-black/65" />
+                    <div className="w-full h-[1.5px] bg-black/65" />
+                    <div className="w-full h-[1.5px] bg-black/65" />
                   </div>
                 </div>
                 {/* Gold/copper microchip solder pins along outer edge */}
-                <div className="absolute -left-[2px] inset-y-[10px] flex flex-col justify-between pointer-events-none">
+                <div className="absolute -left-[3px] inset-y-[16px] flex flex-col justify-between pointer-events-none">
                   {[0, 1, 2, 3, 4].map((p) => (
                     <div
                       key={p}
-                      className="w-[2px] h-[3px] rounded-l-[1px]"
+                      className="w-[3px] h-[3.5px] rounded-l-[1px]"
                       style={{
-                        backgroundColor: isBurnt ? '#4a2c1d' : '#a16207',
-                        opacity: isBurnt ? 0.5 : 0.8,
+                        backgroundColor: isBurnt ? '#5c321c' : '#ca8a04',
+                        opacity: isBurnt ? 0.65 : 0.9,
                       }}
                     />
                   ))}
@@ -1067,12 +1173,6 @@ export default function SignatureTimeMachine({
               </div>
             );
           })()}
-
-          {/* Subtle dark structural rib on right flank (NO duplicate battery tube!) */}
-          <div
-            className="absolute right-[9px] top-[76px] bottom-[32px] w-[2px] rounded-full pointer-events-none"
-            style={{ backgroundColor: isOrange ? 'rgba(92,50,28,0.42)' : `rgba(${borderRgb}, 0.16)` }}
-          />
 
           {/* Shared Timeline Display Monitor (SAME timeline info across Galaxy & Orange Planet!) */}
           <div
