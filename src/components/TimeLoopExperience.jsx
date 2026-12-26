@@ -1177,23 +1177,10 @@ export default function TimeLoopExperience({ active, isDarkMode = true }) {
     }
   };
 
-  // Build active + residual cosmic energy ray segments
+  // Build active + residual cosmic nebula cloud trail segments
   const raySegments = useMemo(() => {
-    if (!navStarted) return [];
+    if (!navStarted || completedCount === 0) return [];
     const list = [];
-
-    if (completedCount === 0) {
-      // First tap: soft glowing cosmic ray emerges from Golden Saturn -> Emerald Ocean
-      list.push({
-        key: 'ray-0-1-tease',
-        fromIdx: 0,
-        toIdx: 1,
-        intensity: 'tease',
-        duration: 2.6,
-        isResidual: false,
-      });
-      return list;
-    }
 
     // Prior completed segments stay as thin subtle residual filaments across space
     for (let i = 0; i < completedCount - 1; i++) {
