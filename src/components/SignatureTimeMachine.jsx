@@ -337,12 +337,14 @@ function EmptyCrystalSocket({ shape, dimFlicker, signalGlitch, sparkBurst, seedO
  *  - `mode="orange"`:   Crashed sideways & partially embedded on Orange Planet (all 3 crystal slots empty, ALL clocks stopped,
  *                       dull powerless conduits & core, interactive RED lever preserved!)
  */
-export default function SignatureTimeMachine({
+const DEFAULT_CRYSTALS = { hex: true, circle: true, tri: true };
+
+function SignatureTimeMachine({
   mode = 'backdrop',
   revealOpacity = 1,
   accentColor = '#fde68a',
   eraPalette = null,
-  installedCrystals = { hex: true, circle: true, tri: true },
+  installedCrystals = DEFAULT_CRYSTALS,
   chargingCrystal = null, // null | 'hex' | 'circle' | 'tri' — highlights crystal currently answering a planet's pull!
   clocksRunning = null,   // optional override { left: bool, right: bool, outer: bool }; defaults to crystal state!
   batteryLevel = null,    // optional 0..100 electrical battery override (independent from cosmic crystals!)
@@ -441,8 +443,13 @@ export default function SignatureTimeMachine({
       outer: outerClockOnRef.current ? 1 : 0,
     };
 
+    const FRAME_MS = 32; // ~30 FPS clock updates — silky smooth backward spin & 50-75% less mobile main-thread churn!
     const tick = (now) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+      if (now - lastTs < FRAME_MS) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+      const dt = Math.min(0.08, Math.max(0.001, (now - lastTs) / 1000));
       lastTs = now;
 
       // Smooth mechanical coast-down (~1.8–2.3s deceleration) when each clock shuts off
@@ -632,7 +639,7 @@ export default function SignatureTimeMachine({
       style={{
         opacity: revealOpacity,
         transition: isGalaxy ? 'opacity 0.9s ease-out' : isBackdrop ? 'opacity 0.85s ease-out' : undefined,
-        transformStyle: 'preserve-3d',
+        transformStyle: isGalaxy ? 'preserve-3d' : undefined,
         willChange: isOrange ? undefined : 'transform, opacity',
       }}
       className={`relative flex items-center justify-center select-none ${
@@ -641,7 +648,7 @@ export default function SignatureTimeMachine({
     >
       <div
         style={{
-          transformStyle: 'preserve-3d',
+          transformStyle: isGalaxy ? 'preserve-3d' : undefined,
           transform: crashedTilt ? `rotate(${crashedAngle}deg)` : undefined,
         }}
         className="relative flex items-center justify-center"
@@ -921,7 +928,7 @@ export default function SignatureTimeMachine({
             signalGlitch ? 'translate-x-[1.5px]' : ''
           }`}
           style={{
-            transformStyle: 'preserve-3d',
+            transformStyle: isGalaxy ? 'preserve-3d' : undefined,
             borderColor: chassisBorder,
             background: chassisBg,
             boxShadow: isOrange
@@ -931,34 +938,38 @@ export default function SignatureTimeMachine({
                 : `0 24px 65px rgba(0,0,0,0.85), inset 0 2px 18px rgba(${borderRgb}, ${(0.22 * Math.max(0.25, baseEnergy)).toFixed(2)}), 0 0 34px rgba(${borderRgb}, ${(0.18 * Math.max(0.15, baseEnergy)).toFixed(2)})`,
           }}
         >
-          {/* True CSS 3D Metallic Side Walls + Rear Backplate (visible whenever the machine turns/falls!) */}
-          <div
-            className="pointer-events-none absolute inset-0 rounded-t-[42px] rounded-b-[28px] border border-white/10"
-            style={{
-              transform: 'translateZ(-24px)',
-              background: isOrange
-                ? 'linear-gradient(180deg, #1a0c07 0%, #0d0503 100%)'
-                : 'linear-gradient(180deg, #0d1018 0%, #040509 100%)',
-            }}
-          />
-          <div
-            className="pointer-events-none absolute top-[34px] bottom-[24px] -left-[12px] w-[24px] border-y border-white/10"
-            style={{
-              transform: 'rotateY(-90deg) translateZ(0px)',
-              background: isOrange
-                ? 'repeating-linear-gradient(180deg, #2d160c 0px, #2d160c 10px, #160905 10px, #160905 14px)'
-                : 'repeating-linear-gradient(180deg, #1e2433 0px, #1e2433 10px, #0b0e16 10px, #0b0e16 14px)',
-            }}
-          />
-          <div
-            className="pointer-events-none absolute top-[34px] bottom-[24px] -right-[12px] w-[24px] border-y border-white/10"
-            style={{
-              transform: 'rotateY(90deg) translateZ(0px)',
-              background: isOrange
-                ? 'repeating-linear-gradient(180deg, #2d160c 0px, #2d160c 10px, #160905 10px, #160905 14px)'
-                : 'repeating-linear-gradient(180deg, #1e2433 0px, #1e2433 10px, #0b0e16 10px, #0b0e16 14px)',
-            }}
-          />
+          {/* True CSS 3D Metallic Side Walls + Rear Backplate (rendered ONLY in Galaxy where machine rotates in 3D!) */}
+          {isGalaxy && (
+            <>
+              <div
+                className="pointer-events-none absolute inset-0 rounded-t-[42px] rounded-b-[28px] border border-white/10"
+                style={{
+                  transform: 'translateZ(-24px)',
+                  background: isOrange
+                    ? 'linear-gradient(180deg, #1a0c07 0%, #0d0503 100%)'
+                    : 'linear-gradient(180deg, #0d1018 0%, #040509 100%)',
+                }}
+              />
+              <div
+                className="pointer-events-none absolute top-[34px] bottom-[24px] -left-[12px] w-[24px] border-y border-white/10"
+                style={{
+                  transform: 'rotateY(-90deg) translateZ(0px)',
+                  background: isOrange
+                    ? 'repeating-linear-gradient(180deg, #2d160c 0px, #2d160c 10px, #160905 10px, #160905 14px)'
+                    : 'repeating-linear-gradient(180deg, #1e2433 0px, #1e2433 10px, #0b0e16 10px, #0b0e16 14px)',
+                }}
+              />
+              <div
+                className="pointer-events-none absolute top-[34px] bottom-[24px] -right-[12px] w-[24px] border-y border-white/10"
+                style={{
+                  transform: 'rotateY(90deg) translateZ(0px)',
+                  background: isOrange
+                    ? 'repeating-linear-gradient(180deg, #2d160c 0px, #2d160c 10px, #160905 10px, #160905 14px)'
+                    : 'repeating-linear-gradient(180deg, #1e2433 0px, #1e2433 10px, #0b0e16 10px, #0b0e16 14px)',
+                }}
+              />
+            </>
+          )}
           {/* Corner Armored Bolts/Rivets */}
           <div className="absolute top-[24px] left-[18px] w-[4px] h-[4px] rounded-full bg-white/25 pointer-events-none" />
           <div className="absolute top-[24px] right-[18px] w-[4px] h-[4px] rounded-full bg-white/25 pointer-events-none" />
@@ -1620,3 +1631,5 @@ export default function SignatureTimeMachine({
 
   return machineBody;
 }
+
+export default React.memo(SignatureTimeMachine);

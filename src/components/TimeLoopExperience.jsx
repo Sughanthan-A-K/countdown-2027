@@ -37,22 +37,26 @@ const FLY_ORIGINS = [
   { x: '40vw',  y: '105vh', rotStart: 17,  rotLand: -1.0 },
 ];
 
-// Smoothly accelerating per-era speed ramp — builds unmistakable momentum card by card:
+// Stable object references so React.memo(SignatureTimeMachine) skips re-renders during rapid pouring cards!
+const CLOCKS_ALL_ON = { left: true, right: true, outer: true };
+const CLOCKS_ALL_OFF = { left: false, right: false, outer: false };
+
+// Smoothly accelerating per-era speed ramp — tuned to keep mobile JS main-thread crisp & stutter-free!
 const getCardDelayMs = (cardIndex, eraId = 'present') => {
   if (eraId === 'present') {
     if (cardIndex === 1) return 300;
     if (cardIndex === 2) return 235;
     if (cardIndex === 3) return 190;
     if (cardIndex === 4) return 160;
-    if (cardIndex === 5) return 138;
-    return 122;
+    if (cardIndex === 5) return 142;
+    return 132;
   }
-  if (eraId === '20c') return Math.max(112, 134 - (cardIndex % 10) * 2);
-  if (eraId === 'renaissance') return Math.max(94, 112 - (cardIndex % 10) * 2);
-  if (eraId === 'ancient') return Math.max(80, 94 - (cardIndex % 10) * 2);
-  if (eraId === 'ice') return 72;
-  if (eraId === 'dino') return 60;
-  return 52;
+  if (eraId === '20c') return Math.max(118, 136 - (cardIndex % 10) * 2);
+  if (eraId === 'renaissance') return Math.max(106, 122 - (cardIndex % 10) * 2);
+  if (eraId === 'ancient') return Math.max(96, 110 - (cardIndex % 10) * 2);
+  if (eraId === 'ice') return 90;
+  if (eraId === 'dino') return 82;
+  return 78;
 };
 
 // Match card fly-in duration smoothly to the gradual speed-up ramp
@@ -303,7 +307,7 @@ const makeNextCard = (idx, eraId, eraTick) => {
 };
 
 // Iconic Bespoke Vector Silhouettes & Atmosphere on every Era Transition Card!
-function EraCardArtwork({ id }) {
+const EraCardArtwork = React.memo(function EraCardArtwork({ id }) {
   if (id === '20c') {
     return (
       <>
@@ -507,7 +511,7 @@ function EraCardArtwork({ id }) {
   }
 
   return null;
-}
+});
 
 const FLOATING_CLOCKS = [
   { id: 'clk-1', left: '5%',  top: '8%',  size: 88, opacity: 0.36, dur: 2.4 },
@@ -566,7 +570,7 @@ function ReverseClock({ size, dur, opacity, color }) {
   );
 }
 
-function RealDeckCard({ card, isDarkMode }) {
+const RealDeckCard = React.memo(function RealDeckCard({ card, isDarkMode }) {
   const th = getThemeColors(card.eraId, isDarkMode);
 
   if (card.special === 'christmas') {
@@ -841,7 +845,7 @@ function RealDeckCard({ card, isDarkMode }) {
       </div>
     </div>
   );
-}
+});
 
 export default function TimeLoopExperience({
   active,
@@ -1549,7 +1553,7 @@ export default function TimeLoopExperience({
         cardIdxRef.current = nextIdx;
         eraTickRef.current += 1;
         const next = makeNextCard(nextIdx, eraIdRef.current, eraTickRef.current);
-        setCards((prev) => [...prev.slice(-4), next]);
+        setCards((prev) => [...prev.slice(-2), next]);
         spawnNextCard(false);
       }, delay);
     };
@@ -1802,12 +1806,12 @@ export default function TimeLoopExperience({
 
   if (!active) return null;
 
-  const activeTheme = getThemeColors(eraId, isDarkMode);
+  const activeTheme = useMemo(() => getThemeColors(eraId, isDarkMode), [eraId, isDarkMode]);
   const galaxyPaused = enteredPlanetIdx !== null;
   const latestCard = cards.length > 0 ? cards[cards.length - 1] : null;
   const latestCardIdx = latestCard ? latestCard.index : 0;
-  // Live monitor timeline readout updating naturally from Present Day -> 4 Billion Years Ago
-  const dec31TimelineLabel = (() => {
+  // Throttled monitor timeline readout (~every 2–3 cards / instant on era change) so SignatureTimeMachine stays memoized!
+  const dec31TimelineLabel = useMemo(() => {
     if (!latestCard) return 'Dec 31, 2026';
     if (eraId === 'present' || eraId === '20c' || eraId === 'renaissance' || eraId === 'ancient') {
       return latestCard.dateText;
@@ -1816,7 +1820,7 @@ export default function TimeLoopExperience({
     if (eraId === 'dino') return `Dinosaurs · ${latestCard.displayCount} YA`;
     if (eraId === 'earth') return `Earth · ${latestCard.displayCount} YA`;
     return SHARED_TIMELINE_LABEL;
-  })();
+  }, [eraId, Math.floor(latestCardIdx / 3)]);
   // Stage 1: Full-screen Time Machine gradually emerges behind the Dec 31 card stack
   // Starts very faint (0.04) and rises steadily toward 0.96 as card reversal accelerates through eras
   const eraProgressMap = {
@@ -1841,7 +1845,7 @@ export default function TimeLoopExperience({
     cosmos: 16,
   };
   const dec31BatteryLevel = introPhase === 'glitch' ? 100 : (eraBatteryMap[eraId] ?? 0);
-  const baseCardReveal = Math.min(0.32, Math.max(0, (latestCardIdx - 2) / 34) * 0.32);
+  const baseCardReveal = Math.min(0.32, Math.max(0, (Math.floor(latestCardIdx / 6) * 6 - 2) / 34) * 0.32);
   const machineRevealOpacity =
     introPhase === 'glitch'
       ? tmInFront
@@ -1858,7 +1862,6 @@ export default function TimeLoopExperience({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
       style={{
-        perspective: '1300px',
         backgroundColor: galaxyCutReady ? '#010208' : activeTheme.bg,
         transition: galaxyCutReady ? 'none' : 'background-color 0.85s ease-in-out',
       }}
@@ -2459,11 +2462,7 @@ export default function TimeLoopExperience({
               batteryLevel={dec31BatteryLevel}
               timelineLabel={dec31TimelineLabel}
               leverPulled={tmLeverDown}
-              clocksRunning={
-                introPhase === 'glitch' && tmLeverDown
-                  ? { left: false, right: false, outer: false }
-                  : { left: true, right: true, outer: true }
-              }
+              clocksRunning={introPhase === 'glitch' && tmLeverDown ? CLOCKS_ALL_OFF : CLOCKS_ALL_ON}
               revealOpacity={machineRevealOpacity}
               accentColor={activeTheme.clock}
               dimFlicker={introPhase === 'glitch' && !tmInFront}
@@ -2567,8 +2566,8 @@ export default function TimeLoopExperience({
                 }}
                 className={
                   isFinal
-                    ? 'relative w-[138vw] min-w-[138vw] h-[138vh] min-h-[138vh] rounded-[48px] border-[3px] flex flex-col items-center justify-center overflow-hidden shadow-[0_0_60px_rgba(0,0,0,0.85)]'
-                    : 'relative w-[104vw] max-w-[540px] h-[82vh] max-h-[710px] rounded-[42px] border-[2.5px] flex flex-col items-center justify-center overflow-hidden shadow-[0_20px_44px_rgba(0,0,0,0.5)]'
+                    ? 'relative w-[138vw] min-w-[138vw] h-[138vh] min-h-[138vh] rounded-[48px] border-[3px] flex flex-col items-center justify-center overflow-hidden'
+                    : 'relative w-[104vw] max-w-[540px] h-[82vh] max-h-[710px] rounded-[42px] border-[2.5px] flex flex-col items-center justify-center overflow-hidden shadow-[0_10px_24px_rgba(0,0,0,0.42)]'
                 }
               >
                 <EraCardArtwork id={activeWipe.id} />
