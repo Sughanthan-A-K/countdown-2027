@@ -1229,6 +1229,8 @@ export default function TimeLoopExperience({
       y: [0, ty * 0.44, ty],
       scale: [bScale, gScale * 0.78, 0.06],
       rotate: [0, -18, -36],
+      rotateY: [0, -16, -24],
+      rotateX: [0, 8, 14],
       opacity: [1, 0.96, 0],
     };
   });
@@ -1292,6 +1294,8 @@ export default function TimeLoopExperience({
       y: [0, ty * 0.44, ty],
       scale: [bScale, gScale * 0.78, 0.06],
       rotate: [0, -18, -36],
+      rotateY: [0, -16, -24],
+      rotateX: [0, 8, 14],
       opacity: [1, 0.96, 0],
     });
     setFlightKey((k) => k + 1);
@@ -1300,90 +1304,84 @@ export default function TimeLoopExperience({
     setChargingCrystal(null);
     setAttractingPlanetId(null);
     setClocksRunning({ left: true, right: true, outer: true });
-    setMachinePower('full'); // FULL GREEN battery!
-    setMachineFlicker(false);
+    setMachinePower('off'); // Electrical battery is ALREADY dead from travelling 4 billion years back!
+    setMachineFlicker(true);
+    playPowerDownHum();
+    q(320, () => setMachineFlicker(false));
     setFlyingCrystals([]);
     setOrangeEntryFlash(false);
     setGalaxyShake(false);
 
-    // --- CRYSTAL 1 (mid-flight): Saturn glows -> Hexagon glides smoothly out -> Left Clock stops -> Battery YELLOW ---
-    q(1800, () => {
+    // --- CRYSTAL 1 (mid-fall, dead battery): Saturn glows -> Hexagon glides smoothly out -> Left Clock stops ---
+    q(1400, () => {
       measurePlanets();
       setAttractingPlanetId('saturn');
     });
-    q(2450, () => {
+    q(2050, () => {
       setChargingCrystal('hex');
       playCosmicChime(293.66, 0.9, 0.028);
     });
-    q(3000, () => {
+    q(2650, () => {
       measurePlanets();
       const fl = buildCrystalFlight('hex', 'saturn', -68, 28, '#fbbf24', 'rgba(251,191,36,0.72)');
       setInstalledCrystals((p) => ({ ...p, hex: false }));
       setChargingCrystal(null);
       setClocksRunning((c) => ({ ...c, left: false }));
-      setMachinePower('weak'); // Battery drops GREEN -> YELLOW!
       setFlyingCrystals((prev) => [...prev, fl]);
       playCrystalDetach(523.25);
     });
-    q(4200, () => setAttractingPlanetId(null));
+    q(3850, () => setAttractingPlanetId(null));
 
-    // --- CRYSTAL 2 (mid-flight): Ocean glows -> Circle glides smoothly out -> Right Clock stops -> Battery RED ---
-    q(4600, () => {
+    // --- CRYSTAL 2 (mid-fall): Ocean glows -> Circle glides smoothly out -> Right Clock stops ---
+    q(4250, () => {
       measurePlanets();
       setAttractingPlanetId('ocean');
     });
-    q(5250, () => {
+    q(4900, () => {
       setChargingCrystal('circle');
       playCosmicChime(261.63, 0.9, 0.028);
     });
-    q(5800, () => {
+    q(5500, () => {
       measurePlanets();
       const fl = buildCrystalFlight('circle', 'ocean', 2, -24, '#2dd4bf', 'rgba(45,212,191,0.72)');
       setInstalledCrystals((p) => ({ ...p, circle: false }));
       setChargingCrystal(null);
       setClocksRunning((c) => ({ ...c, right: false }));
-      setMachinePower('critical'); // Battery drops YELLOW -> RED!
-      setMachineFlicker(true);
       setFlyingCrystals((prev) => [...prev, fl]);
       playCrystalDetach(440);
-      q(5980, () => setMachineFlicker(false));
     });
-    q(7000, () => setAttractingPlanetId(null));
+    q(6700, () => setAttractingPlanetId(null));
 
-    // --- CRYSTAL 3 (mid-flight): Violet glows -> Triangle glides smoothly out -> ALL clocks stop -> Battery BURNT OFF ---
-    q(7400, () => {
+    // --- CRYSTAL 3 (mid-fall): Violet glows -> Triangle glides smoothly out -> ALL clocks stop ---
+    q(7100, () => {
       measurePlanets();
       setAttractingPlanetId('violet');
     });
-    q(8050, () => {
+    q(7750, () => {
       setChargingCrystal('tri');
       playCosmicChime(220.0, 0.9, 0.028);
     });
-    q(8600, () => {
+    q(8350, () => {
       measurePlanets();
       const fl = buildCrystalFlight('tri', 'violet', 72, 30, '#c084fc', 'rgba(192,132,252,0.74)');
       setInstalledCrystals({ hex: false, circle: false, tri: false });
       setChargingCrystal(null);
       setClocksRunning({ left: false, right: false, outer: false });
-      setMachineFlicker(true);
       setFlyingCrystals((prev) => [...prev, fl]);
       playCrystalDetach(392);
-      q(8780, () => setMachineFlicker(false));
     });
-    q(9250, () => {
+    q(9200, () => {
       setAttractingPlanetId('terracotta');
-      setMachinePower('off'); // Battery hits RED & BURNS OUT -> completely powerless!
-      playPowerDownHum();
-      setMachineFlicker(true);
-      q(9420, () => setMachineFlicker(false));
+      setFlyingCrystals([]);
     });
 
-    q(12400, () => setOrangeEntryFlash(true));
+    // Machine enters Orange planet's atmosphere smoothly & disappears at 12.2s
+    q(11350, () => setOrangeEntryFlash(true));
+    q(12350, () => setOrangeEntryFlash(false));
 
-    // --- Touchdown — ONE mild deep "thump" -> Orange planet ONLY clickable! ---
-    q(13800, () => {
+    // REAL 1.1s tense pause AFTER machine disappears inside Orange planet -> THEN mild deep "thump"!
+    q(13400, () => {
       setMachinePhase('crashed');
-      setOrangeEntryFlash(false);
       setAttractingPlanetId(null);
       setFlyingCrystals([]);
       playLandingThump();
@@ -1394,7 +1392,7 @@ export default function TimeLoopExperience({
       setCompletedCount(0);
       setPlanetReady(true);
       setGalaxyInteractive(true);
-      q(14120, () => setGalaxyShake(false));
+      q(13720, () => setGalaxyShake(false));
     });
   };
 
@@ -1805,6 +1803,18 @@ export default function TimeLoopExperience({
     earth: 0.96,
     cosmos: 1,
   };
+  // Electrical battery drains steadily across reverse time travel (100% GREEN -> YELLOW -> RED -> 0% DEAD on Galaxy!)
+  const eraBatteryMap = {
+    present: 100,
+    '20c': 82,
+    renaissance: 64,
+    ancient: 46,
+    ice: 30,
+    dino: 18,
+    earth: 7,
+    cosmos: 0,
+  };
+  const dec31BatteryLevel = introPhase === 'glitch' ? 100 : (eraBatteryMap[eraId] ?? 0);
   const baseCardReveal = Math.min(0.32, Math.max(0, (latestCardIdx - 2) / 34) * 0.32);
   const machineRevealOpacity =
     introPhase === 'glitch'
@@ -1952,6 +1962,8 @@ export default function TimeLoopExperience({
                     y: continuousFlight.y[0],
                     scale: continuousFlight.scale[0],
                     rotate: continuousFlight.rotate[0],
+                    rotateY: continuousFlight.rotateY?.[0] ?? 0,
+                    rotateX: continuousFlight.rotateX?.[0] ?? 0,
                     opacity: 1,
                   }}
                   animate={{
@@ -1959,14 +1971,16 @@ export default function TimeLoopExperience({
                     y: continuousFlight.y,
                     scale: continuousFlight.scale,
                     rotate: continuousFlight.rotate,
+                    rotateY: continuousFlight.rotateY ?? [0, -16, -24],
+                    rotateX: continuousFlight.rotateX ?? [0, 8, 14],
                     opacity: continuousFlight.opacity,
                   }}
                   transition={{
-                    duration: 13.8,
+                    duration: 12.2,
                     times: [0, 0.52, 1],
                     ease: 'linear',
                   }}
-                  style={{ willChange: 'transform, opacity', backfaceVisibility: 'hidden', transform: 'translateZ(0)' }}
+                  style={{ transformStyle: 'preserve-3d', willChange: 'transform, opacity', backfaceVisibility: 'hidden', transform: 'translateZ(0)' }}
                   className="flex items-center justify-center pointer-events-none"
                 >
                   <SignatureTimeMachine
@@ -1978,6 +1992,7 @@ export default function TimeLoopExperience({
                     installedCrystals={installedCrystals}
                     chargingCrystal={chargingCrystal}
                     clocksRunning={clocksRunning}
+                    batteryLevel={0}
                     powerTier={machinePower}
                     dimFlicker={machineFlicker}
                     timelineLabel={SHARED_TIMELINE_LABEL}
@@ -2450,6 +2465,7 @@ export default function TimeLoopExperience({
               mode="backdrop"
               externalScaled
               eraPalette={activeTheme}
+              batteryLevel={dec31BatteryLevel}
               leverPulled={tmLeverDown}
               clocksRunning={
                 introPhase === 'glitch' && tmLeverDown

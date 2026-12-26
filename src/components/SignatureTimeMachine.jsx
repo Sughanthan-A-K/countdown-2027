@@ -344,6 +344,7 @@ export default function SignatureTimeMachine({
   installedCrystals = { hex: true, circle: true, tri: true },
   chargingCrystal = null, // null | 'hex' | 'circle' | 'tri' — highlights crystal currently answering a planet's pull!
   clocksRunning = null,   // optional override { left: bool, right: bool, outer: bool }; defaults to crystal state!
+  batteryLevel = null,    // optional 0..100 electrical battery override (independent from cosmic crystals!)
   powerTier = 'full',     // 'full' | 'weak' | 'critical' | 'off'
   ambientTint = 'cosmic', // 'cosmic' | 'orange'
   timelineLabel = SHARED_TIMELINE_LABEL,
@@ -630,8 +631,8 @@ export default function SignatureTimeMachine({
       style={{
         opacity: revealOpacity,
         transition: isGalaxy ? 'opacity 0.9s ease-out' : isBackdrop ? 'opacity 0.85s ease-out' : undefined,
+        transformStyle: 'preserve-3d',
         willChange: 'transform, opacity',
-        backfaceVisibility: 'hidden',
       }}
       className={`relative flex items-center justify-center select-none ${
         onLeverPull ? 'pointer-events-auto' : 'pointer-events-none'
@@ -639,6 +640,7 @@ export default function SignatureTimeMachine({
     >
       <div
         style={{
+          transformStyle: 'preserve-3d',
           transform: crashedTilt ? `rotate(${crashedAngle}deg)` : undefined,
         }}
         className="relative flex items-center justify-center"
@@ -811,33 +813,56 @@ export default function SignatureTimeMachine({
           />
         </div>
 
-        {/* Left & Right Mechanical Clock Arms + Exposed Cables */}
+        {/* Left & Right Mechanical Clock Arms + Rich Exposed Wiring & Braided Hydraulic Hoses */}
         <svg
           viewBox="0 0 360 360"
           className="absolute w-[360px] h-[360px] pointer-events-none z-10"
         >
-          <path d="M108,148 L36,120" stroke={armStroke} strokeWidth="5" strokeLinecap="round" className="stm-sync-svg" />
+          <path d="M108,148 L36,120" stroke={armStroke} strokeWidth="5.5" strokeLinecap="round" className="stm-sync-svg" />
+          <path d="M106,162 C68,162 56,142 40,126" fill="none" stroke={cableStrokeB} strokeWidth="2.8" strokeLinecap="round" className="stm-sync-svg" />
           <path
             d="M110,185 C62,195 44,232 62,272"
             fill="none"
             stroke={cableStrokeA}
             strokeWidth="3.2"
             strokeLinecap="round"
-            opacity="0.78"
+            opacity="0.82"
             className="stm-sync-svg"
           />
-          <path d="M108,210 C72,226 60,262 84,300" fill="none" stroke={cableStrokeB} strokeWidth="4" strokeLinecap="round" className="stm-sync-svg" />
-          <path d="M252,148 L324,120" stroke={armStroke} strokeWidth="5" strokeLinecap="round" className="stm-sync-svg" />
-          <path d="M250,210 C288,226 300,262 276,300" fill="none" stroke={cableStrokeB} strokeWidth="4" strokeLinecap="round" className="stm-sync-svg" />
+          <path
+            d="M108,200 C54,218 46,260 76,296"
+            fill="none"
+            stroke={isOrange ? '#5c321c' : '#64748b'}
+            strokeWidth="2.2"
+            strokeDasharray="5 4"
+            strokeLinecap="round"
+            opacity="0.7"
+          />
+          <path d="M108,210 C72,226 60,262 84,300" fill="none" stroke={cableStrokeB} strokeWidth="4.2" strokeLinecap="round" className="stm-sync-svg" />
+          <path d="M114,244 C82,262 78,290 108,314" fill="none" stroke={isOrange ? '#7c2d12' : '#475569'} strokeWidth="3.2" strokeLinecap="round" opacity="0.72" />
+
+          <path d="M252,148 L324,120" stroke={armStroke} strokeWidth="5.5" strokeLinecap="round" className="stm-sync-svg" />
+          <path d="M254,162 C292,162 304,142 320,126" fill="none" stroke={cableStrokeB} strokeWidth="2.8" strokeLinecap="round" className="stm-sync-svg" />
+          <path d="M250,210 C288,226 300,262 276,300" fill="none" stroke={cableStrokeB} strokeWidth="4.2" strokeLinecap="round" className="stm-sync-svg" />
           <path
             d="M248,186 C296,196 312,228 292,268"
             fill="none"
             stroke={cableStrokeC}
             strokeWidth="2.8"
             strokeLinecap="round"
-            opacity="0.75"
+            opacity="0.78"
             className="stm-sync-svg"
           />
+          <path
+            d="M252,202 C304,218 312,258 282,294"
+            fill="none"
+            stroke={isOrange ? '#5c321c' : '#64748b'}
+            strokeWidth="2.2"
+            strokeDasharray="5 4"
+            strokeLinecap="round"
+            opacity="0.68"
+          />
+          <path d="M246,244 C278,262 282,290 252,314" fill="none" stroke={isOrange ? '#7c2d12' : '#475569'} strokeWidth="3.2" strokeLinecap="round" opacity="0.72" />
         </svg>
 
         {/* Left Side Integrated Clock Arm Pod — stops when Crystal 1 (Hexagon) leaves! */}
@@ -886,12 +911,13 @@ export default function SignatureTimeMachine({
           />
         </div>
 
-        {/* MAIN ANCIENT-ALIEN + FUTURISTIC REACTOR CHASSIS (IDENTICAL EVERYWHERE!) */}
+        {/* MAIN ANCIENT-ALIEN + FUTURISTIC 3D REACTOR CHASSIS (Solid thick 3D depth body — never looks like a flat 2D card!) */}
         <div
           className={`stm-sync-box relative z-20 w-[198px] rounded-t-[42px] rounded-b-[28px] border-2 px-3.5 pt-4 pb-4 flex flex-col items-center ${
             signalGlitch ? 'translate-x-[1.5px]' : ''
           }`}
           style={{
+            transformStyle: 'preserve-3d',
             borderColor: chassisBorder,
             background: chassisBg,
             boxShadow: isOrange
@@ -901,6 +927,39 @@ export default function SignatureTimeMachine({
                 : `0 24px 65px rgba(0,0,0,0.85), inset 0 2px 18px rgba(${borderRgb}, ${(0.22 * Math.max(0.25, baseEnergy)).toFixed(2)}), 0 0 34px rgba(${borderRgb}, ${(0.18 * Math.max(0.15, baseEnergy)).toFixed(2)})`,
           }}
         >
+          {/* True CSS 3D Metallic Side Walls + Rear Backplate (visible whenever the machine turns/falls!) */}
+          <div
+            className="pointer-events-none absolute inset-0 rounded-t-[42px] rounded-b-[28px] border border-white/10"
+            style={{
+              transform: 'translateZ(-24px)',
+              background: isOrange
+                ? 'linear-gradient(180deg, #1a0c07 0%, #0d0503 100%)'
+                : 'linear-gradient(180deg, #0d1018 0%, #040509 100%)',
+            }}
+          />
+          <div
+            className="pointer-events-none absolute top-[34px] bottom-[24px] -left-[12px] w-[24px] border-y border-white/10"
+            style={{
+              transform: 'rotateY(-90deg) translateZ(0px)',
+              background: isOrange
+                ? 'repeating-linear-gradient(180deg, #2d160c 0px, #2d160c 10px, #160905 10px, #160905 14px)'
+                : 'repeating-linear-gradient(180deg, #1e2433 0px, #1e2433 10px, #0b0e16 10px, #0b0e16 14px)',
+            }}
+          />
+          <div
+            className="pointer-events-none absolute top-[34px] bottom-[24px] -right-[12px] w-[24px] border-y border-white/10"
+            style={{
+              transform: 'rotateY(90deg) translateZ(0px)',
+              background: isOrange
+                ? 'repeating-linear-gradient(180deg, #2d160c 0px, #2d160c 10px, #160905 10px, #160905 14px)'
+                : 'repeating-linear-gradient(180deg, #1e2433 0px, #1e2433 10px, #0b0e16 10px, #0b0e16 14px)',
+            }}
+          />
+          {/* Corner Armored Bolts/Rivets */}
+          <div className="absolute top-[24px] left-[18px] w-[4px] h-[4px] rounded-full bg-white/25 pointer-events-none" />
+          <div className="absolute top-[24px] right-[18px] w-[4px] h-[4px] rounded-full bg-white/25 pointer-events-none" />
+          <div className="absolute bottom-[14px] left-[22px] w-[4px] h-[4px] rounded-full bg-white/20 pointer-events-none" />
+          <div className="absolute bottom-[14px] right-[22px] w-[4px] h-[4px] rounded-full bg-white/20 pointer-events-none" />
           {/* Top Crest Finial */}
           <div
             className="stm-sync-box absolute -top-3 left-1/2 -translate-x-1/2 w-12 h-3 rounded-t-lg border"
@@ -912,21 +971,31 @@ export default function SignatureTimeMachine({
             }}
           />
 
-          {/* SINGLE Vertical Industrial Power-Chip Battery Bar (GREEN -> YELLOW -> RED -> BURNT OUT!) */}
+          {/* SINGLE Vertical Electrical Power-Chip Battery Bar (INDEPENDENT of cosmic crystals! GREEN -> YELLOW -> RED -> BURNT OUT!) */}
           {(() => {
-            const batteryPct = isOrange || powerTier === 'off' ? 0 : powerTier === 'critical' ? 30 : powerTier === 'weak' ? 66 : 100;
-            const batteryFill =
-              powerTier === 'critical'
-                ? 'linear-gradient(180deg, #f87171 0%, #ef4444 48%, #991b1b 100%)'
-                : powerTier === 'weak'
-                  ? 'linear-gradient(180deg, #fde047 0%, #eab308 48%, #a16207 100%)'
-                  : 'linear-gradient(180deg, #86efac 0%, #22c55e 48%, #15803d 100%)';
-            const batteryGlow =
-              powerTier === 'critical'
-                ? '0 0 10px rgba(239,68,68,0.75)'
-                : powerTier === 'weak'
-                  ? '0 0 10px rgba(234,179,8,0.68)'
-                  : '0 0 10px rgba(34,197,94,0.75)';
+            const batteryPct = isOrange
+              ? 0
+              : batteryLevel !== null
+                ? Math.max(0, Math.min(100, batteryLevel))
+                : powerTier === 'off'
+                  ? 0
+                  : powerTier === 'critical'
+                    ? 24
+                    : powerTier === 'weak'
+                      ? 58
+                      : 100;
+            const isCrit = batteryPct > 0 && batteryPct <= 28;
+            const isMid = batteryPct > 28 && batteryPct <= 58;
+            const batteryFill = isCrit
+              ? 'linear-gradient(180deg, #f87171 0%, #ef4444 48%, #991b1b 100%)'
+              : isMid
+                ? 'linear-gradient(180deg, #fde047 0%, #eab308 48%, #a16207 100%)'
+                : 'linear-gradient(180deg, #86efac 0%, #22c55e 48%, #15803d 100%)';
+            const batteryGlow = isCrit
+              ? '0 0 10px rgba(239,68,68,0.75)'
+              : isMid
+                ? '0 0 10px rgba(234,179,8,0.68)'
+                : '0 0 10px rgba(34,197,94,0.75)';
             const isBurnt = batteryPct === 0;
             return (
               <div className="absolute left-[7px] top-[72px] bottom-[28px] w-[10px] flex flex-col items-center pointer-events-none">
@@ -944,9 +1013,9 @@ export default function SignatureTimeMachine({
                   style={{
                     borderColor: isBurnt
                       ? 'rgba(87,64,54,0.52)'
-                      : powerTier === 'critical'
+                      : isCrit
                         ? 'rgba(239,68,68,0.55)'
-                        : powerTier === 'weak'
+                        : isMid
                           ? 'rgba(234,179,8,0.5)'
                           : 'rgba(34,197,94,0.5)',
                     background: isBurnt
