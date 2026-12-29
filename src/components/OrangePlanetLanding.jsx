@@ -306,12 +306,40 @@ export default function OrangePlanetLanding({
     return () => cancelAnimationFrame(rafId);
   }, [landed]);
 
-  // Tap = smooth 45° nudge; Hold = continuous silky spin
+  // 180ms delay before hold-to-spin kicks in so quick taps rotate an EXACT 45° / 16° with zero overshoot!
+  const holdTimerRef = useRef(null);
+  const heldRef = useRef(false);
+
+  const startHold = (axis, dir) => {
+    heldRef.current = false;
+    if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+    holdTimerRef.current = setTimeout(() => {
+      heldRef.current = true;
+      if (axis === 'yaw') cameraRef.current.holdDirYaw = dir;
+      else cameraRef.current.holdDirPitch = dir;
+    }, 180);
+  };
+  const stopHold = () => {
+    if (holdTimerRef.current) {
+      clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    cameraRef.current.holdDirYaw = 0;
+    cameraRef.current.holdDirPitch = 0;
+  };
+
+  useEffect(() => () => {
+    if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+  }, []);
+
+  // Tap = EXACT 45° / 16° step; Hold = continuous silky spin
   const nudgeYaw = (dir) => {
+    if (heldRef.current) { heldRef.current = false; return; }
     cameraRef.current.targetYaw += dir * deg(45);
     if (navigator.vibrate) navigator.vibrate(10);
   };
   const nudgePitch = (dir) => {
+    if (heldRef.current) { heldRef.current = false; return; }
     cameraRef.current.targetPitch = Math.max(
       MIN_PITCH,
       Math.min(MAX_PITCH, cameraRef.current.targetPitch + dir * deg(16))
@@ -564,10 +592,10 @@ export default function OrangePlanetLanding({
                 type="button"
                 aria-label="Look up"
                 onClick={() => nudgePitch(1)}
-                onPointerDown={() => { cameraRef.current.holdDirPitch = 1; }}
-                onPointerUp={() => { cameraRef.current.holdDirPitch = 0; }}
-                onPointerLeave={() => { cameraRef.current.holdDirPitch = 0; }}
-                onPointerCancel={() => { cameraRef.current.holdDirPitch = 0; }}
+                onPointerDown={() => startHold('pitch', 1)}
+                onPointerUp={stopHold}
+                onPointerLeave={stopHold}
+                onPointerCancel={stopHold}
                 className="w-8 h-8 rounded-full bg-black/45 hover:bg-white/12 border border-amber-200/30 text-amber-100/90 text-sm font-bold flex items-center justify-center backdrop-blur-sm cursor-pointer transition active:scale-90"
               >
                 ⌃
@@ -576,10 +604,10 @@ export default function OrangePlanetLanding({
                 type="button"
                 aria-label="Look down"
                 onClick={() => nudgePitch(-1)}
-                onPointerDown={() => { cameraRef.current.holdDirPitch = -1; }}
-                onPointerUp={() => { cameraRef.current.holdDirPitch = 0; }}
-                onPointerLeave={() => { cameraRef.current.holdDirPitch = 0; }}
-                onPointerCancel={() => { cameraRef.current.holdDirPitch = 0; }}
+                onPointerDown={() => startHold('pitch', -1)}
+                onPointerUp={stopHold}
+                onPointerLeave={stopHold}
+                onPointerCancel={stopHold}
                 className="w-8 h-8 rounded-full bg-black/45 hover:bg-white/12 border border-amber-200/30 text-amber-100/90 text-sm font-bold flex items-center justify-center backdrop-blur-sm cursor-pointer transition active:scale-90"
               >
                 ⌄
@@ -590,10 +618,10 @@ export default function OrangePlanetLanding({
               type="button"
               aria-label="Turn left"
               onClick={() => nudgeYaw(-1)}
-              onPointerDown={() => { cameraRef.current.holdDirYaw = -1; }}
-              onPointerUp={() => { cameraRef.current.holdDirYaw = 0; }}
-              onPointerLeave={() => { cameraRef.current.holdDirYaw = 0; }}
-              onPointerCancel={() => { cameraRef.current.holdDirYaw = 0; }}
+              onPointerDown={() => startHold('yaw', -1)}
+              onPointerUp={stopHold}
+              onPointerLeave={stopHold}
+              onPointerCancel={stopHold}
               className="fixed left-3 top-1/2 -translate-y-1/2 z-40 w-10 h-10 rounded-full bg-black/40 hover:bg-white/12 border border-amber-200/30 text-amber-100/90 text-xl font-bold flex items-center justify-center backdrop-blur-sm cursor-pointer transition active:scale-90"
             >
               ‹
@@ -602,10 +630,10 @@ export default function OrangePlanetLanding({
               type="button"
               aria-label="Turn right"
               onClick={() => nudgeYaw(1)}
-              onPointerDown={() => { cameraRef.current.holdDirYaw = 1; }}
-              onPointerUp={() => { cameraRef.current.holdDirYaw = 0; }}
-              onPointerLeave={() => { cameraRef.current.holdDirYaw = 0; }}
-              onPointerCancel={() => { cameraRef.current.holdDirYaw = 0; }}
+              onPointerDown={() => startHold('yaw', 1)}
+              onPointerUp={stopHold}
+              onPointerLeave={stopHold}
+              onPointerCancel={stopHold}
               className="fixed right-3 top-1/2 -translate-y-1/2 z-40 w-10 h-10 rounded-full bg-black/40 hover:bg-white/12 border border-amber-200/30 text-amber-100/90 text-xl font-bold flex items-center justify-center backdrop-blur-sm cursor-pointer transition active:scale-90"
             >
               ›

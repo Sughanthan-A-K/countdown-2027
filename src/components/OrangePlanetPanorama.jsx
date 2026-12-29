@@ -377,7 +377,7 @@ export default function OrangePlanetPanorama({ cameraRef, active = false }) {
       ctx.globalAlpha = 1;
 
       // 4. All 5 Distant Galaxy Planets + Eastern Amber Moon & Southern Indigo World in real 360° sky!
-      const pEarth = project(deg(-2), deg(38), camYaw, camPitch, hFov, vFov, horizonY);
+      const pEarth = project(deg(-2), deg(29), camYaw, camPitch, hFov, vFov, horizonY);
       if (pEarth) {
         drawPlanet(
           pEarth.x,
@@ -388,7 +388,7 @@ export default function OrangePlanetPanorama({ cameraRef, active = false }) {
         );
       }
 
-      const pRuby = project(deg(-24), deg(41), camYaw, camPitch, hFov, vFov, horizonY);
+      const pRuby = project(deg(-21), deg(30), camYaw, camPitch, hFov, vFov, horizonY);
       if (pRuby) {
         drawPlanet(
           pRuby.x,
@@ -400,7 +400,7 @@ export default function OrangePlanetPanorama({ cameraRef, active = false }) {
         );
       }
 
-      const pViolet = project(deg(-26), deg(23), camYaw, camPitch, hFov, vFov, horizonY);
+      const pViolet = project(deg(-24), deg(19), camYaw, camPitch, hFov, vFov, horizonY);
       if (pViolet) {
         drawPlanet(
           pViolet.x,
@@ -411,7 +411,7 @@ export default function OrangePlanetPanorama({ cameraRef, active = false }) {
         );
       }
 
-      const pOcean = project(deg(24), deg(17), camYaw, camPitch, hFov, vFov, horizonY);
+      const pOcean = project(deg(22), deg(15), camYaw, camPitch, hFov, vFov, horizonY);
       if (pOcean) {
         drawPlanet(
           pOcean.x,
@@ -422,7 +422,7 @@ export default function OrangePlanetPanorama({ cameraRef, active = false }) {
         );
       }
 
-      const pSaturn = project(deg(22), deg(38), camYaw, camPitch, hFov, vFov, horizonY);
+      const pSaturn = project(deg(19), deg(27), camYaw, camPitch, hFov, vFov, horizonY);
       if (pSaturn) {
         const sr = Math.min(62, Math.max(46, width * 0.135));
         drawPlanet(
@@ -519,18 +519,19 @@ export default function OrangePlanetPanorama({ cameraRef, active = false }) {
       if (archPt) {
         const ax = archPt.x;
         const ay = horizonY + height * 0.05;
+        const baseY = horizonY + height * 0.22;
         const aw = Math.min(125, width * 0.3);
         const ah = height * 0.19;
         ctx.save();
         ctx.fillStyle = '#471809';
         ctx.beginPath();
-        ctx.moveTo(ax - aw * 1.05, ay + 24);
+        ctx.moveTo(ax - aw * 1.05, baseY);
         ctx.quadraticCurveTo(ax - aw * 0.9, ay - ah * 0.92, ax, ay - ah);
-        ctx.quadraticCurveTo(ax + aw * 0.9, ay - ah * 0.92, ax + aw * 1.05, ay + 24);
+        ctx.quadraticCurveTo(ax + aw * 0.9, ay - ah * 0.92, ax + aw * 1.05, baseY);
         // Cut out open inner arch hole showing the warm sunset sky behind!
-        ctx.lineTo(ax + aw * 0.46, ay + 24);
+        ctx.lineTo(ax + aw * 0.46, baseY);
         ctx.quadraticCurveTo(ax + aw * 0.4, ay - ah * 0.56, ax, ay - ah * 0.58);
-        ctx.quadraticCurveTo(ax - aw * 0.4, ay - ah * 0.56, ax - aw * 0.46, ay + 24);
+        ctx.quadraticCurveTo(ax - aw * 0.4, ay - ah * 0.56, ax - aw * 0.46, baseY);
         ctx.closePath();
         ctx.fill('evenodd');
         ctx.strokeStyle = 'rgba(253,186,116,0.28)';
