@@ -1217,10 +1217,10 @@ export default function TimeLoopExperience({
     return { id, sx, sy, ex, ey, rotTo: gentleRotDeg, color, glow };
   };
 
-  // ONE Silky Unbroken Continuous Galaxy Sequence (NO center stop, NO stutter, ZERO taps required!):
-  // Battery FULL GREEN -> rotates & drifts straight into gravity ->
-  // Crystal 1 leaves -> YELLOW -> Crystal 2 leaves -> RED -> Crystal 3 leaves -> BURNT DEAD ->
-  // powerless machine curves smoothly into Orange -> mild deep "thump" -> Orange ONLY clickable!
+  // ONE Silky Automatic Galaxy Sequence (ZERO planet-clicking needed — hero falls right inside WITH the machine!):
+  // 1) Holds EXACT backdrop scale powered ON in space, flickering with power shocks & draining!
+  // 2) Loses stability & falls toward Orange — Saturn/Ocean/Violet pull out all 3 crystals mid-fall!
+  // 3) Automatically plunges hero WITH the Time Machine straight into the Orange Planet!
   const startCrashSequence = (delayOffsetMs = 0) => {
     clearCrashTimers();
     const q = (ms, fn) => {
@@ -1232,7 +1232,6 @@ export default function TimeLoopExperience({
     const w = galaxySizeRef.current.width || br?.width || window.innerWidth || 390;
     const h = galaxySizeRef.current.height || br?.height || window.innerHeight || 844;
     const bScale = tmScalesRef.current.backdrop || 1.46;
-    const gScale = tmScalesRef.current.galaxy || 0.58;
     const orangeIdx = getPlanetOrderIdx('terracotta');
     const orangePt = planetPointsRef.current[orangeIdx] || { x: w * 0.08, y: h * 0.94 };
     const tx = orangePt.x - w * 0.5;
@@ -1246,30 +1245,45 @@ export default function TimeLoopExperience({
       rotateY: [0, -24],
       rotateX: [0, 14],
     });
-    setFlightReady(true);
-    setMachinePhase('falling');
+    // Hold EXACT Dec 31 backdrop scale hovering & blinking with unstable power shocks before falling!
+    setFlightReady(false);
+    setMachinePhase('arriving');
     setInstalledCrystals({ hex: true, circle: true, tri: true });
     setChargingCrystal(null);
     setAttractingPlanetId(null);
     setClocksRunning({ left: true, right: true, outer: true });
-    setMachinePower('off'); // Electrical battery is ALREADY dead from travelling 4 billion years back!
-    setMachineFlicker(true);
-    playPowerDownHum();
-    q(320, () => setMachineFlicker(false));
+    setMachinePower('full');
+    setMachineFlicker(false);
     setFlyingCrystals([]);
     setOrangeEntryFlash(false);
     setGalaxyShake(false);
 
-    // --- CRYSTAL 1 (mid-fall, dead battery): Saturn glows -> Hexagon glides smoothly out -> Left Clock stops ---
-    q(1400, () => {
+    // Power-shock blink pulses while hovering at exact calendar-backdrop scale (0s -> 2.1s)
+    q(450,  () => { setMachineFlicker(true); setGalaxyShake(true); playPowerDownHum(); });
+    q(620,  () => { setMachineFlicker(false); setGalaxyShake(false); });
+    q(980,  () => { setMachineFlicker(true); setMachinePower('weak'); });
+    q(1140, () => { setMachineFlicker(false); });
+    q(1480, () => { setMachineFlicker(true); setGalaxyShake(true); setMachinePower('critical'); });
+    q(1660, () => { setMachineFlicker(false); setGalaxyShake(false); });
+    q(1950, () => { setMachineFlicker(true); setMachinePower('off'); });
+
+    // Start the continuous rotating fall toward Orange (hero falls WITH the machine!)
+    q(2100, () => {
+      setMachineFlicker(false);
+      setFlightReady(true);
+      setMachinePhase('falling');
+    });
+
+    // --- CRYSTAL 1 (mid-fall): Saturn glows -> Hexagon glides smoothly out -> Left Clock stops ---
+    q(3500, () => {
       measurePlanets();
       setAttractingPlanetId('saturn');
     });
-    q(2050, () => {
+    q(4150, () => {
       setChargingCrystal('hex');
       playCosmicChime(293.66, 0.9, 0.028);
     });
-    q(2650, () => {
+    q(4750, () => {
       measurePlanets();
       const fl = buildCrystalFlight('hex', 'saturn', -68, 28, '#fbbf24', 'rgba(251,191,36,0.72)');
       setInstalledCrystals((p) => ({ ...p, hex: false }));
@@ -1278,18 +1292,18 @@ export default function TimeLoopExperience({
       setFlyingCrystals((prev) => [...prev, fl]);
       playCrystalDetach(523.25);
     });
-    q(3850, () => setAttractingPlanetId(null));
+    q(5950, () => setAttractingPlanetId(null));
 
     // --- CRYSTAL 2 (mid-fall): Ocean glows -> Circle glides smoothly out -> Right Clock stops ---
-    q(4250, () => {
+    q(6350, () => {
       measurePlanets();
       setAttractingPlanetId('ocean');
     });
-    q(4900, () => {
+    q(7000, () => {
       setChargingCrystal('circle');
       playCosmicChime(261.63, 0.9, 0.028);
     });
-    q(5500, () => {
+    q(7600, () => {
       measurePlanets();
       const fl = buildCrystalFlight('circle', 'ocean', 2, -24, '#2dd4bf', 'rgba(45,212,191,0.72)');
       setInstalledCrystals((p) => ({ ...p, circle: false }));
@@ -1298,18 +1312,18 @@ export default function TimeLoopExperience({
       setFlyingCrystals((prev) => [...prev, fl]);
       playCrystalDetach(440);
     });
-    q(6700, () => setAttractingPlanetId(null));
+    q(8800, () => setAttractingPlanetId(null));
 
     // --- CRYSTAL 3 (mid-fall): Violet glows -> Triangle glides smoothly out -> ALL clocks stop ---
-    q(7100, () => {
+    q(9200, () => {
       measurePlanets();
       setAttractingPlanetId('violet');
     });
-    q(7750, () => {
+    q(9850, () => {
       setChargingCrystal('tri');
       playCosmicChime(220.0, 0.9, 0.028);
     });
-    q(8350, () => {
+    q(10450, () => {
       measurePlanets();
       const fl = buildCrystalFlight('tri', 'violet', 72, 30, '#c084fc', 'rgba(192,132,252,0.74)');
       setInstalledCrystals({ hex: false, circle: false, tri: false });
@@ -1318,29 +1332,22 @@ export default function TimeLoopExperience({
       setFlyingCrystals((prev) => [...prev, fl]);
       playCrystalDetach(392);
     });
-    q(9200, () => {
+    q(11300, () => {
       setAttractingPlanetId('terracotta');
       setFlyingCrystals([]);
     });
 
-    // Machine enters Orange planet's atmosphere smoothly & disappears at 12.2s
-    q(11350, () => setOrangeEntryFlash(true));
-    q(12350, () => setOrangeEntryFlash(false));
-
-    // REAL 1.1s tense pause AFTER machine disappears inside Orange planet -> THEN mild deep "thump"!
-    q(13400, () => {
+    // Machine & Hero enter Orange planet's atmosphere TOGETHER automatically — NO manual click!
+    q(13450, () => setOrangeEntryFlash(true));
+    q(14150, () => {
       setMachinePhase('crashed');
       setAttractingPlanetId(null);
       setFlyingCrystals([]);
-      playLandingThump();
-      setGalaxyShake(true);
-      if (navigator.vibrate) navigator.vibrate([22]);
-      setNavStarted(true);
+      setOrangeEntryFlash(false);
       setActivePlanetIdx(0);
       setCompletedCount(0);
-      setPlanetReady(true);
-      setGalaxyInteractive(true);
-      q(13720, () => setGalaxyShake(false));
+      setEnteredPlanetIdx(orangeIdx); // AUTOMATIC free-fall INTO the Orange planet WITH the Time Machine!
+      if (navigator.vibrate) navigator.vibrate([26, 20]);
     });
   };
 

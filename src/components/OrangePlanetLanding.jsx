@@ -393,6 +393,8 @@ export default function OrangePlanetLanding({
 }) {
   const [landed, setLanded] = useState(false);
   const [showEntryFx, setShowEntryFx] = useState(true);
+  // First-person POV intro: 'falling' -> 'impact' -> 'blink1' -> 'blink2' -> 'standing' -> 'awake'
+  const [povPhase, setPovPhase] = useState('falling');
   const [compassText, setCompassText] = useState('N · 0°');
 
   // Subtle Hero inner-monologue subtitle bar
@@ -568,17 +570,55 @@ export default function OrangePlanetLanding({
   };
 
   useEffect(() => {
-    const tWhoosh = setTimeout(() => playDescentWhoosh(), 350);
-    const tReveal = setTimeout(() => {
-      setLanded(true);
+    // Deep cinematic impact thump sound when hero hits the Orange Planet ground!
+    const playImpactThump = () => {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!audioCtxRef.current) audioCtxRef.current = new AudioCtx();
+        const ctx = audioCtxRef.current;
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(118, now);
+        osc.frequency.exponentialRampToValueAtTime(32, now + 0.55);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.22, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.68);
+      } catch (_) {}
+    };
+
+    // First-person Free-Fall -> Impact THUMP -> Eyelid Blink Open -> Stand Up POV!
+    const timers = [];
+    const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+
+    at(250, () => playDescentWhoosh());
+    at(2400, () => {
+      // Hit the ground! Heavy THUMP + blackout
+      setPovPhase('impact');
+      setLanded(true); // Mount world behind closed eyelids so blinking reveals it instantaneously!
       if (onLanded) onLanded();
-      if (navigator.vibrate) navigator.vibrate([18, 25]);
-    }, 1350);
-    const tCleanup = setTimeout(() => setShowEntryFx(false), 2650);
+      playImpactThump();
+      if (navigator.vibrate) navigator.vibrate([85, 45, 50]);
+    });
+    at(3050, () => setPovPhase('blink1'));       // First blurry peek
+    at(3450, () => setPovPhase('blink1_close')); // Eyes shut again
+    at(3900, () => setPovPhase('blink2'));       // Wider second blink
+    at(4300, () => setPovPhase('blink2_close')); // Quick final blink
+    at(4680, () => setPovPhase('standing'));     // Eyes wide open — hero rises/stands up!
+    at(5550, () => {
+      setPovPhase('awake');
+      setShowEntryFx(false);
+    });
+
     return () => {
-      clearTimeout(tWhoosh);
-      clearTimeout(tReveal);
-      clearTimeout(tCleanup);
+      timers.forEach(clearTimeout);
       if (subTimerRef.current) clearTimeout(subTimerRef.current);
       if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
     };
@@ -732,11 +772,19 @@ export default function OrangePlanetLanding({
         }
       `}</style>
 
-      {/* LANDED 360° SEAMLESS ORANGE WORLD */}
+      {/* LANDED 360° SEAMLESS ORANGE WORLD (rises slightly as hero stands up after blinking awake!) */}
       <motion.div
         initial={false}
-        animate={{ opacity: landed ? 1 : 0, scale: landed ? 1 : 1.04 }}
-        transition={{ opacity: { duration: 0.55, ease: 'easeOut' }, scale: { duration: 0.9, ease: [0.22, 1, 0.36, 1] } }}
+        animate={{
+          opacity: landed ? 1 : 0,
+          y: povPhase === 'standing' || povPhase === 'awake' ? 0 : 28,
+          scale: povPhase === 'awake' ? 1 : 1.05,
+        }}
+        transition={{
+          opacity: { duration: 0.2 },
+          y: { duration: 1.05, ease: [0.22, 1, 0.36, 1] },
+          scale: { duration: 1.05, ease: [0.22, 1, 0.36, 1] },
+        }}
         className={`absolute inset-0 overflow-hidden bg-[#010208] ${landed ? '' : 'op-world-paused'}`}
       >
         <PlanetPanoramaCanvas theme="orange" cameraRef={cameraRef} active={landed} />
@@ -972,52 +1020,100 @@ export default function OrangePlanetLanding({
         )}
       </motion.div>
 
-      {/* Atmospheric Cloud-Plunge Entry FX */}
+      {/* First-Person Free-Fall Clouds + "Oh my God something is happening here!" + Eyelid Blink Wake-Up */}
       {showEntryFx && (
         <div className="absolute inset-0 pointer-events-none z-50 overflow-hidden">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: [0, 0.92, 0.98, 0] }}
-            transition={{ duration: 2.35, times: [0, 0.36, 0.56, 1], ease: 'easeInOut' }}
-            style={{ background: 'radial-gradient(circle at 50% 50%, #fb923c 0%, #c2410c 48%, #431407 90%)' }}
-            className="absolute inset-0"
-          />
-          {ENTRY_CLOUDS.map((cl) => (
-            <motion.div
-              key={cl.id}
-              initial={{ opacity: 0, scale: 0.35, y: 120 }}
-              animate={{ opacity: [0, 0.92, 0.85, 0], scale: [0.35, 1.35, 2.2, 2.85], y: [120, 0, -140, -260] }}
-              transition={{ duration: 1.75, delay: cl.delay, times: [0, 0.35, 0.65, 1], ease: [0.22, 0.85, 0.32, 1] }}
-              style={{
-                left: cl.x,
-                top: cl.y,
-                width: cl.w,
-                height: cl.h,
-                marginLeft: `calc(-${cl.w} / 2)`,
-                marginTop: `calc(-${cl.h} / 2)`,
-                background: `radial-gradient(ellipse at center, ${cl.color} 0%, rgba(194,65,12,0.5) 42%, rgba(67,20,7,0) 76%)`,
-                transform: `rotate(${cl.rot}deg)`,
-                willChange: 'transform, opacity',
-              }}
-              className="absolute rounded-full"
-            />
-          ))}
-          {ENTRY_STREAKS.map((st) => (
-            <motion.div
-              key={st.id}
-              initial={{ y: '110vh', opacity: 0 }}
-              animate={{ y: '-35vh', opacity: [0, 0.95, 0.9, 0] }}
-              transition={{ duration: 0.72, delay: st.delay, ease: 'easeIn' }}
-              style={{
-                left: st.left,
-                height: st.height,
-                width: st.id % 3 === 0 ? 2.8 : 1.6,
-                background: `linear-gradient(180deg, transparent 0%, ${st.color} 55%, transparent 100%)`,
-                willChange: 'transform, opacity',
-              }}
-              className="absolute rounded-full"
-            />
-          ))}
+          {/* Free-Fall Cloud Rush (0s -> 2.4s) */}
+          {povPhase === 'falling' && (
+            <>
+              <motion.div
+                initial={{ opacity: 0.85 }}
+                animate={{ opacity: [0.85, 0.96, 0.92] }}
+                transition={{ duration: 2.35, ease: 'easeInOut' }}
+                style={{ background: 'radial-gradient(circle at 50% 50%, #fb923c 0%, #c2410c 48%, #431407 92%)' }}
+                className="absolute inset-0"
+              />
+              {ENTRY_CLOUDS.map((cl) => (
+                <motion.div
+                  key={cl.id}
+                  initial={{ opacity: 0, scale: 0.35, y: 140 }}
+                  animate={{
+                    opacity: [0, 0.92, 0.86, 0],
+                    scale: [0.35, 1.35, 2.25, 2.9],
+                    y: [140, 0, -160, -290],
+                  }}
+                  transition={{ duration: 1.85, delay: cl.delay * 0.8, times: [0, 0.35, 0.65, 1], ease: [0.22, 0.85, 0.32, 1] }}
+                  style={{
+                    left: cl.x,
+                    top: cl.y,
+                    width: cl.w,
+                    height: cl.h,
+                    marginLeft: `calc(-${cl.w} / 2)`,
+                    marginTop: `calc(-${cl.h} / 2)`,
+                    background: `radial-gradient(ellipse at center, ${cl.color} 0%, rgba(194,65,12,0.5) 42%, rgba(67,20,7,0) 76%)`,
+                    transform: `rotate(${cl.rot}deg)`,
+                    willChange: 'transform, opacity',
+                  }}
+                  className="absolute rounded-full"
+                />
+              ))}
+              {ENTRY_STREAKS.map((st) => (
+                <motion.div
+                  key={st.id}
+                  initial={{ y: '110vh', opacity: 0 }}
+                  animate={{ y: '-35vh', opacity: [0, 0.95, 0.9, 0] }}
+                  transition={{ duration: 0.65, delay: st.delay * 0.75, repeat: 2, ease: 'easeIn' }}
+                  style={{
+                    left: st.left,
+                    height: st.height,
+                    width: st.id % 3 === 0 ? 2.8 : 1.6,
+                    background: `linear-gradient(180deg, transparent 0%, ${st.color} 55%, transparent 100%)`,
+                    willChange: 'transform, opacity',
+                  }}
+                  className="absolute rounded-full"
+                />
+              ))}
+              {/* Hero POV panic subtitle while falling with the Time Machine! */}
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: [0, 1, 1, 0], y: 0 }}
+                transition={{ duration: 2.1, times: [0, 0.16, 0.82, 1] }}
+                className="fixed bottom-20 inset-x-6 flex justify-center z-[55]"
+              >
+                <p className="px-4 py-2 rounded-2xl bg-black/68 border border-amber-200/35 text-amber-50 text-[13px] font-semibold tracking-wide text-center shadow-xl">
+                  Oh my God… something is happening here!
+                </p>
+              </motion.div>
+            </>
+          )}
+
+          {/* Realistic Top & Bottom Eyelid Blinking Wake-Up Sequence after THUMP impact! */}
+          {povPhase !== 'falling' && (() => {
+            const lidOpen =
+              povPhase === 'standing' || povPhase === 'awake'
+                ? '0%'
+                : povPhase === 'blink2'
+                  ? '22%'
+                  : povPhase === 'blink1'
+                    ? '36%'
+                    : '52%';
+            return (
+              <>
+                <motion.div
+                  initial={{ height: '52%' }}
+                  animate={{ height: lidOpen }}
+                  transition={{ duration: povPhase === 'standing' ? 0.62 : 0.34, ease: [0.22, 1, 0.36, 1] }}
+                  className="fixed top-0 inset-x-0 bg-black z-[56]"
+                />
+                <motion.div
+                  initial={{ height: '52%' }}
+                  animate={{ height: lidOpen }}
+                  transition={{ duration: povPhase === 'standing' ? 0.62 : 0.34, ease: [0.22, 1, 0.36, 1] }}
+                  className="fixed bottom-0 inset-x-0 bg-black z-[56]"
+                />
+              </>
+            );
+          })()}
         </div>
       )}
     </div>
