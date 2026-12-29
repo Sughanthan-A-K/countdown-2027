@@ -3,7 +3,6 @@ import { motion } from 'framer-motion';
 import SignatureTimeMachine, { SHARED_TIMELINE_LABEL } from './SignatureTimeMachine';
 import PlanetPanoramaCanvas from './PlanetPanoramaCanvas';
 import EmberGuideEntity from './EmberGuideEntity';
-import GreenPlanetShip from './GreenPlanetShip';
 
 const wrapRad = (angle) => {
   let a = angle % (Math.PI * 2);
@@ -17,38 +16,42 @@ const MIN_PITCH = deg(-18);
 const MAX_PITCH = deg(36);
 const COMPASS_LABELS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
-const SPARE_PARTS = [
-  { id: 'display', label: 'Display', short: 'DSP' },
-  { id: 'wire',    label: 'Wire',    short: 'WIR' },
-  { id: 'antenna', label: 'Antenna', short: 'ANT' },
+// 4 realistic Translator components hidden as subtle blinking star-glints near the crashed wreck (0° N)
+// Zero labels / zero boxes before tapping — player discovers them naturally!
+const SALVAGE_PARTS = [
+  {
+    id: 'display',
+    name: 'Monitor',
+    posClass: 'left-[16%] sm:left-[26%] bottom-[13vh]',
+    delay: '0s',
+    pickupLine: "What's shining here? It's a cracked monitor… I'll keep it just in case.",
+    stepLabel: 'Display Linked',
+  },
+  {
+    id: 'mic',
+    name: 'Microphone',
+    posClass: 'right-[16%] sm:right-[26%] bottom-[11.5vh]',
+    delay: '0.7s',
+    pickupLine: 'A small microphone module… could pick up sound. Worth keeping.',
+    stepLabel: 'Voice Pickup Ready',
+  },
+  {
+    id: 'antenna',
+    name: 'Antenna',
+    posClass: 'right-[27%] sm:right-[34%] bottom-[22vh]',
+    delay: '1.3s',
+    pickupLine: 'A bent signal antenna… might catch a frequency later.',
+    stepLabel: 'Wavelength Locked',
+  },
+  {
+    id: 'chip',
+    name: 'Chip',
+    posClass: 'left-[29%] sm:left-[36%] bottom-[20vh]',
+    delay: '1.9s',
+    pickupLine: 'A tiny processor chip from the wreck… definitely useful.',
+    stepLabel: 'Circuit Core Online',
+  },
 ];
-
-// Logical, grounded deal-making dialogue with Vael (Ember World Nomad)
-const VAEL_DIALOGUES = {
-  intro: {
-    alien: 'ᚺᛟ ᚲᛃᚨ ᚹᛖᛚᚺᛟᚱ · ᛊᚺᚨᚱᛞ',
-    english: 'You fell from the broken sky. This is the Ember World — where time first learned to burn.',
-  },
-  who: {
-    label: 'Who are you?',
-    alien: 'ᚹᚨᛖᛚ · ᛖᛗᛒᛖᚱ · ᛚᛟᛟᛈ',
-    english: 'I am Vael, the last Ember Walker. Centuries ago a fractured clock trapped me inside this loop too.',
-  },
-  where: {
-    label: 'How did I get here?',
-    alien: 'ᛊᚺᚨᚱᛞ · ᛊᚲᚤ · ᚱᛖᛊᛖᛏ',
-    english: 'Your machine shattered overhead and tore three time shards across these skies. Without them, even death resets here.',
-  },
-  home: {
-    label: 'Help me get home!',
-    alien: 'ᛞᛖᚨᛚ · ᚱᛁᚠᛏ · ᚹᚨᚲᛖ',
-    english: 'I cannot break this loop alone. Carry me out when your machine wakes… and I will open the rift to the next world.',
-  },
-  deal: {
-    alien: 'ᛟᛈᛖᚾ · ᛖᛗᛖᚱᚨᛚᛞ · ᚱᛁᚠᛏ',
-    english: 'Then our fates bind. Look East (76° E) and step through the Emerald Rift — the Green World holds the wrecked ship.',
-  },
-};
 
 const ENTRY_CLOUDS = [
   { id: 'ec-1', x: '22%', y: '30%', w: '95vw',  h: '55vh', color: 'rgba(234,88,12,0.88)',  delay: 0.42, rot: -12 },
@@ -77,6 +80,7 @@ const CRASH_SMOKE = [
   { id: 'sm-6', left: '38%', bottom: '15vh', size: 92, dur: 7.6, delay: 4.1, dx: 12  },
 ];
 
+// Clean crisp SVG icons for the 4 Translator hardware modules
 function PartIcon({ id, className = 'w-5 h-5' }) {
   if (id === 'display') {
     return (
@@ -87,26 +91,124 @@ function PartIcon({ id, className = 'w-5 h-5' }) {
       </svg>
     );
   }
-  if (id === 'wire') {
+  if (id === 'mic') {
     return (
       <svg viewBox="0 0 28 28" className={className}>
-        <path d="M5,19 C7,10 13,8 14,14 C15,20 21,18 23,9" fill="none" stroke="#fb923c" strokeWidth="2.6" strokeLinecap="round" />
-        <circle cx="5" cy="19" r="2.2" fill="#fde68a" />
-        <circle cx="23" cy="9" r="2.2" fill="#fde68a" />
+        <rect x="10" y="4" width="8" height="12" rx="4" fill="#1c1917" stroke="#fb923c" strokeWidth="1.8" />
+        <path d="M7,12 C7,17 10,19 14,19 C18,19 21,17 21,12" fill="none" stroke="#fdba74" strokeWidth="1.6" strokeLinecap="round" />
+        <line x1="14" y1="19" x2="14" y2="24" stroke="#fdba74" strokeWidth="1.6" strokeLinecap="round" />
+        <line x1="10" y1="24" x2="18" y2="24" stroke="#fb923c" strokeWidth="1.8" strokeLinecap="round" />
       </svg>
     );
   }
+  if (id === 'antenna') {
+    return (
+      <svg viewBox="0 0 28 28" className={className}>
+        <line x1="14" y1="24" x2="14" y2="8" stroke="#cbd5e1" strokeWidth="2.2" strokeLinecap="round" />
+        <circle cx="14" cy="7" r="2.6" fill="#34d399" />
+        <path d="M8,11 Q5,7 8,3 M20,11 Q23,7 20,3" fill="none" stroke="#6ee7b7" strokeWidth="1.5" strokeLinecap="round" />
+        <rect x="10" y="21" width="8" height="3.5" rx="1" fill="#7c2d12" stroke="#fdba74" strokeWidth="1" />
+      </svg>
+    );
+  }
+  // Processor Chip / Motherboard
   return (
     <svg viewBox="0 0 28 28" className={className}>
-      <line x1="14" y1="24" x2="14" y2="8" stroke="#cbd5e1" strokeWidth="2.2" strokeLinecap="round" />
-      <circle cx="14" cy="7" r="2.6" fill="#34d399" />
-      <path d="M8,11 Q5,7 8,3 M20,11 Q23,7 20,3" fill="none" stroke="#6ee7b7" strokeWidth="1.5" strokeLinecap="round" />
-      <rect x="10" y="21" width="8" height="3.5" rx="1" fill="#7c2d12" stroke="#fdba74" strokeWidth="1" />
+      <rect x="7" y="7" width="14" height="14" rx="2.2" fill="#064e3b" stroke="#34d399" strokeWidth="1.6" />
+      <rect x="11" y="11" width="6" height="6" rx="1" fill="#a7f3d0" opacity="0.85" />
+      <path d="M10,4 V7 M14,4 V7 M18,4 V7 M10,21 V24 M14,21 V24 M18,21 V24 M4,10 H7 M4,14 H7 M4,18 H7 M21,10 H24 M21,14 H24 M21,18 H24" stroke="#6ee7b7" strokeWidth="1.3" strokeLinecap="round" />
     </svg>
   );
 }
 
-function CrashedOrangeTimeMachine({ landed, timelineLabel, onInspect }) {
+// Hands-on 4-step Translator Crafting Graphic (Chip -> Monitor -> Mic -> Antenna -> Signal Lock!)
+function TranslatorAssemblyOverlay({ step }) {
+  return (
+    <div className="fixed inset-0 z-50 bg-black/82 flex flex-col items-center justify-center px-6">
+      <div className="relative w-[220px] h-[250px] flex items-center justify-center">
+        {/* Glow ring */}
+        <div
+          className="absolute inset-4 rounded-full transition-opacity duration-500"
+          style={{
+            opacity: step >= 4 ? 0.95 : 0.3,
+            background: 'radial-gradient(circle, rgba(16,185,129,0.42) 0%, rgba(16,185,129,0) 72%)',
+          }}
+        />
+
+        {/* Antenna attaches on TOP (step 4) */}
+        <motion.div
+          initial={{ y: -56, opacity: 0 }}
+          animate={step >= 4 ? { y: 0, opacity: 1 } : { y: -56, opacity: 0 }}
+          transition={{ type: 'spring', stiffness: 220, damping: 18 }}
+          className="absolute top-[12px] left-1/2 -translate-x-1/2 flex flex-col items-center"
+        >
+          <PartIcon id="antenna" className="w-12 h-12" />
+        </motion.div>
+
+        {/* Main Handheld Translator Body */}
+        <div className="relative mt-[38px] w-[144px] h-[162px] rounded-2xl border-2 border-amber-400/55 bg-gradient-to-b from-[#1f1612] to-[#0b0807] flex flex-col items-center justify-center p-3 shadow-[0_14px_40px_rgba(0,0,0,0.85)]">
+          {/* Chip drops into the lower circuit bay (step 1) */}
+          <motion.div
+            initial={{ scale: 0.5, y: 24, opacity: 0 }}
+            animate={step >= 1 ? { scale: 1, y: 0, opacity: 1 } : { scale: 0.5, y: 24, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 240, damping: 20 }}
+            className="absolute bottom-[14px] flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-950/75 border border-emerald-400/45"
+          >
+            <PartIcon id="chip" className="w-6 h-6" />
+            <span className="text-[7px] font-mono text-emerald-200 tracking-widest uppercase">CORE</span>
+          </motion.div>
+
+          {/* Monitor snaps into the upper window (step 2) */}
+          <motion.div
+            initial={{ scale: 0.7, opacity: 0 }}
+            animate={step >= 2 ? { scale: 1, opacity: 1 } : { scale: 0.7, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 220, damping: 19 }}
+            className={`absolute top-[16px] w-[112px] h-[64px] rounded-xl border flex flex-col items-center justify-center px-2 transition-colors duration-300 ${
+              step >= 4
+                ? 'bg-[#041f19] border-emerald-300/80 shadow-[0_0_16px_rgba(52,211,153,0.45)]'
+                : 'bg-[#120b08] border-amber-300/60'
+            }`}
+          >
+            {step >= 4 ? (
+              <>
+                <div className="flex items-center gap-0.5 mb-1">
+                  {[6, 12, 8, 16, 10, 14, 7].map((h, i) => (
+                    <span key={i} className="w-[3px] rounded-full bg-emerald-300 animate-pulse" style={{ height: `${h}px` }} />
+                  ))}
+                </div>
+                <span className="text-[8px] font-mono font-bold tracking-[0.18em] text-emerald-200 uppercase">
+                  Signal Ready
+                </span>
+              </>
+            ) : (
+              <PartIcon id="display" className="w-8 h-8" />
+            )}
+          </motion.div>
+        </div>
+
+        {/* Microphone plugs into the RIGHT side intake (step 3) */}
+        <motion.div
+          initial={{ x: 52, opacity: 0 }}
+          animate={step >= 3 ? { x: 0, opacity: 1 } : { x: 52, opacity: 0 }}
+          transition={{ type: 'spring', stiffness: 220, damping: 18 }}
+          className="absolute right-[10px] top-[120px] p-1.5 rounded-xl bg-black/80 border border-orange-300/60"
+        >
+          <PartIcon id="mic" className="w-8 h-8" />
+        </motion.div>
+      </div>
+
+      {/* Step status caption */}
+      <div className="mt-2 px-4 py-1.5 rounded-full bg-black/70 border border-emerald-300/40 text-emerald-200 text-[11px] font-mono font-bold tracking-[0.2em] uppercase">
+        {step === 1 && 'Installing Chip Core…'}
+        {step === 2 && 'Mounting Display Screen…'}
+        {step === 3 && 'Connecting Microphone…'}
+        {step >= 4 && 'Locking Antenna Wavelength!'}
+      </div>
+    </div>
+  );
+}
+
+function CrashedOrangeTimeMachine({ landed, timelineLabel, onBodyTap, onLeverPullResult }) {
   const [leverPulled, setLeverPulled] = useState(false);
   const [isAttempting, setIsAttempting] = useState(false);
   const [pullCount, setPullCount] = useState(0);
@@ -204,7 +306,6 @@ function CrashedOrangeTimeMachine({ landed, timelineLabel, onInspect }) {
   };
 
   const triggerLever = () => {
-    if (onInspect) onInspect();
     if (isAttempting || !landed) return;
 
     setLeverPulled(true);
@@ -214,6 +315,7 @@ function CrashedOrangeTimeMachine({ landed, timelineLabel, onInspect }) {
 
     if (isBatteryDead) {
       if (navigator.vibrate) navigator.vibrate(14);
+      if (onLeverPullResult) onLeverPullResult(3);
       timersRef.current.push(setTimeout(() => setIsAttempting(false), 480));
       return;
     }
@@ -229,6 +331,7 @@ function CrashedOrangeTimeMachine({ landed, timelineLabel, onInspect }) {
         setSignalGlitch(true);
         setDimFlicker(true);
         setPullCount(nextPull);
+        if (onLeverPullResult) onLeverPullResult(nextPull);
         if (navigator.vibrate) navigator.vibrate([32, 18, 24]);
       }, 540)
     );
@@ -248,7 +351,10 @@ function CrashedOrangeTimeMachine({ landed, timelineLabel, onInspect }) {
 
   return (
     <div
-      onClick={() => { if (onInspect) onInspect(); }}
+      onClick={(e) => {
+        if (e.target.closest('[role="button"]')) return;
+        if (onBodyTap) onBodyTap();
+      }}
       className="relative z-20 mb-[3.5vh] sm:mb-[4.5vh] flex items-center justify-center pointer-events-auto"
     >
       <SignatureTimeMachine
@@ -273,44 +379,44 @@ function CrashedOrangeTimeMachine({ landed, timelineLabel, onInspect }) {
 }
 
 /**
- * Shared Stage 2 Surface Experience:
- * - Orange Planet ('orange'): Crashed Time Machine -> Touch unlocks spare parts -> 1st-look Vael reveal at 180° S
- *   -> Build Signal Translator -> Logical deal dialogue -> Vael opens Emerald Portal (76° E)
- * - Green Planet ('green'): Same 360° canvas engine switched to Emerald World + crashed futuristic Spaceship at 0° N!
+ * Orange Planet (Ember World) Experience:
+ * 1. Hero lands -> NO cluttered labels or empty tray! Just crashed Time Machine & subtle blinking star-glints.
+ * 2. Hero taps machine & pulls lever -> Hero internal subtitles play naturally (16% -> 8% -> 0%).
+ * 3. Hero taps star-glints in the dirt -> collects Monitor, Microphone, Antenna & Chip.
+ * 4. First look behind (180° S) -> Hooded Ember Nomad (Vael) appears suddenly speaking unknown alien glyphs!
+ * 5. Once all 4 parts are collected & Vael is met -> hands-on 4-step Translator Crafting Graphic!
+ * 6. Live Translator Ready (ready for custom dialogue script next!).
  */
 export default function OrangePlanetLanding({
   onLanded,
   timelineLabel = SHARED_TIMELINE_LABEL,
 }) {
-  const [activePlanet, setActivePlanet] = useState('orange'); // 'orange' | 'green'
-  const [portalWarping, setPortalWarping] = useState(false);
   const [landed, setLanded] = useState(false);
   const [showEntryFx, setShowEntryFx] = useState(true);
   const [compassText, setCompassText] = useState('N · 0°');
 
-  // Parts & tray stay HIDDEN until user interacts with the crashed Time Machine OR meets Vael!
-  const [machineInspected, setMachineInspected] = useState(false);
-  const [collectedParts, setCollectedParts] = useState({ display: false, wire: false, antenna: false });
-  const [encounterPhase, setEncounterPhase] = useState('exploring'); // 'exploring' | 'met_vael' | 'building' | 'translated' | 'portal_open'
+  // Subtle Hero inner-monologue subtitle bar
+  const [subtitle, setSubtitle] = useState('');
+  const [collectedParts, setCollectedParts] = useState({
+    display: false,
+    mic: false,
+    antenna: false,
+    chip: false,
+  });
+
+  // Encounter state
+  const [encounterPhase, setEncounterPhase] = useState('exploring'); // 'exploring' | 'met_vael' | 'building' | 'translated'
+  const [buildStep, setBuildStep] = useState(0);
   const [vaelVisible, setVaelVisible] = useState(false);
   const [vaelJustRevealed, setVaelJustRevealed] = useState(false);
   const [facingSouth, setFacingSouth] = useState(false);
-  const [facingNorth, setFacingNorth] = useState(true);
-  const [toastText, setToastText] = useState('');
-  const [activeDialogueKey, setActiveDialogueKey] = useState('intro');
-  const [askedKeys, setAskedKeys] = useState({});
-  const [decoding, setDecoding] = useState(false);
-  const [shipInspected, setShipInspected] = useState(false);
 
   const audioCtxRef = useRef(null);
-  const toastTimerRef = useRef(null);
+  const subTimerRef = useRef(null);
   const vaelRevealedRef = useRef(false);
   const facingSouthRef = useRef(false);
-  const facingNorthRef = useRef(true);
   const crashAnchorRef = useRef(null);
   const vaelAnchorRef = useRef(null);
-  const portalAnchorRef = useRef(null);
-  const shipAnchorRef = useRef(null);
   const holdTimerRef = useRef(null);
   const heldRef = useRef(false);
   const lastCompassRef = useRef('N · 0°');
@@ -325,17 +431,13 @@ export default function OrangePlanetLanding({
     holdDirPitch: 0,
   });
 
-  const collectedCount =
-    (collectedParts.display ? 1 : 0) +
-    (collectedParts.wire ? 1 : 0) +
-    (collectedParts.antenna ? 1 : 0);
-  const allPartsCollected = collectedCount === 3;
-  const partsUnlocked = machineInspected || encounterPhase !== 'exploring';
+  const collectedCount = SALVAGE_PARTS.reduce((acc, p) => acc + (collectedParts[p.id] ? 1 : 0), 0);
+  const allPartsCollected = collectedCount === SALVAGE_PARTS.length;
 
-  const showToast = (msg, dur = 3000) => {
-    setToastText(msg);
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToastText(''), dur);
+  const saySubtitle = (line, dur = 4200) => {
+    setSubtitle(line);
+    if (subTimerRef.current) clearTimeout(subTimerRef.current);
+    subTimerRef.current = setTimeout(() => setSubtitle(''), dur);
   };
 
   const playTone = (freq, endFreq = freq, dur = 0.25, type = 'sine', vol = 0.055) => {
@@ -364,11 +466,6 @@ export default function OrangePlanetLanding({
   const playVaelSting = () => {
     playTone(96, 56, 1.35, 'sawtooth', 0.055);
     playTone(144, 88, 1.45, 'triangle', 0.03);
-  };
-
-  const playPortalHum = () => {
-    playTone(180, 520, 0.9, 'sine', 0.055);
-    playTone(270, 780, 1.0, 'triangle', 0.03);
   };
 
   const playDescentWhoosh = () => {
@@ -403,107 +500,71 @@ export default function OrangePlanetLanding({
     } catch (_) {}
   };
 
-  const handleInspectMachine = () => {
-    if (machineInspected) return;
-    setMachineInspected(true);
-    playTone(460, 620, 0.2, 'sine', 0.045);
-    showToast('Spare parts scattered around the crater! Try looking around too.', 3200);
+  // Hero reacts naturally when tapping the wrecked Time Machine or pulling the lever!
+  const handleMachineBodyTap = () => {
+    saySubtitle(
+      'The time machine is completely wrecked… scratched parts everywhere. Wait — something is glinting in the dust.',
+      4400
+    );
   };
 
-  const collectPart = (partId, label) => {
-    if (collectedParts[partId]) return;
-    setCollectedParts((prev) => ({ ...prev, [partId]: true }));
-    if (navigator.vibrate) navigator.vibrate(18);
-    playTone(520, 740, 0.22, 'sine', 0.05);
-    if (encounterPhase === 'met_vael') {
-      const rem = 2 - collectedCount;
-      showToast(
-        rem <= 0
-          ? `${label} found! Tap BUILD TRANSLATOR.`
-          : `${label} saved for the translator (${rem} left).`,
-        2600
+  const handleLeverResult = (pullNumber) => {
+    if (pullNumber === 1) {
+      saySubtitle('Battery is critically low… only 8% left!', 3600);
+    } else if (pullNumber === 2) {
+      saySubtitle('0%… it’s completely dead. Oh no… how am I going to get out of here?', 4600);
+    } else {
+      saySubtitle('No power left at all. I need to look around… something’s glinting near the wreck.', 4200);
+    }
+  };
+
+  const collectPart = (part) => {
+    if (collectedParts[part.id]) return;
+    setCollectedParts((prev) => ({ ...prev, [part.id]: true }));
+    playTone(540, 780, 0.2, 'sine', 0.05);
+    if (navigator.vibrate) navigator.vibrate(16);
+
+    const nextCount = collectedCount + 1;
+    if (nextCount === SALVAGE_PARTS.length) {
+      saySubtitle(
+        vaelRevealedRef.current
+          ? 'Got everything — monitor, mic, antenna & chip! I can build a translator now.'
+          : 'Found 4 salvaged parts from the wreck… they might come in handy.',
+        4200
       );
     } else {
-      showToast(`${label} collected… might be useful soon.`, 2300);
+      saySubtitle(part.pickupLine, 3600);
     }
   };
 
   const handleVaelTap = () => {
-    if (encounterPhase === 'exploring') {
+    if (encounterPhase === 'exploring' || encounterPhase === 'met_vael') {
       setEncounterPhase('met_vael');
-      setMachineInspected(true);
       playVaelSting();
-      showToast("I can't understand him… Wait here! I can build a translator.", 3600);
-    } else if (encounterPhase === 'met_vael') {
-      playVaelSting();
-      showToast(
-        allPartsCollected
-          ? 'Tap BUILD TRANSLATOR below!'
-          : 'Collect Display, Wire & Antenna near the machine (0° N).',
-        3200
-      );
+      if (allPartsCollected) {
+        saySubtitle('Hold on… wait a second! Let me connect those parts into a translator.', 4000);
+      } else {
+        saySubtitle('I can’t understand him… Wait! I need a monitor, mic, antenna & chip to build a translator.', 4500);
+      }
     }
   };
 
+  // Hands-on 4-step Translator Crafting Graphic!
   const handleBuildTranslator = () => {
-    if (!allPartsCollected || encounterPhase !== 'met_vael') return;
+    if (!allPartsCollected || encounterPhase === 'building' || encounterPhase === 'translated') return;
     setEncounterPhase('building');
-    playTone(440, 660, 0.35, 'sine', 0.05);
-    if (navigator.vibrate) navigator.vibrate([20, 40, 28]);
+    setSubtitle('');
+    setBuildStep(1);
+    playTone(360, 480, 0.22, 'triangle', 0.05);
+    if (navigator.vibrate) navigator.vibrate([18, 25]);
+
+    setTimeout(() => { setBuildStep(2); playTone(460, 620, 0.22, 'sine', 0.05); }, 680);
+    setTimeout(() => { setBuildStep(3); playTone(560, 720, 0.22, 'sine', 0.05); }, 1360);
+    setTimeout(() => { setBuildStep(4); playTone(680, 960, 0.35, 'triangle', 0.055); if (navigator.vibrate) navigator.vibrate([22, 35, 30]); }, 2040);
     setTimeout(() => {
-      playTone(620, 920, 0.35, 'triangle', 0.05);
       setEncounterPhase('translated');
-      setActiveDialogueKey('intro');
-      setDecoding(true);
-      setTimeout(() => setDecoding(false), 620);
-    }, 1750);
-  };
-
-  const handleSelectReply = (key) => {
-    setActiveDialogueKey(key);
-    setAskedKeys((prev) => ({ ...prev, [key]: true }));
-    setDecoding(true);
-    playTone(640, 820, 0.2, 'sine', 0.045);
-    if (navigator.vibrate) navigator.vibrate(14);
-    setTimeout(() => setDecoding(false), 600);
-  };
-
-  const handleAcceptDeal = () => {
-    setEncounterPhase('portal_open');
-    setActiveDialogueKey('deal');
-    setDecoding(true);
-    playPortalHum();
-    if (navigator.vibrate) navigator.vibrate([25, 45, 35]);
-    setTimeout(() => setDecoding(false), 620);
-    showToast('Emerald Rift opened East (76° E)! Turn right to enter.', 4000);
-  };
-
-  const handleEnterPortal = () => {
-    if (portalWarping) return;
-    setPortalWarping(true);
-    playPortalHum();
-    if (navigator.vibrate) navigator.vibrate([30, 50, 40]);
-
-    setTimeout(() => {
-      setActivePlanet('green');
-      setToastText('');
-      // Reset camera straight ahead facing the crashed spaceship on Green World!
-      cameraRef.current.yaw = 0;
-      cameraRef.current.targetYaw = 0;
-      cameraRef.current.pitch = 0;
-      cameraRef.current.targetPitch = 0;
-    }, 850);
-
-    setTimeout(() => {
-      setPortalWarping(false);
-      showToast('Arrived on the Green World. Inspect the wrecked ship ahead!', 3600);
-    }, 1650);
-  };
-
-  const handleInspectShip = () => {
-    setShipInspected(true);
-    playTone(320, 480, 0.25, 'triangle', 0.05);
-    showToast('Hull damaged · Hyperdrive offline · Needs 3 Time Shards to launch!', 3800);
+      saySubtitle('Translator online! Display, mic, antenna & chip are linked — ready to decode his words.', 4500);
+    }, 2880);
   };
 
   useEffect(() => {
@@ -518,7 +579,7 @@ export default function OrangePlanetLanding({
       clearTimeout(tWhoosh);
       clearTimeout(tReveal);
       clearTimeout(tCleanup);
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (subTimerRef.current) clearTimeout(subTimerRef.current);
       if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
     };
   }, []);
@@ -549,74 +610,44 @@ export default function OrangePlanetLanding({
       const vFov = deg(64);
       const screenY = (cam.pitch / vFov) * h;
 
-      // Project 0° N landmark (Time Machine on Orange / Spaceship on Green)
+      // Project crashed Time Machine + star-glint salvage at 0° N
       const dNorth = wrapRad(0 - cam.yaw);
       const northVis = Math.abs(dNorth) < hFov * 0.86;
-      const northX = (dNorth / hFov) * w;
-
       const cAnchor = crashAnchorRef.current;
       if (cAnchor) {
         cAnchor.style.visibility = northVis ? 'visible' : 'hidden';
-        if (northVis) cAnchor.style.transform = `translate3d(${northX.toFixed(1)}px, ${screenY.toFixed(1)}px, 0)`;
+        if (northVis) cAnchor.style.transform = `translate3d(${((dNorth / hFov) * w).toFixed(1)}px, ${screenY.toFixed(1)}px, 0)`;
       }
 
-      const sAnchor = shipAnchorRef.current;
-      if (sAnchor) {
-        sAnchor.style.visibility = northVis ? 'visible' : 'hidden';
-        if (northVis) sAnchor.style.transform = `translate3d(${northX.toFixed(1)}px, ${screenY.toFixed(1)}px, 0)`;
+      // First-look reveal of Vael at 180° S
+      const dSouth = wrapRad(Math.PI - cam.yaw);
+      const absSouth = Math.abs(dSouth);
+      if (!vaelRevealedRef.current && absSouth < deg(48)) {
+        vaelRevealedRef.current = true;
+        setVaelVisible(true);
+        setVaelJustRevealed(true);
+        setEncounterPhase((p) => (p === 'exploring' ? 'met_vael' : p));
+        playVaelSting();
+        if (navigator.vibrate) navigator.vibrate([38, 28, 55]);
+        setTimeout(() => setVaelJustRevealed(false), 750);
+        saySubtitle("Who is that?! I can't understand his language… Wait! I need a translator.", 4600);
       }
 
-      const nowNorth = Math.abs(dNorth) < deg(48);
-      if (nowNorth !== facingNorthRef.current) {
-        facingNorthRef.current = nowNorth;
-        setFacingNorth(nowNorth);
+      const kAnchor = vaelAnchorRef.current;
+      if (kAnchor) {
+        const kVis = vaelRevealedRef.current && absSouth < hFov * 0.85;
+        kAnchor.style.visibility = kVis ? 'visible' : 'hidden';
+        if (kVis) kAnchor.style.transform = `translate3d(${((dSouth / hFov) * w).toFixed(1)}px, ${screenY.toFixed(1)}px, 0)`;
       }
 
-      // Orange Planet ONLY: 1st-look reveal of Vael at 180° S!
-      if (activePlanet === 'orange') {
-        const dSouth = wrapRad(Math.PI - cam.yaw);
-        const absSouth = Math.abs(dSouth);
-
-        if (!vaelRevealedRef.current && absSouth < deg(48)) {
-          vaelRevealedRef.current = true;
-          setVaelVisible(true);
-          setVaelJustRevealed(true);
-          setMachineInspected(true);
-          setEncounterPhase((p) => (p === 'exploring' ? 'met_vael' : p));
-          playVaelSting();
-          if (navigator.vibrate) navigator.vibrate([38, 28, 55]);
-          setTimeout(() => setVaelJustRevealed(false), 750);
-          showToast("Wait… who is that?! I can't understand his words.", 3600);
-        }
-
-        const kAnchor = vaelAnchorRef.current;
-        if (kAnchor) {
-          const kX = (dSouth / hFov) * w;
-          const kVis = vaelRevealedRef.current && absSouth < hFov * 0.85;
-          kAnchor.style.visibility = kVis ? 'visible' : 'hidden';
-          if (kVis) kAnchor.style.transform = `translate3d(${kX.toFixed(1)}px, ${screenY.toFixed(1)}px, 0)`;
-        }
-
-        const nowSouth = vaelRevealedRef.current && absSouth < deg(48);
-        if (nowSouth !== facingSouthRef.current) {
-          facingSouthRef.current = nowSouth;
-          setFacingSouth(nowSouth);
-        }
-
-        // Emerald Portal anchored at 76° E (right under the Green World in the sky!)
-        const pAnchor = portalAnchorRef.current;
-        if (pAnchor) {
-          const dEast = wrapRad(deg(76) - cam.yaw);
-          const pVis = Math.abs(dEast) < hFov * 0.85;
-          const pX = (dEast / hFov) * w;
-          pAnchor.style.visibility = pVis ? 'visible' : 'hidden';
-          if (pVis) pAnchor.style.transform = `translate3d(${pX.toFixed(1)}px, ${screenY.toFixed(1)}px, 0)`;
-        }
+      const nowSouth = vaelRevealedRef.current && absSouth < deg(48);
+      if (nowSouth !== facingSouthRef.current) {
+        facingSouthRef.current = nowSouth;
+        setFacingSouth(nowSouth);
       }
 
       const degNorm = Math.round(((((cam.yaw * 180) / Math.PI) % 360) + 360) % 360) % 360;
-      const dir = COMPASS_LABELS[Math.round(degNorm / 45) % 8];
-      const nextText = `${dir} · ${degNorm}°`;
+      const nextText = `${COMPASS_LABELS[Math.round(degNorm / 45) % 8]} · ${degNorm}°`;
       if (nextText !== lastCompassRef.current) {
         lastCompassRef.current = nextText;
         setCompassText(nextText);
@@ -627,7 +658,7 @@ export default function OrangePlanetLanding({
 
     rafId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(rafId);
-  }, [landed, activePlanet]);
+  }, [landed]);
 
   const startHold = (axis, dir) => {
     heldRef.current = false;
@@ -674,9 +705,6 @@ export default function OrangePlanetLanding({
   };
   const handlePointerUp = () => { dragRef.current.active = false; };
 
-  const readyForDeal = Boolean(askedKeys.home || (askedKeys.who && askedKeys.where));
-  const isOrangeWorld = activePlanet === 'orange';
-
   return (
     <div
       className="fixed inset-0 z-[450] overflow-hidden select-none touch-none pointer-events-auto cursor-grab active:cursor-grabbing"
@@ -693,9 +721,10 @@ export default function OrangePlanetLanding({
           65%  { opacity: 0.24; }
           100% { transform: translate3d(var(--sm-dx, 12px), -140px, 0) scale(1.65); opacity: 0; }
         }
-        @keyframes portal-spin {
-          from { transform: rotate(0deg); }
-          to   { transform: rotate(360deg); }
+        @keyframes salvage-glint {
+          0%, 55%, 100% { transform: scale(0.6) rotate(0deg); opacity: 0.22; }
+          72%           { transform: scale(1.35) rotate(45deg); opacity: 1; }
+          86%           { transform: scale(0.85) rotate(90deg); opacity: 0.55; }
         }
         .op-world-paused,
         .op-world-paused * {
@@ -703,207 +732,133 @@ export default function OrangePlanetLanding({
         }
       `}</style>
 
-      {/* LANDED 360° SHARED CANVAS WORLD (Orange Ember World -> Emerald Green World!) */}
+      {/* LANDED 360° SEAMLESS ORANGE WORLD */}
       <motion.div
         initial={false}
         animate={{ opacity: landed ? 1 : 0, scale: landed ? 1 : 1.04 }}
         transition={{ opacity: { duration: 0.55, ease: 'easeOut' }, scale: { duration: 0.9, ease: [0.22, 1, 0.36, 1] } }}
         className={`absolute inset-0 overflow-hidden bg-[#010208] ${landed ? '' : 'op-world-paused'}`}
       >
-        {/* SINGLE shared seamless 360° canvas engine for BOTH planets */}
-        <PlanetPanoramaCanvas theme={activePlanet} cameraRef={cameraRef} active={landed} />
+        <PlanetPanoramaCanvas theme="orange" cameraRef={cameraRef} active={landed} />
 
-        {/* ===== ORANGE PLANET LANDMARKS ===== */}
-        {isOrangeWorld && (
-          <>
-            {/* 0° N: Crashed Time Machine + Crater + Parts (unlocked on touch!) */}
-            <div
-              ref={crashAnchorRef}
-              style={{ willChange: 'transform' }}
-              className="absolute inset-0 flex flex-col items-center justify-end overflow-visible pointer-events-none"
-            >
-              <div
-                className="pointer-events-none z-[15] absolute left-1/2 -translate-x-1/2 bottom-[9.5vh] w-[270px] sm:w-[320px] h-[54px] rounded-[50%]"
-                style={{
-                  background: 'radial-gradient(ellipse at center, rgba(16,5,2,0.92) 0%, rgba(44,11,4,0.75) 54%, rgba(124,45,18,0) 80%)',
-                  transform: 'rotate(-4deg)',
-                }}
-              />
-
-              <CrashedOrangeTimeMachine
-                landed={landed}
-                timelineLabel={timelineLabel}
-                onInspect={handleInspectMachine}
-              />
-
-              {landed && (
-                <div className="absolute inset-0 pointer-events-none z-[22] overflow-visible">
-                  {CRASH_SMOKE.map((sm) => (
-                    <div
-                      key={sm.id}
-                      style={{
-                        left: sm.left,
-                        bottom: sm.bottom,
-                        width: sm.size,
-                        height: sm.size,
-                        marginLeft: -sm.size * 0.5,
-                        background: 'radial-gradient(circle, rgba(168,142,126,0.34) 0%, rgba(120,82,64,0.18) 42%, rgba(44,24,18,0) 74%)',
-                        '--sm-dx': `${sm.dx}px`,
-                        animation: `op-smoke ${sm.dur}s ease-out ${sm.delay}s infinite`,
-                        willChange: 'transform, opacity',
-                      }}
-                      className="absolute rounded-full"
-                    />
-                  ))}
-                </div>
-              )}
-
-              <svg
-                viewBox="0 0 400 130"
-                preserveAspectRatio="xMidYMax meet"
-                className="absolute left-1/2 -translate-x-1/2 bottom-[-1vh] w-[420px] max-w-[115vw] h-[17vh] min-h-[110px] pointer-events-none z-[25]"
-              >
-                <path d="M42,56 Q106,36 168,58 Q224,78 292,54 Q334,40 368,58 Q386,74 352,86 Q216,112 68,84 Q34,76 42,56 Z" fill="#431407" />
-                <path d="M78,56 Q128,36 178,58 Q226,76 286,54 Q314,44 334,54" fill="none" stroke="#9a3412" strokeWidth="7" strokeLinecap="round" opacity="0.72" />
-                <path d="M92,62 Q146,45 198,64 Q246,80 302,58" fill="none" stroke="#2c0b04" strokeWidth="3.5" strokeLinecap="round" opacity="0.75" />
-                <path d="M126,64 L108,76 L92,78" fill="none" stroke="#1e0703" strokeWidth="1.4" opacity="0.65" />
-                <path d="M266,64 L288,78 L310,82" fill="none" stroke="#1e0703" strokeWidth="1.4" opacity="0.65" />
-                <g transform="translate(86, 66) rotate(-22)">
-                  <circle cx="0" cy="0" r="11" fill="#6e3d24" stroke="#2c1208" strokeWidth="1.4" />
-                  <circle cx="0" cy="0" r="5" fill="#1d0b05" stroke="#854d2d" strokeWidth="1.5" />
-                  <rect x="-13" y="-2" width="4" height="4" fill="#6e3d24" />
-                  <rect x="9" y="-2" width="4" height="4" fill="#6e3d24" />
-                  <rect x="-2" y="-13" width="4" height="4" fill="#6e3d24" />
-                  <rect x="-2" y="9" width="4" height="4" fill="#6e3d24" />
-                </g>
-                <path d="M70,71 Q86,66 102,72 L102,82 L70,82 Z" fill="#431407" />
-                <path d="M258,56 C282,58 292,74 316,74 C328,74 334,68 340,70" fill="none" stroke="#3b2013" strokeWidth="3.6" strokeLinecap="round" />
-                <path d="M258,56 C282,58 292,74 316,74" fill="none" stroke="#9a3412" strokeWidth="1.2" strokeDasharray="4 4" opacity="0.7" />
-                <polygon points="296,62 322,55 316,69 292,71" fill="#4e3528" stroke="#241009" strokeWidth="1.2" />
-                <circle cx="118" cy="74" r="2.2" fill="#573b2c" stroke="#1e0703" strokeWidth="0.8" />
-                <circle cx="282" cy="72" r="2.0" fill="#6e3d24" stroke="#1e0703" strokeWidth="0.8" />
-              </svg>
-
-              {/* Spare parts ONLY appear after touching the Time Machine or meeting Vael! */}
-              {landed && partsUnlocked && encounterPhase !== 'translated' && encounterPhase !== 'portal_open' && (
-                <>
-                  {!collectedParts.display && (
-                    <button
-                      type="button"
-                      onClick={() => collectPart('display', 'Display')}
-                      className="pointer-events-auto cursor-pointer absolute left-[18%] sm:left-[26%] bottom-[13vh] z-30 flex flex-col items-center transition active:scale-90"
-                    >
-                      <span className="p-1.5 rounded-xl bg-black/55 border border-amber-300/65 shadow-[0_0_16px_rgba(251,191,36,0.45)] animate-pulse">
-                        <PartIcon id="display" className="w-6 h-6" />
-                      </span>
-                      <span className="mt-0.5 text-[8px] font-bold tracking-[0.16em] uppercase text-amber-200">Display</span>
-                    </button>
-                  )}
-                  {!collectedParts.wire && (
-                    <button
-                      type="button"
-                      onClick={() => collectPart('wire', 'Wire')}
-                      className="pointer-events-auto cursor-pointer absolute right-[17%] sm:right-[26%] bottom-[11.5vh] z-30 flex flex-col items-center transition active:scale-90"
-                    >
-                      <span className="p-1.5 rounded-xl bg-black/55 border border-orange-300/65 shadow-[0_0_16px_rgba(251,146,60,0.45)] animate-pulse">
-                        <PartIcon id="wire" className="w-6 h-6" />
-                      </span>
-                      <span className="mt-0.5 text-[8px] font-bold tracking-[0.16em] uppercase text-orange-200">Wire</span>
-                    </button>
-                  )}
-                  {!collectedParts.antenna && (
-                    <button
-                      type="button"
-                      onClick={() => collectPart('antenna', 'Antenna')}
-                      className="pointer-events-auto cursor-pointer absolute right-[28%] sm:right-[34%] bottom-[21vh] z-30 flex flex-col items-center transition active:scale-90"
-                    >
-                      <span className="p-1.5 rounded-xl bg-black/55 border border-emerald-300/65 shadow-[0_0_16px_rgba(52,211,153,0.45)] animate-pulse">
-                        <PartIcon id="antenna" className="w-6 h-6" />
-                      </span>
-                      <span className="mt-0.5 text-[8px] font-bold tracking-[0.16em] uppercase text-emerald-200">Antenna</span>
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-
-            {/* 180° S: Vael (Grounded Ember World Nomad — appears on 1st look!) */}
-            <div
-              ref={vaelAnchorRef}
-              style={{ willChange: 'transform', visibility: vaelVisible ? 'visible' : 'hidden' }}
-              className="absolute inset-0 flex flex-col items-center justify-end pb-[16vh] pointer-events-none z-25"
-            >
-              {vaelVisible && (
-                <EmberGuideEntity
-                  isRevealing={vaelJustRevealed}
-                  isSpeaking={facingSouth}
-                  translated={encounterPhase === 'translated' || encounterPhase === 'portal_open'}
-                  summoningPortal={encounterPhase === 'portal_open'}
-                  alienText={(VAEL_DIALOGUES[activeDialogueKey] || VAEL_DIALOGUES.intro).alien}
-                  onTap={handleVaelTap}
-                />
-              )}
-            </div>
-
-            {/* 76° E: Glowing Emerald-Teal Rift Portal (appears after deal with Vael!) */}
-            {encounterPhase === 'portal_open' && (
-              <div
-                ref={portalAnchorRef}
-                style={{ willChange: 'transform' }}
-                className="absolute inset-0 flex flex-col items-center justify-end pb-[22vh] pointer-events-none z-30"
-              >
-                <button
-                  type="button"
-                  onClick={handleEnterPortal}
-                  aria-label="Enter Emerald Portal to Green World"
-                  className="pointer-events-auto cursor-pointer relative w-[166px] h-[238px] flex flex-col items-center justify-center transition active:scale-95"
-                >
-                  <div
-                    className="absolute -inset-6 rounded-full"
-                    style={{
-                      background: 'radial-gradient(ellipse at center, rgba(45,212,191,0.45) 0%, rgba(16,185,129,0.2) 48%, rgba(0,0,0,0) 76%)',
-                    }}
-                  />
-                  <div
-                    className="absolute inset-0 rounded-[50%] border-[3px] border-teal-200/80 shadow-[0_0_32px_rgba(45,212,191,0.85),inset_0_0_34px_rgba(16,185,129,0.9)]"
-                    style={{
-                      background: 'radial-gradient(ellipse at center, #ccfbf1 0%, #14b8a6 28%, #065f46 66%, #022c22 92%)',
-                    }}
-                  />
-                  <div
-                    className="absolute inset-4 rounded-[50%] border-[2px] border-dashed border-emerald-200/75"
-                    style={{ animation: 'portal-spin 8s linear infinite' }}
-                  />
-                  <div
-                    className="absolute inset-9 rounded-[50%] border border-teal-100/65"
-                    style={{ animation: 'portal-spin 5s linear infinite reverse' }}
-                  />
-                  <span className="relative z-10 px-3 py-1 rounded-full bg-black/65 border border-teal-200/75 text-teal-100 text-[9px] font-mono font-bold tracking-[0.22em] uppercase">
-                    Enter Rift ›
-                  </span>
-                </button>
-              </div>
-            )}
-          </>
-        )}
-
-        {/* ===== GREEN PLANET LANDMARK (0° N: Crashed Spaceship!) ===== */}
-        {!isOrangeWorld && (
+        {/* 0° N: Crashed Time Machine + subtle blinking star-glints (NO labels / NO boxes!) */}
+        <div
+          ref={crashAnchorRef}
+          style={{ willChange: 'transform' }}
+          className="absolute inset-0 flex flex-col items-center justify-end overflow-visible pointer-events-none"
+        >
           <div
-            ref={shipAnchorRef}
-            style={{ willChange: 'transform' }}
-            className="absolute inset-0 flex flex-col items-center justify-end pb-[14vh] pointer-events-none z-25"
-          >
-            <GreenPlanetShip onInspect={handleInspectShip} />
-          </div>
-        )}
+            className="pointer-events-none z-[15] absolute left-1/2 -translate-x-1/2 bottom-[9.5vh] w-[270px] sm:w-[320px] h-[54px] rounded-[50%]"
+            style={{
+              background: 'radial-gradient(ellipse at center, rgba(16,5,2,0.92) 0%, rgba(44,11,4,0.75) 54%, rgba(124,45,18,0) 80%)',
+              transform: 'rotate(-4deg)',
+            }}
+          />
 
-        {/* Fixed Minimal HUD — NO ‹ Galaxy pill! */}
+          <CrashedOrangeTimeMachine
+            landed={landed}
+            timelineLabel={timelineLabel}
+            onBodyTap={handleMachineBodyTap}
+            onLeverPullResult={handleLeverResult}
+          />
+
+          {landed && (
+            <div className="absolute inset-0 pointer-events-none z-[22] overflow-visible">
+              {CRASH_SMOKE.map((sm) => (
+                <div
+                  key={sm.id}
+                  style={{
+                    left: sm.left,
+                    bottom: sm.bottom,
+                    width: sm.size,
+                    height: sm.size,
+                    marginLeft: -sm.size * 0.5,
+                    background: 'radial-gradient(circle, rgba(168,142,126,0.34) 0%, rgba(120,82,64,0.18) 42%, rgba(44,24,18,0) 74%)',
+                    '--sm-dx': `${sm.dx}px`,
+                    animation: `op-smoke ${sm.dur}s ease-out ${sm.delay}s infinite`,
+                    willChange: 'transform, opacity',
+                  }}
+                  className="absolute rounded-full"
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Soil berm & scattered debris */}
+          <svg
+            viewBox="0 0 400 130"
+            preserveAspectRatio="xMidYMax meet"
+            className="absolute left-1/2 -translate-x-1/2 bottom-[-1vh] w-[420px] max-w-[115vw] h-[17vh] min-h-[110px] pointer-events-none z-[25]"
+          >
+            <path d="M42,56 Q106,36 168,58 Q224,78 292,54 Q334,40 368,58 Q386,74 352,86 Q216,112 68,84 Q34,76 42,56 Z" fill="#431407" />
+            <path d="M78,56 Q128,36 178,58 Q226,76 286,54 Q314,44 334,54" fill="none" stroke="#9a3412" strokeWidth="7" strokeLinecap="round" opacity="0.72" />
+            <path d="M92,62 Q146,45 198,64 Q246,80 302,58" fill="none" stroke="#2c0b04" strokeWidth="3.5" strokeLinecap="round" opacity="0.75" />
+            <path d="M126,64 L108,76 L92,78" fill="none" stroke="#1e0703" strokeWidth="1.4" opacity="0.65" />
+            <path d="M266,64 L288,78 L310,82" fill="none" stroke="#1e0703" strokeWidth="1.4" opacity="0.65" />
+            <g transform="translate(86, 66) rotate(-22)">
+              <circle cx="0" cy="0" r="11" fill="#6e3d24" stroke="#2c1208" strokeWidth="1.4" />
+              <circle cx="0" cy="0" r="5" fill="#1d0b05" stroke="#854d2d" strokeWidth="1.5" />
+              <rect x="-13" y="-2" width="4" height="4" fill="#6e3d24" />
+              <rect x="9" y="-2" width="4" height="4" fill="#6e3d24" />
+              <rect x="-2" y="-13" width="4" height="4" fill="#6e3d24" />
+              <rect x="-2" y="9" width="4" height="4" fill="#6e3d24" />
+            </g>
+            <path d="M70,71 Q86,66 102,72 L102,82 L70,82 Z" fill="#431407" />
+            <path d="M258,56 C282,58 292,74 316,74 C328,74 334,68 340,70" fill="none" stroke="#3b2013" strokeWidth="3.6" strokeLinecap="round" />
+            <path d="M258,56 C282,58 292,74 316,74" fill="none" stroke="#9a3412" strokeWidth="1.2" strokeDasharray="4 4" opacity="0.7" />
+            <polygon points="296,62 322,55 316,69 292,71" fill="#4e3528" stroke="#241009" strokeWidth="1.2" />
+            <circle cx="118" cy="74" r="2.2" fill="#573b2c" stroke="#1e0703" strokeWidth="0.8" />
+            <circle cx="282" cy="72" r="2.0" fill="#6e3d24" stroke="#1e0703" strokeWidth="0.8" />
+          </svg>
+
+          {/* 4 Hidden Salvageable Parts: ONLY subtle blinking star-glints on the ground! ZERO text labels! */}
+          {landed && encounterPhase !== 'translated' && SALVAGE_PARTS.map((part) => {
+            if (collectedParts[part.id]) return null;
+            return (
+              <button
+                key={part.id}
+                type="button"
+                aria-label="Inspect glinting object"
+                onClick={() => collectPart(part)}
+                className={`pointer-events-auto cursor-pointer absolute ${part.posClass} z-30 w-10 h-10 flex items-center justify-center`}
+              >
+                <svg
+                  viewBox="0 0 28 28"
+                  className="w-6 h-6"
+                  style={{ animation: `salvage-glint 2.9s ease-in-out ${part.delay} infinite` }}
+                >
+                  <path
+                    d="M14,2 L16.2,11.8 L26,14 L16.2,16.2 L14,26 L11.8,16.2 L2,14 L11.8,11.8 Z"
+                    fill="#fef08a"
+                  />
+                  <circle cx="14" cy="14" r="2.5" fill="#ffffff" />
+                </svg>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 180° S: Vael (Grounded Ember World Nomad — appears on 1st look!) */}
+        <div
+          ref={vaelAnchorRef}
+          style={{ willChange: 'transform', visibility: vaelVisible ? 'visible' : 'hidden' }}
+          className="absolute inset-0 flex flex-col items-center justify-end pb-[16vh] pointer-events-none z-25"
+        >
+          {vaelVisible && (
+            <EmberGuideEntity
+              isRevealing={vaelJustRevealed}
+              isSpeaking={facingSouth}
+              translated={encounterPhase === 'translated'}
+              alienText="ᚺᛟ ᚲᛃᚨ ᚹᛖᛚᚺᛟᚱ · ᛊᚺᚨᚱᛞ"
+              onTap={handleVaelTap}
+            />
+          )}
+        </div>
+
+        {/* Fixed Minimal HUD */}
         {landed && (
           <>
-            <div className={`fixed top-5 left-1/2 -translate-x-1/2 z-40 px-3.5 py-1 rounded-full bg-black/48 border text-[10px] font-mono font-bold tracking-[0.18em] uppercase backdrop-blur-sm pointer-events-none ${
-              isOrangeWorld ? 'border-amber-200/25 text-amber-100/85' : 'border-emerald-300/30 text-emerald-100/90'
-            }`}>
+            <div className="fixed top-5 left-1/2 -translate-x-1/2 z-40 px-3.5 py-1 rounded-full bg-black/48 border border-amber-200/25 text-amber-100/85 text-[10px] font-mono font-bold tracking-[0.18em] uppercase backdrop-blur-sm pointer-events-none">
               {compassText}
             </div>
 
@@ -959,172 +914,63 @@ export default function OrangePlanetLanding({
               ›
             </button>
 
-            {toastText && (
-              <div className="fixed top-16 inset-x-4 z-40 flex justify-center pointer-events-none">
-                <div className={`px-4 py-1.5 rounded-full bg-black/78 border text-[11px] font-medium tracking-wide text-center shadow-lg max-w-[340px] ${
-                  isOrangeWorld ? 'border-amber-300/35 text-amber-100' : 'border-emerald-300/40 text-emerald-100'
-                }`}>
-                  {toastText}
-                </div>
+            {/* Tiny unobtrusive collected-items strip (top-left) — ONLY appears AFTER user picks up at least 1 item! */}
+            {collectedCount > 0 && encounterPhase !== 'translated' && encounterPhase !== 'building' && (
+              <div className="fixed top-5 left-4 z-40 flex items-center gap-1.5 px-2 py-1 rounded-full bg-black/55 border border-amber-200/25 backdrop-blur-sm">
+                {SALVAGE_PARTS.filter((p) => collectedParts[p.id]).map((p) => (
+                  <span key={p.id} title={p.name} className="w-5 h-5 flex items-center justify-center">
+                    <PartIcon id={p.id} className="w-4 h-4" />
+                  </span>
+                ))}
+                <span className="text-[9px] font-mono text-amber-200/80 pr-0.5">{collectedCount}/4</span>
               </div>
             )}
 
-            {/* Orange World: Bottom Inventory Tray (hidden until user touches Time Machine or meets Vael!) */}
-            {isOrangeWorld && partsUnlocked && encounterPhase !== 'translated' && encounterPhase !== 'portal_open' && encounterPhase !== 'building' && (
-              <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-3 py-2 rounded-2xl bg-black/72 border border-amber-200/25 backdrop-blur-sm shadow-[0_10px_28px_rgba(0,0,0,0.75)]">
-                {SPARE_PARTS.map((part) => {
-                  const has = collectedParts[part.id];
-                  return (
-                    <div
-                      key={part.id}
-                      className={`w-11 h-11 rounded-xl border flex flex-col items-center justify-center transition ${
-                        has
-                          ? 'bg-amber-950/55 border-amber-300/65 shadow-[0_0_12px_rgba(251,191,36,0.28)]'
-                          : 'bg-black/45 border-white/12 opacity-55'
-                      }`}
-                    >
-                      <PartIcon id={part.id} className={`w-5 h-5 ${has ? 'opacity-100' : 'opacity-35 grayscale'}`} />
-                      <span className="text-[7px] font-bold tracking-[0.12em] uppercase text-amber-100/80 mt-0.5">{part.short}</span>
-                    </div>
-                  );
-                })}
-                {encounterPhase === 'met_vael' && allPartsCollected ? (
-                  <button
-                    type="button"
-                    onClick={handleBuildTranslator}
-                    className="ml-1 px-3 py-2 rounded-xl bg-gradient-to-b from-amber-400 to-orange-600 text-black font-black text-[10px] tracking-[0.14em] uppercase shadow-[0_0_18px_rgba(251,191,36,0.65)] cursor-pointer transition active:scale-95 animate-pulse"
-                  >
-                    Build<br />Translator
-                  </button>
-                ) : (
-                  <div className="ml-1 text-[8px] font-mono uppercase tracking-[0.14em] text-amber-100/60 leading-tight px-1">
-                    {collectedCount}/3<br />Parts
-                    {encounterPhase === 'met_vael' && !facingNorth && !allPartsCollected && (
-                      <span className="block text-amber-300/90 mt-0.5">↺ 0° N</span>
-                    )}
-                  </div>
-                )}
+            {/* Cinematic Hero Subtitle Bar (bottom center) */}
+            {subtitle && encounterPhase !== 'building' && (
+              <div className="fixed bottom-16 inset-x-4 z-40 flex justify-center pointer-events-none">
+                <p className="px-4 py-2 rounded-2xl bg-black/78 border border-amber-200/25 text-amber-50 text-[12px] font-medium leading-snug text-center max-w-[360px] shadow-xl backdrop-blur-sm">
+                  {subtitle}
+                </p>
               </div>
             )}
 
-            {/* 1.75s Translator Assembly */}
-            {isOrangeWorld && encounterPhase === 'building' && (
-              <div className="fixed inset-0 z-50 bg-black/78 flex flex-col items-center justify-center px-6">
-                <div className="flex items-center gap-4 mb-5">
-                  <motion.div
-                    initial={{ x: -36, opacity: 0.4, rotate: -18 }}
-                    animate={{ x: 0, opacity: 1, rotate: 0 }}
-                    transition={{ duration: 0.7 }}
-                    className="p-2.5 rounded-2xl bg-amber-950/70 border border-amber-300/70"
-                  >
-                    <PartIcon id="display" className="w-9 h-9" />
-                  </motion.div>
-                  <motion.div
-                    initial={{ y: 28, opacity: 0.4 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ duration: 0.7, delay: 0.12 }}
-                    className="p-2.5 rounded-2xl bg-orange-950/70 border border-orange-300/70"
-                  >
-                    <PartIcon id="wire" className="w-9 h-9" />
-                  </motion.div>
-                  <motion.div
-                    initial={{ x: 36, opacity: 0.4, rotate: 18 }}
-                    animate={{ x: 0, opacity: 1, rotate: 0 }}
-                    transition={{ duration: 0.7, delay: 0.24 }}
-                    className="p-2.5 rounded-2xl bg-emerald-950/70 border border-emerald-300/70"
-                  >
-                    <PartIcon id="antenna" className="w-9 h-9" />
-                  </motion.div>
-                </div>
-                <div className="text-xs font-mono font-bold tracking-[0.28em] uppercase text-emerald-300 animate-pulse">
-                  Linking Signal Translator…
-                </div>
+            {/* Assemble Translator Action — appears ONLY when user has met Vael AND collected all 4 parts! */}
+            {encounterPhase === 'met_vael' && allPartsCollected && (
+              <div className="fixed bottom-4 inset-x-0 z-40 flex justify-center pointer-events-none">
+                <button
+                  type="button"
+                  onClick={handleBuildTranslator}
+                  className="pointer-events-auto cursor-pointer px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 text-black font-black text-[11px] tracking-[0.2em] uppercase shadow-[0_0_24px_rgba(52,211,153,0.55)] transition active:scale-95 animate-pulse"
+                >
+                  Assemble Translator
+                </button>
               </div>
             )}
 
-            {/* Signal Translator HUD + Logical Deal Dialogue */}
-            {isOrangeWorld && (encounterPhase === 'translated' || encounterPhase === 'portal_open') && (() => {
-              const line = VAEL_DIALOGUES[activeDialogueKey] || VAEL_DIALOGUES.intro;
-              return (
-                <div className="fixed bottom-3 inset-x-3 z-40 max-w-[385px] mx-auto rounded-2xl bg-black/84 border border-emerald-400/45 p-3 shadow-[0_0_28px_rgba(16,185,129,0.22)] backdrop-blur-sm">
-                  <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-emerald-400/20">
-                    <span className="flex items-center gap-1.5 text-[9px] font-mono font-bold tracking-[0.2em] uppercase text-emerald-300">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      Vael · {encounterPhase === 'portal_open' ? 'Rift Open (76° E)' : facingSouth ? 'Signal Locked' : 'Turn 180° S'}
-                    </span>
-                    <span className="text-[8px] font-mono text-amber-200/70">EN</span>
-                  </div>
-                  <p className="text-[11px] font-mono text-emerald-100/95 leading-snug min-h-[34px]">
-                    {decoding ? line.alien : `"${line.english}"`}
-                  </p>
+            {/* Hands-on 4-step Translator Crafting Graphic */}
+            {encounterPhase === 'building' && <TranslatorAssemblyOverlay step={buildStep} />}
 
-                  {encounterPhase === 'translated' && (
-                    <div className="mt-2.5 flex flex-col gap-1.5">
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {['who', 'where', 'home'].map((k) => {
-                          const opt = VAEL_DIALOGUES[k];
-                          const active = activeDialogueKey === k;
-                          const done = askedKeys[k];
-                          return (
-                            <button
-                              key={k}
-                              type="button"
-                              onClick={() => handleSelectReply(k)}
-                              className={`px-2 py-2 rounded-xl border text-[9px] font-bold leading-tight cursor-pointer transition active:scale-95 ${
-                                active
-                                  ? 'bg-emerald-500/25 border-emerald-300/80 text-emerald-100'
-                                  : done
-                                    ? 'bg-white/5 border-white/15 text-amber-100/65 hover:bg-white/10'
-                                    : 'bg-amber-950/35 border-amber-300/35 text-amber-100/90 hover:bg-amber-900/45'
-                              }`}
-                            >
-                              {opt.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {readyForDeal && (
-                        <button
-                          type="button"
-                          onClick={handleAcceptDeal}
-                          className="w-full py-2 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-400 text-black font-black text-[10px] tracking-[0.18em] uppercase shadow-[0_0_18px_rgba(45,212,191,0.55)] cursor-pointer transition active:scale-95"
-                        >
-                          Deal — Take Me to the Next World ›
-                        </button>
-                      )}
-                    </div>
-                  )}
+            {/* Ready Translator Signal Display (stopped cleanly here pending user's custom dialogue script!) */}
+            {encounterPhase === 'translated' && (
+              <div className="fixed bottom-3 inset-x-3 z-40 max-w-[370px] mx-auto rounded-2xl bg-black/84 border border-emerald-400/50 p-3 shadow-[0_0_24px_rgba(16,185,129,0.28)] backdrop-blur-sm">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="flex items-center gap-1.5 text-[9px] font-mono font-bold tracking-[0.2em] uppercase text-emerald-300">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    Translator Online · {facingSouth ? 'Signal Locked' : 'Turn 180° S'}
+                  </span>
+                  <span className="text-[8px] font-mono text-amber-200/75">MON · MIC · ANT · CHIP</span>
                 </div>
-              );
-            })()}
-
-            {/* Green World Wrecked Ship Inspection Card */}
-            {!isOrangeWorld && shipInspected && (
-              <div className="fixed bottom-4 inset-x-4 z-40 max-w-[360px] mx-auto rounded-2xl bg-black/82 border border-emerald-400/45 p-3.5 text-center backdrop-blur-sm shadow-[0_0_24px_rgba(16,185,129,0.28)]">
-                <div className="text-[10px] font-mono font-bold tracking-[0.24em] uppercase text-emerald-300 mb-1">
-                  Green World · Wrecked Vessel
-                </div>
-                <p className="text-[11px] text-emerald-100/90 leading-relaxed">
-                  Hull breached. Hyperdrive offline. Repair this ship to travel between planets and recover the 3 Time Shards!
+                <p className="text-[11px] font-mono text-emerald-100/95 leading-snug">
+                  {facingSouth
+                    ? 'Alien voice frequency locked. Ready for conversation.'
+                    : 'Turn toward the hooded traveler (180° S) to translate his voice.'}
                 </p>
               </div>
             )}
           </>
         )}
       </motion.div>
-
-      {/* Emerald Portal Warp Transition Flash */}
-      {portalWarping && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.4 }}
-          animate={{ opacity: [0, 1, 1, 0], scale: [0.4, 1.5, 2.2, 2.6] }}
-          transition={{ duration: 1.65, times: [0, 0.35, 0.65, 1], ease: 'easeInOut' }}
-          style={{
-            background: 'radial-gradient(circle at center, #ccfbf1 0%, #14b8a6 32%, #064e3b 68%, #010508 96%)',
-          }}
-          className="fixed inset-0 z-[60] pointer-events-none"
-        />
-      )}
 
       {/* Atmospheric Cloud-Plunge Entry FX */}
       {showEntryFx && (
