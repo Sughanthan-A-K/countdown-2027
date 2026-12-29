@@ -37,9 +37,8 @@ const FLY_ORIGINS = [
   { x: '40vw',  y: '105vh', rotStart: 17,  rotLand: -1.0 },
 ];
 
-// Stable object references so React.memo(SignatureTimeMachine) skips re-renders during rapid pouring cards!
+// Stable object reference so React.memo(SignatureTimeMachine) skips re-renders during rapid pouring cards!
 const CLOCKS_ALL_ON = { left: true, right: true, outer: true };
-const CLOCKS_ALL_OFF = { left: false, right: false, outer: false };
 
 // Slow-to-fast card speed ramp — first cards visibly land one-by-one, then accelerate smoothly!
 const getCardDelayMs = (cardIndex, eraId = 'present') => {
@@ -156,17 +155,6 @@ const ERA_THEMES = {
     clock: '#c7d2fe',
   },
 };
-
-// Slow, clearly readable crossing schedule with unique natural tilt per era (Galaxy opens ~26.7s, < 30s total!):
-const WIPE_SCHEDULE = [
-  { id: '20c',         startMs: 2600,  durMs: 3250, label: '20th Century',          sub: '1900 – 1999 AD',          isFinal: false, rotFrom: -20, rotTo: 15,  yFrom: '4vh',  yTo: '-3vh' },
-  { id: 'renaissance', startMs: 6050,  durMs: 3250, label: 'Renaissance',           sub: '14th – 17th Century',     isFinal: false, rotFrom: 18,  rotTo: -16, yFrom: '-3vh', yTo: '4vh'  },
-  { id: 'ancient',     startMs: 9500,  durMs: 3250, label: 'Ancient Civilizations', sub: '3000 BC – 500 AD',        isFinal: false, rotFrom: -22, rotTo: 12,  yFrom: '5vh',  yTo: '-2vh' },
-  { id: 'ice',         startMs: 12950, durMs: 3250, label: 'Last Ice Age',          sub: '11,700 – 115,000 YA',     isFinal: false, rotFrom: 16,  rotTo: -21, yFrom: '-4vh', yTo: '3vh'  },
-  { id: 'dino',        startMs: 16400, durMs: 3250, label: 'Age of Dinosaurs',      sub: '66 – 252 Million YA',     isFinal: false, rotFrom: -17, rotTo: 20,  yFrom: '3vh',  yTo: '-4vh' },
-  { id: 'earth',       startMs: 19850, durMs: 3250, label: 'Formation of Earth',    sub: '4.5 Billion Years Ago',   isFinal: false, rotFrom: 21,  rotTo: -15, yFrom: '-2vh', yTo: '5vh'  },
-  { id: 'cosmos',      startMs: 23300, durMs: 3400, label: 'Very Very Long Ago…',   sub: 'Before Time',             isFinal: true,  rotFrom: -14, rotTo: 14,  yFrom: '2vh',  yTo: '-2vh' },
-];
 
 const getThemeColors = (eraId, isDarkMode) => {
   const t = ERA_THEMES[eraId] || ERA_THEMES.present;
@@ -305,270 +293,6 @@ const makeNextCard = (idx, eraId, eraTick) => {
     special: null,
   };
 };
-
-// Iconic Bespoke Vector Silhouettes & Atmosphere on every Era Transition Card!
-const EraCardArtwork = React.memo(function EraCardArtwork({ id }) {
-  if (id === '20c') {
-    return (
-      <>
-        <div className="absolute inset-5 rounded-[28px] border border-amber-200/25 pointer-events-none" />
-        {/* Vintage film-strip perforations */}
-        <div className="absolute inset-y-10 left-4 w-3.5 flex flex-col justify-between opacity-30 pointer-events-none">
-          {Array.from({ length: 10 }).map((_, i) => (
-            <div key={i} className="w-full h-4 rounded-sm bg-amber-100/70" />
-          ))}
-        </div>
-        <div className="absolute inset-y-10 right-4 w-3.5 flex flex-col justify-between opacity-30 pointer-events-none">
-          {Array.from({ length: 10 }).map((_, i) => (
-            <div key={i} className="w-full h-4 rounded-sm bg-amber-100/70" />
-          ))}
-        </div>
-        {/* Retro rocket & classic skyline silhouette */}
-        <svg viewBox="0 0 320 420" className="absolute inset-0 w-full h-full pointer-events-none opacity-25">
-          <path d="M0,420 L0,355 L26,355 L26,330 L48,330 L48,355 L74,355 L74,300 L96,300 L96,340 L122,340 L122,285 L146,285 L146,350 L180,350 L180,320 L206,320 L206,348 L236,348 L236,305 L266,305 L266,342 L292,342 L292,325 L320,325 L320,420 Z" fill="#e7d7b9" />
-          {/* Rising Apollo-style rocket silhouette */}
-          <g transform="translate(232 95) rotate(18)">
-            <path d="M0,-28 Q10,-10 10,18 L-10,18 Q-10,-10 0,-28 Z" fill="#f5ebd6" />
-            <polygon points="-10,10 -18,22 -10,20" fill="#f5ebd6" />
-            <polygon points="10,10 18,22 10,20" fill="#f5ebd6" />
-            <path d="M-4,22 L0,46 L4,22 Z" fill="#f59e0b" opacity="0.8" />
-          </g>
-        </svg>
-      </>
-    );
-  }
-
-  if (id === 'renaissance') {
-    return (
-      <svg viewBox="0 0 320 420" className="absolute inset-0 w-full h-full opacity-28 pointer-events-none">
-        <circle cx="160" cy="185" r="118" fill="none" stroke="#d4a359" strokeWidth="1.3" />
-        <circle cx="160" cy="185" r="95" fill="none" stroke="#d4a359" strokeWidth="0.9" strokeDasharray="5 7" />
-        <line x1="160" y1="55" x2="160" y2="315" stroke="#d4a359" strokeWidth="0.7" />
-        <line x1="35" y1="185" x2="285" y2="185" stroke="#d4a359" strokeWidth="0.7" />
-        {/* Classic Age of Discovery sailing caravel silhouette */}
-        <g transform="translate(160 330)">
-          <path d="M-58,10 Q0,30 58,10 L44,28 L-44,28 Z" fill="#d4a359" />
-          <line x1="-22" y1="12" x2="-22" y2="-38" stroke="#d4a359" strokeWidth="2.2" />
-          <line x1="8" y1="12" x2="8" y2="-52" stroke="#d4a359" strokeWidth="2.5" />
-          <line x1="34" y1="12" x2="34" y2="-28" stroke="#d4a359" strokeWidth="1.8" />
-          <path d="M-22,-34 Q-4,-20 -20,2 Z" fill="#f7e9cd" opacity="0.8" />
-          <path d="M8,-48 Q34,-26 8,2 Z" fill="#f7e9cd" opacity="0.85" />
-          <path d="M34,-24 Q48,-12 34,2 Z" fill="#f7e9cd" opacity="0.75" />
-        </g>
-        <path d="M0,362 Q80,352 160,362 T320,362 L320,420 L0,420 Z" fill="rgba(212,163,89,0.22)" />
-      </svg>
-    );
-  }
-
-  if (id === 'ancient') {
-    return (
-      <svg viewBox="0 0 320 420" className="absolute inset-0 w-full h-full pointer-events-none opacity-32">
-        {/* Warm desert sun behind pyramids */}
-        <circle cx="160" cy="308" r="56" fill="rgba(245,158,11,0.26)" />
-        {/* Great Pyramids of Giza silhouettes */}
-        <polygon points="18,370 112,248 206,370" fill="#d99b66" opacity="0.55" />
-        <polygon points="112,248 206,370 148,370" fill="#451a03" opacity="0.4" />
-        <polygon points="154,370 232,272 308,370" fill="#d99b66" opacity="0.42" />
-        {/* Fluted classical columns flanking top corners */}
-        <rect x="26" y="75" width="12" height="105" fill="#d99b66" opacity="0.35" />
-        <rect x="282" y="75" width="12" height="105" fill="#d99b66" opacity="0.35" />
-        <path d="M18,75 Q160,26 302,75" fill="none" stroke="#d99b66" strokeWidth="2.2" opacity="0.45" />
-        <rect x="0" y="368" width="320" height="52" fill="rgba(41,28,16,0.65)" />
-      </svg>
-    );
-  }
-
-  if (id === 'ice') {
-    // Glacial frost + icicles + giant snowflake + unmistakable Woolly Mammoth silhouette!
-    return (
-      <>
-        <div
-          className="absolute inset-0 pointer-events-none opacity-65"
-          style={{
-            background:
-              'radial-gradient(circle at 18% 12%, rgba(186,230,253,0.42) 0%, transparent 38%), radial-gradient(circle at 82% 8%, rgba(125,211,252,0.34) 0%, transparent 36%), linear-gradient(180deg, rgba(224,242,254,0.16) 0%, transparent 45%)',
-          }}
-        />
-        <svg viewBox="0 0 320 420" className="absolute inset-0 w-full h-full pointer-events-none">
-          {/* Giant delicate crystal snowflake watermark */}
-          <g stroke="#bae6fd" strokeWidth="1.4" opacity="0.28" transform="translate(160 142)">
-            {[0, 30, 60, 90, 120, 150].map((deg) => (
-              <line key={deg} x1="0" y1="-78" x2="0" y2="78" transform={`rotate(${deg})`} />
-            ))}
-            <circle cx="0" cy="0" r="24" fill="none" />
-            <circle cx="0" cy="0" r="48" fill="none" strokeDasharray="6 6" />
-          </g>
-          {/* Jagged glacier peaks */}
-          <polygon points="0,420 0,342 52,285 96,332 152,262 212,326 268,278 320,334 320,420" fill="rgba(186,230,253,0.16)" />
-          <polygon points="0,420 0,368 68,322 140,356 208,320 272,348 320,322 320,420" fill="rgba(12,35,54,0.85)" />
-
-          {/* Woolly Mammoth silhouette walking left-to-right across the glacial ridge! */}
-          <g transform="translate(115 314) scale(0.95)" fill="#e0f2fe" opacity="0.72">
-            {/* Body + shaggy hump + head dome */}
-            <path d="M-38,24 Q-44,-8 -14,-18 Q6,-28 24,-14 Q42,-28 58,-12 Q66,-2 62,16 L54,26 Q66,34 64,46 L54,48 L50,28 L34,28 L34,48 L22,48 L22,28 L-6,28 L-8,48 L-20,48 L-18,28 L-28,28 L-30,48 L-40,48 Z" />
-            {/* Iconic long curving tusks */}
-            <path d="M58,8 Q82,12 94,30 Q98,38 92,42 Q88,28 56,16 Z" />
-            <path d="M54,12 Q72,18 82,34 Q80,36 76,34 Q68,22 52,18 Z" opacity="0.7" />
-            {/* Curled trunk */}
-            <path d="M62,2 Q70,20 68,42 Q66,50 58,48 Q56,42 62,38 Q62,24 54,12 Z" />
-            {/* Shaggy tail */}
-            <path d="M-38,6 Q-48,18 -46,28" stroke="#e0f2fe" strokeWidth="3" fill="none" strokeLinecap="round" />
-          </g>
-          {/* Smaller calf mammoth behind */}
-          <g transform="translate(226 336) scale(0.5)" fill="#bae6fd" opacity="0.58">
-            <path d="M-38,24 Q-44,-8 -14,-18 Q6,-28 24,-14 Q42,-28 58,-12 Q66,-2 62,16 L54,26 L50,28 L34,28 L34,48 L22,48 L22,28 L-6,28 L-8,48 L-20,48 L-18,28 L-28,28 L-30,48 L-40,48 Z" />
-            <path d="M60,4 Q68,20 64,38 Q62,44 56,42 Q56,36 60,34 Q60,22 54,12 Z" />
-          </g>
-        </svg>
-        {/* Top icicles */}
-        <svg viewBox="0 0 320 46" preserveAspectRatio="none" className="absolute top-0 inset-x-0 w-full h-11 opacity-45 pointer-events-none">
-          <polygon points="0,0 320,0 320,10 288,36 268,8 238,28 214,6 184,42 156,12 126,32 98,6 68,38 40,10 16,26 0,8" fill="#e0f2fe" />
-        </svg>
-      </>
-    );
-  }
-
-  if (id === 'dino') {
-    // Smoking volcano + lava glow + prehistoric ferns + unmistakable T-Rex & Brachiosaurus silhouettes!
-    return (
-      <>
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              'radial-gradient(ellipse at 54% 92%, rgba(234,88,12,0.4) 0%, rgba(132,204,22,0.14) 45%, transparent 74%)',
-          }}
-        />
-        <svg viewBox="0 0 320 420" className="absolute inset-0 w-full h-full pointer-events-none">
-          {/* Glowing prehistoric volcano & smoke plume */}
-          <circle cx="176" cy="242" r="28" fill="rgba(249,115,22,0.42)" />
-          <path d="M168,242 Q152,205 178,185 Q202,165 224,182 Q238,170 256,184" fill="none" stroke="rgba(251,146,60,0.22)" strokeWidth="14" strokeLinecap="round" />
-          <polygon points="0,420 42,324 108,358 164,244 190,244 238,334 282,296 320,350 320,420" fill="rgba(8,20,13,0.9)" />
-
-          {/* T-Rex silhouette (left foreground!) */}
-          <g transform="translate(88 318) scale(0.92)" fill="#bef264" opacity="0.68">
-            {/* Heavy tail curving left -> body -> thick hind leg -> upright chest -> iconic jaw */}
-            <path d="M-76,22 Q-42,10 -18,12 Q0,-10 18,-12 Q26,-34 38,-46 Q56,-54 68,-44 Q72,-38 64,-34 L46,-32 Q62,-28 60,-20 Q48,-22 36,-24 Q34,-8 32,0 L42,6 L38,10 L28,6 Q22,22 24,42 L32,48 L20,48 L12,30 L4,30 L2,48 L-10,48 L-6,24 Q-32,26 -76,22 Z" />
-          </g>
-
-          {/* Towering Brachiosaurus / Long-neck silhouette (right side!) */}
-          <g transform="translate(244 294) scale(0.86)" fill="#a3e635" opacity="0.58">
-            <path d="M-46,42 Q-26,32 -12,18 Q2,4 16,-40 Q22,-58 34,-58 Q40,-54 36,-46 L26,-44 Q18,-4 24,18 L24,62 L14,62 L12,36 L-8,36 L-12,62 L-22,62 L-20,34 Q-34,42 -46,42 Z" />
-          </g>
-
-          {/* Prehistoric jungle fern fronds framing bottom corners */}
-          <path d="M0,420 Q42,354 96,338 Q48,378 0,420 Z" fill="rgba(132,204,22,0.3)" />
-          <path d="M320,420 Q276,356 226,342 Q268,382 320,420 Z" fill="rgba(132,204,22,0.3)" />
-        </svg>
-      </>
-    );
-  }
-
-  if (id === 'earth') {
-    return (
-      <>
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              'radial-gradient(circle at 50% 92%, rgba(251,146,60,0.48) 0%, rgba(185,28,28,0.28) 42%, transparent 74%)',
-          }}
-        />
-        <svg viewBox="0 0 320 420" className="absolute inset-0 w-full h-full pointer-events-none">
-          {/* Glowing proto-Earth molten sphere along bottom */}
-          <circle cx="160" cy="400" r="138" fill="url(#magmaGrad)" opacity="0.52" />
-          <defs>
-            <radialGradient id="magmaGrad" cx="50%" cy="28%" r="70%">
-              <stop offset="0%" stopColor="#fde68a" />
-              <stop offset="35%" stopColor="#f97316" />
-              <stop offset="70%" stopColor="#9a3412" />
-              <stop offset="100%" stopColor="#1c0603" />
-            </radialGradient>
-          </defs>
-          <path d="M74,352 L112,318 L142,340 L182,296 L218,332 L254,364" fill="none" stroke="#fed7aa" strokeWidth="2.2" opacity="0.65" />
-          <path d="M112,318 L94,282 M182,296 L202,262" fill="none" stroke="#fb923c" strokeWidth="1.5" opacity="0.55" />
-        </svg>
-      </>
-    );
-  }
-
-  if (id === 'cosmos') {
-    return (
-      <>
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              'radial-gradient(circle at 50% 48%, rgba(129,140,248,0.24) 0%, rgba(192,132,252,0.16) 35%, transparent 72%)',
-          }}
-        />
-        <svg viewBox="0 0 320 420" className="absolute inset-0 w-full h-full pointer-events-none opacity-38">
-          <ellipse cx="160" cy="210" rx="135" ry="52" fill="none" stroke="#c7d2fe" strokeWidth="1.2" transform="rotate(-24 160 210)" />
-          <ellipse cx="160" cy="210" rx="108" ry="38" fill="none" stroke="#fef3c7" strokeWidth="0.9" strokeDasharray="6 10" transform="rotate(18 160 210)" />
-        </svg>
-      </>
-    );
-  }
-
-  return null;
-});
-
-const FLOATING_CLOCKS = [
-  { id: 'clk-1', left: '5%',  top: '8%',  size: 88, opacity: 0.36, dur: 2.4 },
-  { id: 'clk-2', left: '76%', top: '12%', size: 70, opacity: 0.32, dur: 1.8 },
-  { id: 'clk-3', left: '7%',  top: '70%', size: 96, opacity: 0.30, dur: 3.1 },
-  { id: 'clk-4', left: '78%', top: '67%', size: 80, opacity: 0.34, dur: 2.1 },
-  { id: 'clk-5', left: '44%', top: '5%',  size: 54, opacity: 0.26, dur: 1.5 },
-  { id: 'clk-6', left: '32%', top: '81%', size: 62, opacity: 0.26, dur: 2.7 },
-];
-
-const REVERSE_TICK_MARKS = Array.from({ length: 12 }, (_, i) => i * 30);
-
-function ReverseClock({ size, dur, opacity, color }) {
-  return (
-    <div style={{ width: size, height: size, opacity }} className="relative pointer-events-none select-none">
-      <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full">
-        <circle cx="50" cy="50" r="45" fill="none" stroke={color} strokeWidth="2.4" />
-        <circle cx="50" cy="50" r="40" fill="none" stroke={color} strokeWidth="0.9" strokeDasharray="3 5" opacity="0.7" />
-        {REVERSE_TICK_MARKS.map((deg) => (
-          <line
-            key={deg}
-            x1="50"
-            y1="9"
-            x2="50"
-            y2={deg % 90 === 0 ? '17' : '13'}
-            stroke={color}
-            strokeWidth={deg % 90 === 0 ? '2.5' : '1.4'}
-            transform={`rotate(${deg} 50 50)`}
-          />
-        ))}
-        <circle cx="50" cy="50" r="3.4" fill={color} />
-      </svg>
-
-      <motion.div
-        animate={{ rotate: [0, -360] }}
-        transition={{ duration: dur * 12, repeat: Infinity, ease: 'linear' }}
-        style={{ transformOrigin: '50% 50%', willChange: 'transform', backfaceVisibility: 'hidden' }}
-        className="absolute inset-0"
-      >
-        <svg viewBox="0 0 100 100" className="w-full h-full">
-          <line x1="50" y1="50" x2="50" y2="27" stroke={color} strokeWidth="3.5" strokeLinecap="round" />
-        </svg>
-      </motion.div>
-
-      <motion.div
-        animate={{ rotate: [0, -360] }}
-        transition={{ duration: dur, repeat: Infinity, ease: 'linear' }}
-        style={{ transformOrigin: '50% 50%', willChange: 'transform', backfaceVisibility: 'hidden' }}
-        className="absolute inset-0"
-      >
-        <svg viewBox="0 0 100 100" className="w-full h-full">
-          <line x1="50" y1="50" x2="50" y2="15" stroke={color} strokeWidth="2.2" strokeLinecap="round" />
-        </svg>
-      </motion.div>
-    </div>
-  );
-}
 
 const RealDeckCard = React.memo(function RealDeckCard({ card, isDarkMode }) {
   const th = getThemeColors(card.eraId, isDarkMode);
@@ -863,7 +587,6 @@ export default function TimeLoopExperience({
   const [lightningOn, setLightningOn] = useState(false); // electric arc storm crackling around the Time Machine!
   const [floating4BCard, setFloating4BCard] = useState('idle'); // 'idle' | 'floating' | 'gone'
   const [galaxyCutReady, setGalaxyCutReady] = useState(false);
-  const [galaxyTextPhase, setGalaxyTextPhase] = useState('hidden');
 
   // Stage 1 — Cosmic Nebula Trail Galaxy Navigation State
   const [galaxyInteractive, setGalaxyInteractive] = useState(false);
@@ -882,7 +605,6 @@ export default function TimeLoopExperience({
   const [introPhase, setIntroPhase] = useState('glitch'); // 'glitch' | 'activate' | 'reversing'
   const [showBackdropMachine, setShowBackdropMachine] = useState(false);
   const [tmClockSpeed, setTmClockSpeed] = useState(0);
-  const [tmInFront, setTmInFront] = useState(false);
   const [tmLeverDown, setTmLeverDown] = useState(true); // starts DOWN, snaps UP when Time Machine engages!
 
   // Stage 1 — Time Machine Full-Scale Entry, Zero-G Feather Drift, 1-by-1 Planet Attraction, Clock Shutdown & Orange Crash
@@ -896,13 +618,6 @@ export default function TimeLoopExperience({
   const [flyingCrystals, setFlyingCrystals] = useState([]);
   const [orangeEntryFlash, setOrangeEntryFlash] = useState(false);
   const [galaxyShake, setGalaxyShake] = useState(false);
-  const [fallArc, setFallArc] = useState({
-    x: [-14, -54, -108, -148, -165],
-    y: [52, 86, 150, 236, 308],
-    scale: [0.51, 0.43, 0.30, 0.16, 0.06],
-    rotate: [-9.5, -16, -24, -30, -34],
-    rotateY: [-7, -10, -13, -16, -18],
-  });
   const [tmScales, setTmScales] = useState(() => {
     const w = typeof window !== 'undefined' ? window.innerWidth : 390;
     return {
@@ -1472,18 +1187,16 @@ export default function TimeLoopExperience({
       setBlinkCut(false);
       setEraId('cosmos');
       setGalaxyCutReady(true);
-      setGalaxyTextPhase('in');
       setGalaxyInteractive(false);
       setNavStarted(false);
       setActivePlanetIdx(0);
       setCompletedCount(0);
       setPlanetReady(false);
       setEnteredPlanetIdx(null);
-    setGalaxyOccluded(false);
+      setGalaxyOccluded(false);
       setRayVisible(false);
       setRayFading(false);
       setIntroPhase('reversing');
-      setTmInFront(false);
       setTmLeverDown(false);
       setFlightReady(false);
       setMachinePhase('arriving');
@@ -1491,12 +1204,8 @@ export default function TimeLoopExperience({
         measurePlanets();
         startCrashSequence(0);
       }, 45);
-      const tTextOut = setTimeout(() => setGalaxyTextPhase('out'), 3000);
-      const tTextDone = setTimeout(() => setGalaxyTextPhase('done'), 4800);
       return () => {
         clearTimeout(t);
-        clearTimeout(tTextOut);
-        clearTimeout(tTextDone);
         clearRayTimers();
         clearCrashTimers();
       };
@@ -1515,7 +1224,6 @@ export default function TimeLoopExperience({
     setLightningOn(false);
     setFloating4BCard('idle');
     setGalaxyCutReady(false);
-    setGalaxyTextPhase('hidden');
     setGalaxyInteractive(false);
     setNavStarted(false);
     setActivePlanetIdx(0);
@@ -1528,7 +1236,6 @@ export default function TimeLoopExperience({
     setIntroPhase('glitch');
     setShowBackdropMachine(false);
     setTmClockSpeed(0);
-    setTmInFront(false);
     setTmLeverDown(true); // Lever starts DOWN initially
     setFlightReady(false);
     setMachinePhase('arriving');
@@ -1584,7 +1291,6 @@ export default function TimeLoopExperience({
     playGlitchDisturbance();
     setShowBackdropMachine(false);
     setTmClockSpeed(0);
-    setTmInFront(false);
     setTmLeverDown(true);
     setLightningOn(true);
     if (navigator.vibrate) navigator.vibrate([16, 22]);
@@ -1772,7 +1478,6 @@ export default function TimeLoopExperience({
     setBlinkCut(false);
     setEraId('cosmos');
     setGalaxyCutReady(true);
-    setGalaxyTextPhase('done');
     setMachinePhase('crashed');
     setInstalledCrystals({ hex: false, circle: false, tri: false });
     setChargingCrystal(null);
@@ -1975,15 +1680,6 @@ export default function TimeLoopExperience({
           74% { transform: translate3d(-1.5px, 1px, 0); }
           100% { transform: translate3d(0, 0, 0); }
         }
-        @keyframes tl-dec31-disturb {
-          0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
-          14%  { transform: translate3d(-4px, 1px, 0) rotate(-1.2deg); }
-          28%  { transform: translate3d(5px, -2px, 0) rotate(1.4deg); }
-          44%  { transform: translate3d(-3px, 2px, 0) rotate(-0.8deg); }
-          60%  { transform: translate3d(3px, -1px, 0) rotate(0.9deg); }
-          76%  { transform: translate3d(-2px, 0, 0) rotate(-0.4deg); }
-          100% { transform: translate3d(0, 0, 0) rotate(0deg); }
-        }
         @keyframes tl-scan-sweep {
           0%   { transform: translate3d(0, -100%, 0); opacity: 0; }
           20%  { opacity: 0.42; }
@@ -2011,14 +1707,6 @@ export default function TimeLoopExperience({
             transform: translate3d(0, 0, 0) rotate(var(--cr1, 0deg)) scale(1);
           }
         }
-        @keyframes tl-wipe-cross {
-          from {
-            transform: translate3d(var(--wx0, -124vw), var(--wy0, 3vh), 0) rotate(var(--wr0, -18deg));
-          }
-          to {
-            transform: translate3d(var(--wx1, 124vw), var(--wy1, -2vh), 0) rotate(var(--wr1, 18deg));
-          }
-        }
         @keyframes tl-earthquake {
           0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
           14%      { transform: translate3d(-3px, 1.5px, 0) rotate(-0.5deg); }
@@ -2026,13 +1714,6 @@ export default function TimeLoopExperience({
           44%      { transform: translate3d(-2.5px, -1.5px, 0) rotate(-0.4deg); }
           60%      { transform: translate3d(3px, 2px, 0) rotate(0.5deg); }
           78%      { transform: translate3d(-2.5px, 1px, 0) rotate(-0.4deg); }
-        }
-        @keyframes tl-bolt-flash {
-          0%, 72%, 100% { opacity: 0; }
-          74%           { opacity: 0.95; }
-          77%           { opacity: 0.15; }
-          80%           { opacity: 0.9; }
-          84%           { opacity: 0; }
         }
       `}</style>
 
