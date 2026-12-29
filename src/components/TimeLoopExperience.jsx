@@ -858,6 +858,8 @@ export default function TimeLoopExperience({
   const [cards, setCards] = useState(() => [makeNextCard(0, 'present', 0)]);
   const [reverseSub, setReverseSub] = useState('');
   const [blinkCut, setBlinkCut] = useState(false); // rapid blink-to-black handoff straight into Galaxy!
+  const [lightningOn, setLightningOn] = useState(false); // electric arc storm crackling around the Time Machine!
+  const [floating4BCard, setFloating4BCard] = useState('idle'); // 'idle' | 'floating' | 'gone'
   const [galaxyCutReady, setGalaxyCutReady] = useState(false);
   const [galaxyTextPhase, setGalaxyTextPhase] = useState('hidden');
 
@@ -1246,7 +1248,7 @@ export default function TimeLoopExperience({
       rotateY: [0, -24],
       rotateX: [0, 14],
     });
-    // Hold EXACT Dec 31 backdrop scale hovering & blinking with unstable power shocks before falling!
+    // Hold EXACT Dec 31 backdrop scale hovering in space ~5s while electric arcs slowly calm down!
     setFlightReady(false);
     setMachinePhase('arriving');
     setInstalledCrystals({ hex: true, circle: true, tri: true });
@@ -1259,31 +1261,26 @@ export default function TimeLoopExperience({
     setOrangeEntryFlash(false);
     setGalaxyShake(false);
 
-    // Power-shock blink pulses while hovering at exact calendar-backdrop scale (0s -> 2.1s)
-    q(450,  () => { setMachineFlicker(true); setGalaxyShake(true); playPowerDownHum(); });
-    q(620,  () => { setMachineFlicker(false); setGalaxyShake(false); });
-    q(980,  () => { setMachineFlicker(true); setMachinePower('weak'); });
-    q(1140, () => { setMachineFlicker(false); });
-    q(1480, () => { setMachineFlicker(true); setGalaxyShake(true); setMachinePower('critical'); });
-    q(1660, () => { setMachineFlicker(false); setGalaxyShake(false); });
-    q(1950, () => { setMachineFlicker(true); setMachinePower('off'); });
+    // Subtle calming power blinks after ~5s silent space float (5.0s -> 7.1s)
+    q(5000, () => { setMachineFlicker(true); setGalaxyShake(true); playPowerDownHum(); });
+    q(5180, () => { setMachineFlicker(false); setGalaxyShake(false); });
+    q(5580, () => { setMachineFlicker(true); setMachinePower('weak'); });
+    q(5760, () => { setMachineFlicker(false); });
+    q(6180, () => { setMachineFlicker(true); setGalaxyShake(true); setMachinePower('critical'); });
+    q(6360, () => { setMachineFlicker(false); setGalaxyShake(false); });
+    q(6750, () => { setMachineFlicker(true); setMachinePower('off'); });
 
     // Start the continuous rotating fall toward Orange (hero falls WITH the machine!)
-    q(2100, () => {
+    q(6950, () => {
       setMachineFlicker(false);
       setFlightReady(true);
       setMachinePhase('falling');
     });
 
     // --- CRYSTAL 1 (mid-fall): Saturn glows -> Hexagon glides smoothly out -> Left Clock stops ---
-    q(3500, () => {
-      setAttractingPlanetId('saturn');
-    });
-    q(4150, () => {
-      setChargingCrystal('hex');
-      playCosmicChime(293.66, 0.9, 0.028);
-    });
-    q(4750, () => {
+    q(8350, () => { setAttractingPlanetId('saturn'); });
+    q(9000, () => { setChargingCrystal('hex'); playCosmicChime(293.66, 0.9, 0.028); });
+    q(9600, () => {
       const fl = buildCrystalFlight('hex', 'saturn', -68, 28, '#fbbf24', 'rgba(251,191,36,0.72)');
       setInstalledCrystals((p) => ({ ...p, hex: false }));
       setChargingCrystal(null);
@@ -1291,17 +1288,12 @@ export default function TimeLoopExperience({
       setFlyingCrystals((prev) => [...prev, fl]);
       playCrystalDetach(523.25);
     });
-    q(5950, () => setAttractingPlanetId(null));
+    q(10800, () => setAttractingPlanetId(null));
 
     // --- CRYSTAL 2 (mid-fall): Ocean glows -> Circle glides smoothly out -> Right Clock stops ---
-    q(6350, () => {
-      setAttractingPlanetId('ocean');
-    });
-    q(7000, () => {
-      setChargingCrystal('circle');
-      playCosmicChime(261.63, 0.9, 0.028);
-    });
-    q(7600, () => {
+    q(11200, () => { setAttractingPlanetId('ocean'); });
+    q(11850, () => { setChargingCrystal('circle'); playCosmicChime(261.63, 0.9, 0.028); });
+    q(12450, () => {
       const fl = buildCrystalFlight('circle', 'ocean', 2, -24, '#2dd4bf', 'rgba(45,212,191,0.72)');
       setInstalledCrystals((p) => ({ ...p, circle: false }));
       setChargingCrystal(null);
@@ -1309,17 +1301,12 @@ export default function TimeLoopExperience({
       setFlyingCrystals((prev) => [...prev, fl]);
       playCrystalDetach(440);
     });
-    q(8800, () => setAttractingPlanetId(null));
+    q(13650, () => setAttractingPlanetId(null));
 
     // --- CRYSTAL 3 (mid-fall): Violet glows -> Triangle glides smoothly out -> ALL clocks stop ---
-    q(9200, () => {
-      setAttractingPlanetId('violet');
-    });
-    q(9850, () => {
-      setChargingCrystal('tri');
-      playCosmicChime(220.0, 0.9, 0.028);
-    });
-    q(10450, () => {
+    q(14050, () => { setAttractingPlanetId('violet'); });
+    q(14700, () => { setChargingCrystal('tri'); playCosmicChime(220.0, 0.9, 0.028); });
+    q(15300, () => {
       const fl = buildCrystalFlight('tri', 'violet', 72, 30, '#c084fc', 'rgba(192,132,252,0.74)');
       setInstalledCrystals({ hex: false, circle: false, tri: false });
       setChargingCrystal(null);
@@ -1327,14 +1314,14 @@ export default function TimeLoopExperience({
       setFlyingCrystals((prev) => [...prev, fl]);
       playCrystalDetach(392);
     });
-    q(11300, () => {
+    q(16150, () => {
       setAttractingPlanetId('terracotta');
       setFlyingCrystals([]);
     });
 
     // Machine & Hero enter Orange planet's atmosphere TOGETHER automatically — NO manual click!
-    q(13450, () => setOrangeEntryFlash(true));
-    q(14150, () => {
+    q(18300, () => setOrangeEntryFlash(true));
+    q(19000, () => {
       setMachinePhase('crashed');
       setAttractingPlanetId(null);
       setFlyingCrystals([]);
@@ -1460,6 +1447,8 @@ export default function TimeLoopExperience({
     setCards([makeNextCard(0, 'present', 0)]);
     setReverseSub('What is happening here?');
     setBlinkCut(false);
+    setLightningOn(false);
+    setFloating4BCard('idle');
     setGalaxyCutReady(false);
     setGalaxyTextPhase('hidden');
     setGalaxyInteractive(false);
@@ -1562,18 +1551,20 @@ export default function TimeLoopExperience({
       }, delay);
     };
 
-    // Fast punchy ~10s Reverse Time Travel — NO giant transition cards! Deck cards shift eras directly + blink-to-black!
+    // Lightning / electric arc surge + earthquake shake start right as cards begin reversing!
     schedule(LAUNCH_DELAY_MS, () => {
       setIntroPhase('reversing');
+      setLightningOn(true);
       playTransitionWhoosh(1.0);
       spawnNextCard(true);
     });
 
-    // Live readable hero subtitles during the 10s reverse blast
-    schedule(3100, () => setReverseSub('Why is time going backwards? Is that a Time Machine?'));
-    schedule(6400, () => setReverseSub('Oh my God… are we time travelling?!'));
+    // Auto-paced simple hero subtitles during reverse storm (2.5–3s each!)
+    schedule(2400, () => setReverseSub('The clocks are spinning backwards…'));
+    schedule(5050, () => setReverseSub('Is that a Time Machine?!'));
+    schedule(7550, () => setReverseSub('Oh my God… hold on!'));
 
-    // Rapid era progression directly on the pouring deck cards (zero crossing wipe cards!)
+    // Rapid era progression directly on the earthquake-shaking deck cards
     const FAST_ERAS = [
       { id: '20c',         atMs: 2850 },
       { id: 'renaissance', atMs: 4000 },
@@ -1591,13 +1582,14 @@ export default function TimeLoopExperience({
       });
     });
 
-    // Blink-blink-blink blackout straight into the crisp Galaxy (~10.2s total!)
-    schedule(9250, () => setBlinkCut(true));
-    schedule(9430, () => setBlinkCut(false));
-    schedule(9610, () => setBlinkCut(true));
-    schedule(9780, () => setBlinkCut(false));
-    schedule(9950, () => {
+    // Blink-blink-blink -> 1.6s FULL BLACK SCREEN -> crisp Galaxy with "4 Billion Years Ago" card drifting off Time Machine!
+    schedule(9200, () => setBlinkCut(true));
+    schedule(9380, () => setBlinkCut(false));
+    schedule(9560, () => setBlinkCut(true));
+    schedule(9740, () => setBlinkCut(false));
+    schedule(9920, () => {
       setBlinkCut(true);
+      setLightningOn(false);
       deckStopRef.current = true;
       if (deckTimerRef.current) {
         clearTimeout(deckTimerRef.current);
@@ -1605,22 +1597,24 @@ export default function TimeLoopExperience({
       }
       setReverseSub('');
     });
-    schedule(10180, () => {
+    // Open Galaxy after ~1.6s tense black screen — "4 Billion Years Ago" card rests RIGHT over the Time Machine!
+    schedule(11520, () => {
       setGalaxyCutReady(true);
       setEraId('cosmos');
       setFlightReady(false);
       setMachinePhase('arriving');
       setInstalledCrystals({ hex: true, circle: true, tri: true });
       setMachinePower('full');
+      setFloating4BCard('idle');
       setBlinkCut(false);
-      setGalaxyTextPhase('in');
     });
-    schedule(10300, () => {
+    schedule(11650, () => {
       measurePlanets();
       startCrashSequence(0);
     });
-    schedule(13400, () => setGalaxyTextPhase('out'));
-    schedule(15100, () => setGalaxyTextPhase('done'));
+    // Gently float the "4 Billion Years Ago" card away in zero gravity to reveal the glowing Time Machine!
+    schedule(12250, () => setFloating4BCard('floating'));
+    schedule(16350, () => setFloating4BCard('gone'));
 
     const handleVisibilityChange = () => {
       if (cancelled) return;
@@ -1934,6 +1928,22 @@ export default function TimeLoopExperience({
           to {
             transform: translate3d(var(--wx1, 124vw), var(--wy1, -2vh), 0) rotate(var(--wr1, 18deg));
           }
+        }
+        @keyframes tl-earthquake {
+          0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+          12%      { transform: translate3d(-6px, 3px, 0) rotate(-1.1deg); }
+          25%      { transform: translate3d(7px, -4px, 0) rotate(1.2deg); }
+          38%      { transform: translate3d(-5px, -3px, 0) rotate(-0.8deg); }
+          52%      { transform: translate3d(6px, 4px, 0) rotate(0.9deg); }
+          66%      { transform: translate3d(-7px, 2px, 0) rotate(-1.0deg); }
+          80%      { transform: translate3d(5px, -3px, 0) rotate(0.8deg); }
+        }
+        @keyframes tl-bolt-flash {
+          0%, 72%, 100% { opacity: 0; }
+          74%           { opacity: 0.95; }
+          77%           { opacity: 0.15; }
+          80%           { opacity: 0.9; }
+          84%           { opacity: 0; }
         }
       `}</style>
 
@@ -2370,23 +2380,36 @@ export default function TimeLoopExperience({
             })()}
           </motion.div>
 
-          {/* Clear "4 Billion Years Ago" timeline readout in the upper-center Galaxy sky */}
-          <motion.div
-            initial={false}
-            animate={
-              galaxyTextPhase === 'in'
-                ? { opacity: 0.96, scale: 1 }
-                : galaxyTextPhase === 'out' || galaxyTextPhase === 'done'
-                  ? { opacity: 0, scale: 1.03 }
-                  : { opacity: 0, scale: 0.96 }
-            }
-            transition={{ duration: galaxyTextPhase === 'out' ? 1.8 : 1.3, ease: 'easeInOut' }}
-            className="absolute inset-x-0 top-[22%] z-[35] flex items-center justify-center px-6 pointer-events-none"
-          >
-            <span className="text-lg sm:text-2xl font-bold tracking-[0.34em] uppercase text-amber-100/95 drop-shadow-[0_0_24px_rgba(251,191,36,0.55)] text-center">
-              4 Billion Years Ago
-            </span>
-          </motion.div>
+          {/* "4 Billion Years Ago" Calendar Card resting RIGHT on top of the Time Machine,
+              gently drifting away in zero gravity to reveal the Time Machine underneath! */}
+          {floating4BCard !== 'gone' && (
+            <motion.div
+              initial={{ x: 0, y: 0, rotate: -2, scale: 1, opacity: 1 }}
+              animate={
+                floating4BCard === 'floating'
+                  ? { x: '68vw', y: '-54vh', rotate: 28, scale: 0.62, opacity: 0 }
+                  : { x: 0, y: 0, rotate: -2, scale: 1, opacity: 1 }
+              }
+              transition={{ duration: 4.0, ease: [0.22, 0.72, 0.36, 1] }}
+              className="absolute inset-0 z-[36] flex items-center justify-center pointer-events-none"
+            >
+              <div className="relative pt-4 flex justify-center">
+                <div className="absolute top-1 left-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-indigo-300/60 bg-[#070a1f] z-10" />
+                <div className="absolute top-1 right-[15%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-indigo-300/60 bg-[#070a1f] z-10" />
+                <div
+                  className="relative w-[82vw] max-w-[320px] aspect-[3/4] max-h-[420px] rounded-3xl border-2 border-indigo-300/60 flex flex-col items-center justify-center px-6 text-center shadow-[0_24px_60px_rgba(0,0,0,0.8)] z-20"
+                  style={{ background: 'linear-gradient(165deg, #13163b 0%, #070a1f 55%, #010208 100%)' }}
+                >
+                  <span className="text-[10px] font-bold tracking-[0.34em] uppercase text-indigo-300/80 mb-3">
+                    Before Time
+                  </span>
+                  <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-amber-100 leading-tight drop-shadow-[0_0_24px_rgba(251,191,36,0.45)]">
+                    4 Billion<br />Years Ago
+                  </h2>
+                </div>
+              </div>
+            </motion.div>
+          )}
         </div>
       )}
 
@@ -2523,11 +2546,33 @@ export default function TimeLoopExperience({
         </div>
       )}
 
-      {/* Progressive Accelerating Pouring Card Stack — pure CSS compositor @keyframes (off JS main-thread for Mobile Chrome!) */}
+      {/* Crackling Electric Lightning Arcs around the Time Machine during reverse storm! */}
+      {!galaxyCutReady && lightningOn && (
+        <div className="fixed inset-0 z-[412] pointer-events-none overflow-hidden">
+          <svg
+            viewBox="0 0 390 844"
+            preserveAspectRatio="none"
+            className="w-full h-full"
+            style={{ animation: 'tl-bolt-flash 0.9s steps(1, end) infinite' }}
+          >
+            <path d="M58,120 L92,210 L68,242 L116,356" fill="none" stroke="#93c5fd" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M332,148 L294,242 L318,274 L272,390" fill="none" stroke="#fde68a" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M90,620 L132,540 L108,510 L146,430" fill="none" stroke="#7dd3fc" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M308,650 L268,560 L288,526 L248,448" fill="none" stroke="#fef08a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
+      )}
+
+      {/* Earthquake-Shaking Rapid Pouring Card Stack */}
       {!galaxyCutReady && (
         <div
           style={{
-            animation: introPhase === 'glitch' ? 'tl-dec31-disturb 0.62s ease-in-out' : undefined,
+            animation:
+              introPhase === 'glitch'
+                ? 'tl-dec31-disturb 0.62s ease-in-out'
+                : lightningOn
+                  ? 'tl-earthquake 0.28s linear infinite'
+                  : undefined,
           }}
           className="relative z-10 w-full max-w-[400px] h-[60vh] min-h-[450px] flex items-center justify-center"
         >
