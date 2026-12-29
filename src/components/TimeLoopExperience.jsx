@@ -1276,7 +1276,6 @@ export default function TimeLoopExperience({
 
     // --- CRYSTAL 1 (mid-fall): Saturn glows -> Hexagon glides smoothly out -> Left Clock stops ---
     q(3500, () => {
-      measurePlanets();
       setAttractingPlanetId('saturn');
     });
     q(4150, () => {
@@ -1284,7 +1283,6 @@ export default function TimeLoopExperience({
       playCosmicChime(293.66, 0.9, 0.028);
     });
     q(4750, () => {
-      measurePlanets();
       const fl = buildCrystalFlight('hex', 'saturn', -68, 28, '#fbbf24', 'rgba(251,191,36,0.72)');
       setInstalledCrystals((p) => ({ ...p, hex: false }));
       setChargingCrystal(null);
@@ -1296,7 +1294,6 @@ export default function TimeLoopExperience({
 
     // --- CRYSTAL 2 (mid-fall): Ocean glows -> Circle glides smoothly out -> Right Clock stops ---
     q(6350, () => {
-      measurePlanets();
       setAttractingPlanetId('ocean');
     });
     q(7000, () => {
@@ -1304,7 +1301,6 @@ export default function TimeLoopExperience({
       playCosmicChime(261.63, 0.9, 0.028);
     });
     q(7600, () => {
-      measurePlanets();
       const fl = buildCrystalFlight('circle', 'ocean', 2, -24, '#2dd4bf', 'rgba(45,212,191,0.72)');
       setInstalledCrystals((p) => ({ ...p, circle: false }));
       setChargingCrystal(null);
@@ -1316,7 +1312,6 @@ export default function TimeLoopExperience({
 
     // --- CRYSTAL 3 (mid-fall): Violet glows -> Triangle glides smoothly out -> ALL clocks stop ---
     q(9200, () => {
-      measurePlanets();
       setAttractingPlanetId('violet');
     });
     q(9850, () => {
@@ -1324,7 +1319,6 @@ export default function TimeLoopExperience({
       playCosmicChime(220.0, 0.9, 0.028);
     });
     q(10450, () => {
-      measurePlanets();
       const fl = buildCrystalFlight('tri', 'violet', 72, 30, '#c084fc', 'rgba(192,132,252,0.74)');
       setInstalledCrystals({ hex: false, circle: false, tri: false });
       setChargingCrystal(null);
@@ -1390,9 +1384,9 @@ export default function TimeLoopExperience({
     }
   };
 
-  // Keep live energy ray anchored cleanly to slowly drifting planets while camera is idle at scale 1
+  // Keep live energy ray anchored cleanly ONLY when camera is idle at scale 1 (NEVER re-measure mid-zoom!)
   useEffect(() => {
-    if (!galaxyCutReady || enteredPlanetIdx !== null) return;
+    if (!galaxyCutReady || enteredPlanetIdx !== null || machinePhase === 'falling') return;
     let id = null;
     const isFirstMount = completedCount === 0 && !navStarted;
     const delay = isFirstMount ? 50 : 1200; // Wait for zoom-out transition to settle before re-measuring
@@ -1407,7 +1401,7 @@ export default function TimeLoopExperience({
       if (id) clearInterval(id);
       window.removeEventListener('resize', onResize);
     };
-  }, [galaxyCutReady, enteredPlanetIdx, completedCount, navStarted]);
+  }, [galaxyCutReady, enteredPlanetIdx, machinePhase, completedCount, navStarted]);
 
   useEffect(() => {
     if (!active) return;

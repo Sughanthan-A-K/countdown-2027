@@ -46,7 +46,7 @@ const ALL_PLANETS = [
   {
     id: 'saturn',
     th: deg(16),
-    el: deg(27),
+    el: deg(32),
     rScale: 'saturn',
     colors: [[0, '#fef9c3'], [0.28, '#f59e0b'], [0.58, '#b45309'], [0.88, '#451a03'], [1, '#120602']],
     glow: 'rgba(251,191,36,0.28)',
@@ -55,7 +55,7 @@ const ALL_PLANETS = [
   {
     id: 'ocean',
     th: deg(76),
-    el: deg(22),
+    el: deg(28),
     r: 30,
     colors: [[0, '#a7f3d0'], [0.32, '#14b8a6'], [0.68, '#0369a1'], [1, '#082f49']],
     glow: 'rgba(45,212,191,0.34)',
@@ -63,7 +63,7 @@ const ALL_PLANETS = [
   {
     id: 'violet',
     th: deg(148),
-    el: deg(24),
+    el: deg(34),
     r: 28,
     colors: [[0, '#f5d0fe'], [0.34, '#a855f7'], [0.72, '#4c1d95'], [1, '#0f0722']],
     glow: 'rgba(192,132,252,0.32)',
@@ -71,7 +71,7 @@ const ALL_PLANETS = [
   {
     id: 'ruby',
     th: deg(222),
-    el: deg(28),
+    el: deg(38),
     r: 15,
     colors: [[0, '#fecdd3'], [0.46, '#e11d48'], [0.9, '#4c0519'], [1, '#1a020a']],
     glow: 'rgba(244,63,94,0.28)',
@@ -80,7 +80,7 @@ const ALL_PLANETS = [
   {
     id: 'earth',
     th: deg(296),
-    el: deg(26),
+    el: deg(36),
     r: 10,
     colors: [[0, '#e0f2fe'], [0.48, '#38bdf8'], [0.88, '#0c4a6e'], [1, '#020617']],
     glow: 'rgba(125,211,252,0.45)',
@@ -88,7 +88,7 @@ const ALL_PLANETS = [
   {
     id: 'terracotta',
     th: deg(76),
-    el: deg(22),
+    el: deg(28),
     r: 29,
     colors: [[0, '#fed7aa'], [0.3, '#f97316'], [0.68, '#be123c'], [1, '#2e0712']],
     glow: 'rgba(249,115,22,0.35)',
@@ -244,7 +244,7 @@ export default function PlanetPanoramaCanvas({ theme = 'orange', cameraRef, acti
 
     const project = (th, el, camYaw, camPitch, hFov, vFov, horizonY) => {
       const dTh = wrapRad(th - camYaw);
-      if (Math.abs(dTh) > hFov * 0.78) return null;
+      if (Math.abs(dTh) > hFov * 0.88) return null;
       return {
         x: width * 0.5 + (dTh / hFov) * width,
         y: horizonY - ((el - camPitch) / vFov) * height,
