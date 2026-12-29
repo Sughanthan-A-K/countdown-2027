@@ -347,6 +347,7 @@ function SignatureTimeMachine({
   installedCrystals = DEFAULT_CRYSTALS,
   chargingCrystal = null, // null | 'hex' | 'circle' | 'tri' — highlights crystal currently answering a planet's pull!
   clocksRunning = null,   // optional override { left: bool, right: bool, outer: bool }; defaults to crystal state!
+  clockSpeed = 1,         // optional speed multiplier (0 = still, 0.25 = slow, 1 = normal, 3.2 = very fast!)
   batteryLevel = null,    // optional 0..100 electrical battery override (independent from cosmic crystals!)
   powerTier = 'full',     // 'full' | 'weak' | 'critical' | 'off'
   ambientTint = 'cosmic', // 'cosmic' | 'orange'
@@ -378,13 +379,15 @@ function SignatureTimeMachine({
   const outerClockOn = isOrange ? false : (clocksRunning ? Boolean(clocksRunning.outer) : hasTri);
   const allStopped = !leftClockOn && !rightClockOn && !outerClockOn;
 
-  // Refs for smooth mechanical inertia deceleration (zero React re-renders per frame!)
+  // Refs for smooth mechanical inertia deceleration & speed ramp (zero React re-renders per frame!)
   const leftClockOnRef = useRef(leftClockOn);
   const rightClockOnRef = useRef(rightClockOn);
   const outerClockOnRef = useRef(outerClockOn);
+  const clockSpeedRef = useRef(clockSpeed);
   leftClockOnRef.current = leftClockOn;
   rightClockOnRef.current = rightClockOn;
   outerClockOnRef.current = outerClockOn;
+  clockSpeedRef.current = Math.max(0, Number(clockSpeed) || 0);
 
   const outerRingElRef = useRef(null);
   const innerHaloElRef = useRef(null);
@@ -436,11 +439,12 @@ function SignatureTimeMachine({
       slotTri: 0,
     };
 
-    // Velocity multipliers (1 = full normal speed, smoothly coasts -> 0 when turned off)
+    // Velocity multipliers (smoothly ramps 0 -> slow -> fast, and coasts -> 0 when turned off)
+    const initScale = clockSpeedRef.current;
     const speeds = {
-      left: leftClockOnRef.current ? 1 : 0,
-      right: rightClockOnRef.current ? 1 : 0,
-      outer: outerClockOnRef.current ? 1 : 0,
+      left: leftClockOnRef.current ? initScale : 0,
+      right: rightClockOnRef.current ? initScale : 0,
+      outer: outerClockOnRef.current ? initScale : 0,
     };
 
     const FRAME_MS = 32; // ~30 FPS clock updates — silky smooth backward spin & 50-75% less mobile main-thread churn!
@@ -452,15 +456,20 @@ function SignatureTimeMachine({
       const dt = Math.min(0.08, Math.max(0.001, (now - lastTs) / 1000));
       lastTs = now;
 
-      // Smooth mechanical coast-down (~1.8–2.3s deceleration) when each clock shuts off
+      // Smooth mechanical acceleration & coast-down (~1.8–2.3s deceleration)
       const approach = (cur, target, rate) => {
         const next = cur + (target - cur) * Math.min(1, dt * rate);
         return Math.abs(next - target) < 0.004 ? target : next;
       };
 
-      speeds.left = approach(speeds.left, leftClockOnRef.current ? 1 : 0, leftClockOnRef.current ? 3.5 : 1.75);
-      speeds.right = approach(speeds.right, rightClockOnRef.current ? 1 : 0, rightClockOnRef.current ? 3.5 : 1.75);
-      speeds.outer = approach(speeds.outer, outerClockOnRef.current ? 1 : 0, outerClockOnRef.current ? 3.5 : 1.45);
+      const targetScale = clockSpeedRef.current;
+      const tL = leftClockOnRef.current ? targetScale : 0;
+      const tR = rightClockOnRef.current ? targetScale : 0;
+      const tO = outerClockOnRef.current ? targetScale : 0;
+
+      speeds.left = approach(speeds.left, tL, tL > speeds.left ? 1.25 : 1.75);
+      speeds.right = approach(speeds.right, tR, tR > speeds.right ? 1.25 : 1.75);
+      speeds.outer = approach(speeds.outer, tO, tO > speeds.outer ? 1.25 : 1.45);
 
       const sL = speeds.left;
       const sR = speeds.right;
