@@ -856,7 +856,8 @@ export default function TimeLoopExperience({
 }) {
   const [eraId, setEraId] = useState('present');
   const [cards, setCards] = useState(() => [makeNextCard(0, 'present', 0)]);
-  const [activeWipe, setActiveWipe] = useState(null);
+  const [reverseSub, setReverseSub] = useState('');
+  const [blinkCut, setBlinkCut] = useState(false); // rapid blink-to-black handoff straight into Galaxy!
   const [galaxyCutReady, setGalaxyCutReady] = useState(false);
   const [galaxyTextPhase, setGalaxyTextPhase] = useState('hidden');
 
@@ -1417,7 +1418,8 @@ export default function TimeLoopExperience({
     if (initialStage === 'galaxy') {
       deckStopRef.current = true;
       if (deckTimerRef.current) { clearTimeout(deckTimerRef.current); deckTimerRef.current = null; }
-      setActiveWipe(null);
+      setReverseSub('');
+      setBlinkCut(false);
       setEraId('cosmos');
       setGalaxyCutReady(true);
       setGalaxyTextPhase('in');
@@ -1456,7 +1458,8 @@ export default function TimeLoopExperience({
     deckStopRef.current = false;
     setEraId('present');
     setCards([makeNextCard(0, 'present', 0)]);
-    setActiveWipe(null);
+    setReverseSub('What is happening here?');
+    setBlinkCut(false);
     setGalaxyCutReady(false);
     setGalaxyTextPhase('hidden');
     setGalaxyInteractive(false);
@@ -1544,11 +1547,11 @@ export default function TimeLoopExperience({
     });
 
     // Progressive accelerating recursive deck spawner (pauses cleanly when tab is hidden!)
-    const LAUNCH_DELAY_MS = 1750;
+    const LAUNCH_DELAY_MS = 1650;
     const spawnNextCard = (firstImmediate = false) => {
       if (cancelled || paused || deckStopRef.current) return;
       const nextIdx = cardIdxRef.current + 1;
-      const delay = firstImmediate ? 60 : getCardDelayMs(nextIdx, eraIdRef.current);
+      const delay = firstImmediate ? 55 : getCardDelayMs(nextIdx, eraIdRef.current);
       deckTimerRef.current = setTimeout(() => {
         if (cancelled || paused || deckStopRef.current) return;
         cardIdxRef.current = nextIdx;
@@ -1559,56 +1562,65 @@ export default function TimeLoopExperience({
       }, delay);
     };
 
-    // Beat 3 (1750ms): Sudden snappy reverse-time launch!
+    // Fast punchy ~10s Reverse Time Travel — NO giant transition cards! Deck cards shift eras directly + blink-to-black!
     schedule(LAUNCH_DELAY_MS, () => {
       setIntroPhase('reversing');
       playTransitionWhoosh(1.0);
       spawnNextCard(true);
     });
 
-    WIPE_SCHEDULE.forEach((wipe) => {
-      const wipeStart = LAUNCH_DELAY_MS + wipe.startMs;
-      const midpointMs = Math.round(wipe.durMs * 0.49);
+    // Live readable hero subtitles during the 10s reverse blast
+    schedule(3100, () => setReverseSub('Why is time going backwards? Is that a Time Machine?'));
+    schedule(6400, () => setReverseSub('Oh my God… are we time travelling?!'));
 
-      schedule(wipeStart, () => {
-        setActiveWipe(wipe);
-        playTransitionWhoosh(wipe.isFinal ? 2.4 : 1.75);
-      });
-
-      if (wipe.isFinal) {
-        schedule(wipeStart + midpointMs, () => {
-          deckStopRef.current = true;
-          if (deckTimerRef.current) {
-            clearTimeout(deckTimerRef.current);
-            deckTimerRef.current = null;
-          }
-          setGalaxyCutReady(true);
-          setEraId('cosmos');
-          setFlightReady(false);
-          setMachinePhase('arriving');
-          setInstalledCrystals({ hex: true, circle: true, tri: true });
-          setMachinePower('off');
-        });
-        // Start ONCE smoothly right behind the opaque final curtain (ZERO remount, ZERO jerk!)
-        schedule(wipeStart + midpointMs + 100, () => {
-          measurePlanets();
-          startCrashSequence(0);
-        });
-        schedule(wipeStart + wipe.durMs + 400, () => setGalaxyTextPhase('in'));
-        schedule(wipeStart + wipe.durMs + 3400, () => setGalaxyTextPhase('out'));
-        schedule(wipeStart + wipe.durMs + 5200, () => setGalaxyTextPhase('done'));
-      } else {
-        schedule(wipeStart + midpointMs, () => {
-          eraIdRef.current = wipe.id;
-          eraTickRef.current = 0;
-          setEraId(wipe.id);
-        });
-      }
-
-      schedule(wipeStart + wipe.durMs + 80, () => {
-        setActiveWipe((cur) => (cur?.id === wipe.id ? null : cur));
+    // Rapid era progression directly on the pouring deck cards (zero crossing wipe cards!)
+    const FAST_ERAS = [
+      { id: '20c',         atMs: 2850 },
+      { id: 'renaissance', atMs: 4000 },
+      { id: 'ancient',     atMs: 5150 },
+      { id: 'ice',         atMs: 6300 },
+      { id: 'dino',        atMs: 7450 },
+      { id: 'earth',       atMs: 8550 },
+    ];
+    FAST_ERAS.forEach(({ id, atMs }) => {
+      schedule(atMs, () => {
+        eraIdRef.current = id;
+        eraTickRef.current = 0;
+        setEraId(id);
+        playTransitionWhoosh(1.2);
       });
     });
+
+    // Blink-blink-blink blackout straight into the crisp Galaxy (~10.2s total!)
+    schedule(9250, () => setBlinkCut(true));
+    schedule(9430, () => setBlinkCut(false));
+    schedule(9610, () => setBlinkCut(true));
+    schedule(9780, () => setBlinkCut(false));
+    schedule(9950, () => {
+      setBlinkCut(true);
+      deckStopRef.current = true;
+      if (deckTimerRef.current) {
+        clearTimeout(deckTimerRef.current);
+        deckTimerRef.current = null;
+      }
+      setReverseSub('');
+    });
+    schedule(10180, () => {
+      setGalaxyCutReady(true);
+      setEraId('cosmos');
+      setFlightReady(false);
+      setMachinePhase('arriving');
+      setInstalledCrystals({ hex: true, circle: true, tri: true });
+      setMachinePower('full');
+      setBlinkCut(false);
+      setGalaxyTextPhase('in');
+    });
+    schedule(10300, () => {
+      measurePlanets();
+      startCrashSequence(0);
+    });
+    schedule(13400, () => setGalaxyTextPhase('out'));
+    schedule(15100, () => setGalaxyTextPhase('done'));
 
     const handleVisibilityChange = () => {
       if (cancelled) return;
@@ -1670,7 +1682,8 @@ export default function TimeLoopExperience({
     clearCrashTimers();
     const targetIdx = Math.max(0, Math.min(PLANET_ORDER.length - 1, devPlanetJump.idx));
     deckStopRef.current = true;
-    setActiveWipe(null);
+    setReverseSub('');
+    setBlinkCut(false);
     setEraId('cosmos');
     setGalaxyCutReady(true);
     setGalaxyTextPhase('done');
@@ -2548,72 +2561,19 @@ export default function TimeLoopExperience({
         </div>
       )}
 
-      {/* Themed Zero-G Transition Cards — pure CSS compositor @keyframes (zero JS-thread jank on Mobile Chrome!) */}
-      {activeWipe && (() => {
-        const wt = ERA_THEMES[activeWipe.id] || ERA_THEMES.cosmos;
-        const isFinal = activeWipe.isFinal;
-        return (
-          <div
-            key={activeWipe.id}
-            style={{
-              willChange: 'transform',
-              backfaceVisibility: 'hidden',
-              '--wx0': isFinal ? '-145vw' : '-124vw',
-              '--wx1': isFinal ? '145vw' : '124vw',
-              '--wy0': activeWipe.yFrom || '3vh',
-              '--wy1': activeWipe.yTo || '-2vh',
-              '--wr0': `${activeWipe.rotFrom ?? (isFinal ? -14 : -18)}deg`,
-              '--wr1': `${activeWipe.rotTo ?? (isFinal ? 14 : 18)}deg`,
-              animation: `tl-wipe-cross ${activeWipe.durMs / 1000}s linear forwards`,
-            }}
-            className="fixed inset-0 z-[430] pointer-events-none flex items-center justify-center"
-          >
-            <div
-              style={{
-                background: wt.cardGradient || wt.cardBg,
-                borderColor: wt.border,
-                color: wt.text,
-              }}
-              className={
-                isFinal
-                  ? 'relative w-[138vw] min-w-[138vw] h-[138vh] min-h-[138vh] rounded-[48px] border-[3px] flex flex-col items-center justify-center overflow-hidden'
-                  : 'relative w-[104vw] max-w-[540px] h-[82vh] max-h-[710px] rounded-[42px] border-[2.5px] flex flex-col items-center justify-center overflow-hidden shadow-[0_10px_24px_rgba(0,0,0,0.42)]'
-              }
-            >
-              <EraCardArtwork id={activeWipe.id} />
+      {/* Live Reverse Time Travel Subtitle (fixed cleanly over the bottom of the screen) */}
+      {!galaxyCutReady && reverseSub && (
+        <div className="fixed bottom-12 inset-x-5 z-[435] flex justify-center pointer-events-none">
+          <p className="px-4 py-2 rounded-2xl bg-black/82 border border-amber-200/35 text-amber-50 text-[13px] font-semibold tracking-wide text-center shadow-xl max-w-[350px] backdrop-blur-sm">
+            {reverseSub}
+          </p>
+        </div>
+      )}
 
-              {!isFinal && (
-                <>
-                  <div
-                    style={{ backgroundColor: wt.cardBg, borderColor: wt.border }}
-                    className="absolute -top-5 left-[16%] w-24 h-6 rounded-t-xl border-t-[2.5px] border-l-[2.5px] border-r-[2.5px]"
-                  />
-                  <div
-                    style={{ backgroundColor: wt.cardBg, borderColor: wt.border }}
-                    className="absolute -top-5 right-[16%] w-24 h-6 rounded-t-xl border-t-[2.5px] border-l-[2.5px] border-r-[2.5px]"
-                  />
-                </>
-              )}
-
-              <div className="relative z-10 text-center px-8">
-                <div
-                  style={{ color: wt.sub }}
-                  className="text-xs sm:text-sm font-bold tracking-[0.38em] uppercase mb-3"
-                >
-                  {activeWipe.sub}
-                </div>
-                <div
-                  className={`font-black tracking-tight leading-tight drop-shadow-[0_4px_20px_rgba(0,0,0,0.55)] ${
-                    isFinal ? 'text-4xl sm:text-6xl' : 'text-5xl sm:text-7xl'
-                  }`}
-                >
-                  {activeWipe.label}
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      {/* Rapid Blink-to-Black Cut straight into Galaxy (replaces heavy crossing transition cards!) */}
+      {blinkCut && (
+        <div className="fixed inset-0 z-[445] bg-black pointer-events-none" />
+      )}
     </motion.div>
   );
 }

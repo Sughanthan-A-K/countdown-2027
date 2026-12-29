@@ -464,15 +464,22 @@ export default function OrangePlanetLanding({
   const collectedCount = SALVAGE_PARTS.reduce((acc, p) => acc + (collectedParts[p.id] ? 1 : 0), 0);
   const allPartsCollected = collectedCount === SALVAGE_PARTS.length;
 
+  // Hard 2.5s anti-spam read lock on EVERY subtitle — accidental/fast double-taps are completely ignored!
+  const SUB_LOCK_MS = 2500;
+  const subShownAtRef = useRef(0);
+
   const saySubtitle = (lines) => {
     const arr = Array.isArray(lines) ? lines.filter(Boolean) : [lines];
     if (!arr.length) return;
+    subShownAtRef.current = performance.now();
     setSubtitle(arr[0]);
     setLastSubtitle(arr[0]);
     setSubtitleQueue(arr.slice(1));
   };
 
   const dismissSubtitle = () => {
+    if (performance.now() - subShownAtRef.current < SUB_LOCK_MS) return; // blocks accidental/fast taps!
+    subShownAtRef.current = performance.now();
     if (subtitleQueue.length > 0) {
       const [next, ...rest] = subtitleQueue;
       setSubtitle(next);
@@ -539,6 +546,8 @@ export default function OrangePlanetLanding({
   const [fallReadyToGrab, setFallReadyToGrab] = useState(false);
 
   const handleChooseLanguage = (choice) => {
+    if (performance.now() - subShownAtRef.current < 800) return;
+    subShownAtRef.current = performance.now();
     setLang(choice);
     setPovPhase('grab_fall');
     setGrabTaps(0);
@@ -550,14 +559,18 @@ export default function OrangePlanetLanding({
 
   const handleAdvanceFallSub = () => {
     if (povPhase !== 'grab_fall' || fallReadyToGrab) return;
+    if (performance.now() - subShownAtRef.current < SUB_LOCK_MS) return; // enforce calm reading time!
+    subShownAtRef.current = performance.now();
     setFallSubText(LANG_TEXT[lang || 'en'].fallGrab1);
     setFallReadyToGrab(true);
   };
 
   const handleGrabMachine = () => {
     if (povPhase !== 'grab_fall') return;
+    if (performance.now() - subShownAtRef.current < 1200) return;
     const dict = LANG_TEXT[lang || 'en'];
     if (!fallReadyToGrab) {
+      subShownAtRef.current = performance.now();
       setFallSubText(dict.fallGrab1);
       setFallReadyToGrab(true);
       return;
@@ -1155,7 +1168,11 @@ export default function OrangePlanetLanding({
                   {langSubStep === 0 ? (
                     <button
                       type="button"
-                      onClick={() => setLangSubStep(1)}
+                      onClick={() => {
+                        if (performance.now() - subShownAtRef.current < 1500) return;
+                        subShownAtRef.current = performance.now();
+                        setLangSubStep(1);
+                      }}
                       className="w-full max-w-[350px] rounded-3xl bg-black/84 border border-amber-300/45 p-4 text-center shadow-[0_0_40px_rgba(0,0,0,0.82)] backdrop-blur-sm cursor-pointer transition active:scale-98"
                     >
                       <p className="text-[13px] font-semibold text-amber-50 leading-relaxed">
