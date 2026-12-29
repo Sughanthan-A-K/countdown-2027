@@ -2,6 +2,67 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import SignatureTimeMachine, { SHARED_TIMELINE_LABEL } from './SignatureTimeMachine';
 import OrangePlanetPanorama from './OrangePlanetPanorama';
+import AshKeeperEntity from './AshKeeperEntity';
+
+// 3 interactive spare parts lying around the crashed Time Machine crater (0° N)
+const SPARE_PARTS = [
+  { id: 'display', label: 'Display', short: 'DSP', desc: 'Cracked Screen' },
+  { id: 'wire',    label: 'Wire',    short: 'WIR', desc: 'Copper Coil' },
+  { id: 'antenna', label: 'Antenna', short: 'ANT', desc: 'Signal Rod' },
+];
+
+// Keeper's decoded English dialogue tree + matching alien glyph echoes
+const KEEPER_DIALOGUES = {
+  intro: {
+    alien: 'ᚺᛟ ᚲᛃᚨ ᚹᛖᛚᚺᛟᚱ · ᛊᚺᚨᚱᛞ · ᛟᛗᛖᚾ',
+    english: 'Traveler of broken clocks… You have fallen where time first learned to burn.',
+  },
+  who: {
+    label: 'Who are you?',
+    alien: 'ᚲᛖᛖᛈᛖᚱ · ᚨᛊᚺ · ᛊᛟᚢᛚ',
+    english: 'I am the Keeper of Ashes. I watched your three shards tear free in the dark above.',
+  },
+  where: {
+    label: 'Where am I?',
+    alien: 'ᛖᛗᛒᛖᚱ · ᚹᛟᚱᛚᛞ · ᛈᚨᛊᛏ',
+    english: 'The Ember World — 4 billion years before your home existed.',
+  },
+  home: {
+    label: 'How do I get home?',
+    alien: 'ᚹᚨᚲᛖ · ᛗᚨᚲᚺᛁᚾᛖ · ᚲᚨᚷᛖ',
+    english: 'First, wake the machine. Without its missing shards, the sky remains your cage.',
+  },
+};
+
+// Tiny clean inline icons for the 3 spare parts (used both on the ground & inside the inventory tray)
+function PartIcon({ id, className = 'w-5 h-5' }) {
+  if (id === 'display') {
+    return (
+      <svg viewBox="0 0 28 28" className={className}>
+        <rect x="3" y="5" width="22" height="18" rx="3" fill="#180e0a" stroke="#fbbf24" strokeWidth="1.8" />
+        <path d="M7,9 L14,15 L11,19 M14,15 L21,11" fill="none" stroke="#f59e0b" strokeWidth="1.3" strokeLinecap="round" />
+        <circle cx="21" cy="18" r="1.4" fill="#ef4444" />
+      </svg>
+    );
+  }
+  if (id === 'wire') {
+    return (
+      <svg viewBox="0 0 28 28" className={className}>
+        <path d="M5,19 C7,10 13,8 14,14 C15,20 21,18 23,9" fill="none" stroke="#fb923c" strokeWidth="2.6" strokeLinecap="round" />
+        <circle cx="5" cy="19" r="2.2" fill="#fde68a" />
+        <circle cx="23" cy="9" r="2.2" fill="#fde68a" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 28 28" className={className}>
+      <line x1="14" y1="24" x2="14" y2="8" stroke="#cbd5e1" strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="14" cy="7" r="2.6" fill="#34d399" />
+      <path d="M8,11 Q5,7 8,3 M20,11 Q23,7 20,3" fill="none" stroke="#6ee7b7" strokeWidth="1.5" strokeLinecap="round" />
+      <rect x="10" y="21" width="8" height="3.5" rx="1" fill="#7c2d12" stroke="#fdba74" strokeWidth="1" />
+    </svg>
+  );
+}
 
 // Shortest signed angle difference in radians: result ∈ [-π, π]
 const wrapRad = (angle) => {
@@ -231,7 +292,154 @@ export default function OrangePlanetLanding({
   const [landed, setLanded] = useState(false);
   const [showEntryFx, setShowEntryFx] = useState(true);
   const [compassText, setCompassText] = useState('N · 0°');
+  const [collectedParts, setCollectedParts] = useState({ display: false, wire: false, antenna: false });
+  const [encounterPhase, setEncounterPhase] = useState('exploring'); // 'exploring' | 'met_keeper' | 'building' | 'translated'
+  const [keeperVisible, setKeeperVisible] = useState(false);
+  const [keeperJustRevealed, setKeeperJustRevealed] = useState(false);
+  const [facingSouth, setFacingSouth] = useState(false);
+  const [facingNorth, setFacingNorth] = useState(true);
+  const [toastText, setToastText] = useState('');
+  const [activeDialogueKey, setActiveDialogueKey] = useState('intro');
+  const [askedKeys, setAskedKeys] = useState({});
+  const [decoding, setDecoding] = useState(false);
   const audioCtxRef = useRef(null);
+  const toastTimerRef = useRef(null);
+  const southSeenEmptyRef = useRef(false);
+  const keeperArmedRef = useRef(false);
+  const keeperRevealedRef = useRef(false);
+  const facingSouthRef = useRef(false);
+  const facingNorthRef = useRef(true);
+  const keeperAnchorRef = useRef(null);
+
+  const collectedCount =
+    (collectedParts.display ? 1 : 0) +
+    (collectedParts.wire ? 1 : 0) +
+    (collectedParts.antenna ? 1 : 0);
+  const allPartsCollected = collectedCount === 3;
+
+  const showToast = (msg, dur = 2600) => {
+    setToastText(msg);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastText(''), dur);
+  };
+
+  // Eerie low sub-bass sting + alien whisper when the Keeper suddenly appears behind you!
+  const playKeeperSting = () => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current) audioCtxRef.current = new AudioCtx();
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const now = ctx.currentTime;
+
+      // Dark haunting drop chord
+      [58, 86.5, 123].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = i === 0 ? 'sawtooth' : 'triangle';
+        osc.frequency.setValueAtTime(freq * 1.18, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.72, now + 1.6);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(i === 0 ? 0.065 : 0.035, now + 0.06);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.75);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 1.8);
+      });
+    } catch (_) {}
+  };
+
+  const playSignalChime = (freq = 640) => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current) audioCtxRef.current = new AudioCtx();
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.35, now + 0.16);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.055, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.3);
+    } catch (_) {}
+  };
+
+  const collectPart = (partId, label) => {
+    if (collectedParts[partId]) return;
+    setCollectedParts((prev) => ({ ...prev, [partId]: true }));
+    if (navigator.vibrate) navigator.vibrate(18);
+    playSignalChime(520);
+    if (encounterPhase === 'met_keeper') {
+      const rem = 2 - collectedCount;
+      showToast(
+        rem <= 0
+          ? `${label} found! Tap BUILD TRANSLATOR below.`
+          : `${label} saved for the translator (${rem} left).`,
+        2600
+      );
+    } else {
+      showToast(`${label} picked up… looks broken, maybe useful later.`, 2400);
+    }
+  };
+
+  const handleKeeperTap = () => {
+    if (encounterPhase === 'exploring') {
+      setEncounterPhase('met_keeper');
+      playKeeperSting();
+      if (navigator.vibrate) navigator.vibrate([24, 20]);
+      showToast(
+        allPartsCollected
+          ? "I can't understand him… Wait! I can build a translator!"
+          : "I can't understand a word… Wait here. Find parts near the machine!",
+        3800
+      );
+    } else if (encounterPhase === 'met_keeper') {
+      playKeeperSting();
+      showToast(
+        allPartsCollected
+          ? 'Tap BUILD TRANSLATOR to decode his language!'
+          : 'Collect Display, Wire & Antenna near the crashed machine (0° N).',
+        3200
+      );
+    }
+  };
+
+  const handleBuildTranslator = () => {
+    if (!allPartsCollected || encounterPhase !== 'met_keeper') return;
+    setEncounterPhase('building');
+    playSignalChime(440);
+    if (navigator.vibrate) navigator.vibrate([20, 40, 28]);
+    setTimeout(() => {
+      playSignalChime(780);
+      setEncounterPhase('translated');
+      setActiveDialogueKey('intro');
+      setDecoding(true);
+      setTimeout(() => setDecoding(false), 650);
+    }, 1750);
+  };
+
+  const handleSelectReply = (key) => {
+    setActiveDialogueKey(key);
+    setAskedKeys((prev) => ({ ...prev, [key]: true }));
+    setDecoding(true);
+    playSignalChime(690);
+    if (navigator.vibrate) navigator.vibrate(14);
+    setTimeout(() => setDecoding(false), 620);
+  };
+
+  useEffect(() => () => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+  }, []);
 
   // Continuous camera state (radians) mutated in RAF for buttery 60 FPS with ZERO React re-render lag
   const cameraRef = useRef({
@@ -287,6 +495,52 @@ export default function OrangePlanetLanding({
         anchor.style.visibility = visible ? 'visible' : 'hidden';
         if (visible) {
           anchor.style.transform = `translate3d(${screenX.toFixed(1)}px, ${screenY.toFixed(1)}px, 0)`;
+        }
+
+        // Track facing North (around crashed machine)
+        const nowNorth = Math.abs(dTh) < deg(48);
+        if (nowNorth !== facingNorthRef.current) {
+          facingNorthRef.current = nowNorth;
+          setFacingNorth(nowNorth);
+        }
+
+        // Track 2nd-look Keeper reveal at 180° (S) — eerily empty on 1st pass, SUDDENLY looms on 2nd pass!
+        const dSouth = wrapRad(Math.PI - cam.yaw);
+        const absSouth = Math.abs(dSouth);
+        if (!keeperRevealedRef.current) {
+          if (absSouth < deg(42)) {
+            if (!keeperArmedRef.current) {
+              southSeenEmptyRef.current = true;
+            } else {
+              keeperRevealedRef.current = true;
+              setKeeperVisible(true);
+              setKeeperJustRevealed(true);
+              setEncounterPhase((p) => (p === 'exploring' ? 'met_keeper' : p));
+              playKeeperSting();
+              if (navigator.vibrate) navigator.vibrate([40, 30, 65]);
+              setTimeout(() => setKeeperJustRevealed(false), 750);
+              showToast("I can't understand a word… Wait here! Build a translator!", 4200);
+            }
+          } else if (southSeenEmptyRef.current && absSouth > deg(72)) {
+            keeperArmedRef.current = true;
+          }
+        }
+
+        // Project Ash Keeper anchored at 180° (S)
+        const kAnchor = keeperAnchorRef.current;
+        if (kAnchor) {
+          const kX = (dSouth / hFov) * w;
+          const kVis = keeperRevealedRef.current && Math.abs(dSouth) < hFov * 0.85;
+          kAnchor.style.visibility = kVis ? 'visible' : 'hidden';
+          if (kVis) {
+            kAnchor.style.transform = `translate3d(${kX.toFixed(1)}px, ${screenY.toFixed(1)}px, 0)`;
+          }
+        }
+
+        const nowSouth = keeperRevealedRef.current && absSouth < deg(48);
+        if (nowSouth !== facingSouthRef.current) {
+          facingSouthRef.current = nowSouth;
+          setFacingSouth(nowSouth);
         }
       }
 
@@ -568,6 +822,74 @@ export default function OrangePlanetLanding({
             <circle cx="118" cy="74" r="2.2" fill="#573b2c" stroke="#1e0703" strokeWidth="0.8" />
             <circle cx="282" cy="72" r="2.0" fill="#6e3d24" stroke="#1e0703" strokeWidth="0.8" />
           </svg>
+
+          {/* 3 Collectible Spare Parts scattered around the crashed crater (0° N) */}
+          {landed && encounterPhase !== 'translated' && (
+            <>
+              {!collectedParts.display && (
+                <button
+                  type="button"
+                  aria-label="Collect cracked display"
+                  onClick={() => collectPart('display', 'Display')}
+                  className="pointer-events-auto cursor-pointer absolute left-[18%] sm:left-[26%] bottom-[13vh] z-30 flex flex-col items-center group transition active:scale-90"
+                >
+                  <span className="p-1.5 rounded-xl bg-black/55 border border-amber-300/60 shadow-[0_0_16px_rgba(251,191,36,0.45)] animate-pulse">
+                    <PartIcon id="display" className="w-6 h-6" />
+                  </span>
+                  <span className="mt-0.5 text-[8px] font-bold tracking-[0.16em] uppercase text-amber-200/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
+                    Display
+                  </span>
+                </button>
+              )}
+              {!collectedParts.wire && (
+                <button
+                  type="button"
+                  aria-label="Collect copper wire"
+                  onClick={() => collectPart('wire', 'Wire')}
+                  className="pointer-events-auto cursor-pointer absolute right-[17%] sm:right-[26%] bottom-[11.5vh] z-30 flex flex-col items-center group transition active:scale-90"
+                >
+                  <span className="p-1.5 rounded-xl bg-black/55 border border-orange-300/60 shadow-[0_0_16px_rgba(251,146,60,0.45)] animate-pulse">
+                    <PartIcon id="wire" className="w-6 h-6" />
+                  </span>
+                  <span className="mt-0.5 text-[8px] font-bold tracking-[0.16em] uppercase text-orange-200/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
+                    Wire
+                  </span>
+                </button>
+              )}
+              {!collectedParts.antenna && (
+                <button
+                  type="button"
+                  aria-label="Collect broken antenna"
+                  onClick={() => collectPart('antenna', 'Antenna')}
+                  className="pointer-events-auto cursor-pointer absolute right-[28%] sm:right-[34%] bottom-[21vh] z-30 flex flex-col items-center group transition active:scale-90"
+                >
+                  <span className="p-1.5 rounded-xl bg-black/55 border border-emerald-300/60 shadow-[0_0_16px_rgba(52,211,153,0.45)] animate-pulse">
+                    <PartIcon id="antenna" className="w-6 h-6" />
+                  </span>
+                  <span className="mt-0.5 text-[8px] font-bold tracking-[0.16em] uppercase text-emerald-200/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
+                    Antenna
+                  </span>
+                </button>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Ash Keeper Entity anchored at 180° (S) — hidden on 1st pass, SUDDENLY looms on 2nd pass! */}
+        <div
+          ref={keeperAnchorRef}
+          style={{ willChange: 'transform', visibility: keeperVisible ? 'visible' : 'hidden' }}
+          className="absolute inset-0 flex flex-col items-center justify-end pb-[17vh] pointer-events-none z-25"
+        >
+          {keeperVisible && (
+            <AshKeeperEntity
+              isRevealing={keeperJustRevealed}
+              isSpeaking={facingSouth}
+              translated={encounterPhase === 'translated'}
+              alienText={(KEEPER_DIALOGUES[activeDialogueKey] || KEEPER_DIALOGUES.intro).alien}
+              onTap={handleKeeperTap}
+            />
+          )}
         </div>
 
         {/* Fixed HUD: Back to Galaxy, live 360° compass, Up/Down tilt, Left/Right continuous turn arrows */}
@@ -638,6 +960,133 @@ export default function OrangePlanetLanding({
             >
               ›
             </button>
+
+            {/* Subtle Center Toast Message */}
+            {toastText && (
+              <div className="fixed top-16 inset-x-4 z-40 flex justify-center pointer-events-none">
+                <div className="px-4 py-1.5 rounded-full bg-black/75 border border-amber-300/35 text-amber-100 text-[11px] font-medium tracking-wide text-center shadow-lg max-w-[340px]">
+                  {toastText}
+                </div>
+              </div>
+            )}
+
+            {/* Compact Mobile Bottom Inventory Tray (before Translator is built) */}
+            {encounterPhase !== 'translated' && encounterPhase !== 'building' && (
+              <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-3 py-2 rounded-2xl bg-black/68 border border-amber-200/25 backdrop-blur-sm shadow-[0_10px_28px_rgba(0,0,0,0.75)]">
+                {SPARE_PARTS.map((part) => {
+                  const has = collectedParts[part.id];
+                  return (
+                    <div
+                      key={part.id}
+                      className={`w-11 h-11 rounded-xl border flex flex-col items-center justify-center transition ${
+                        has
+                          ? 'bg-amber-950/55 border-amber-300/65 shadow-[0_0_12px_rgba(251,191,36,0.28)]'
+                          : 'bg-black/45 border-white/12 opacity-55'
+                      }`}
+                    >
+                      <PartIcon id={part.id} className={`w-5 h-5 ${has ? 'opacity-100' : 'opacity-35 grayscale'}`} />
+                      <span className="text-[7px] font-bold tracking-[0.12em] uppercase text-amber-100/80 mt-0.5">
+                        {part.short}
+                      </span>
+                    </div>
+                  );
+                })}
+
+                {encounterPhase === 'met_keeper' && allPartsCollected ? (
+                  <button
+                    type="button"
+                    onClick={handleBuildTranslator}
+                    className="ml-1 px-3 py-2 rounded-xl bg-gradient-to-b from-amber-400 to-orange-600 text-black font-black text-[10px] tracking-[0.14em] uppercase shadow-[0_0_18px_rgba(251,191,36,0.65)] cursor-pointer transition active:scale-95 animate-pulse"
+                  >
+                    Build<br />Translator
+                  </button>
+                ) : (
+                  <div className="ml-1 text-[8px] font-mono uppercase tracking-[0.14em] text-amber-100/60 leading-tight px-1">
+                    {collectedCount}/3<br />Parts
+                    {encounterPhase === 'met_keeper' && !facingNorth && !allPartsCollected && (
+                      <span className="block text-amber-300/90 mt-0.5">↺ 0° N</span>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 1.75s Tactile Translator Assembly Overlay */}
+            {encounterPhase === 'building' && (
+              <div className="fixed inset-0 z-50 bg-black/75 flex flex-col items-center justify-center px-6">
+                <div className="flex items-center gap-4 mb-5">
+                  <motion.div
+                    initial={{ x: -36, opacity: 0.4, rotate: -18 }}
+                    animate={{ x: 0, opacity: 1, rotate: 0 }}
+                    transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                    className="p-2.5 rounded-2xl bg-amber-950/70 border border-amber-300/70 shadow-[0_0_24px_rgba(251,191,36,0.45)]"
+                  >
+                    <PartIcon id="display" className="w-9 h-9" />
+                  </motion.div>
+                  <motion.div
+                    initial={{ y: 28, opacity: 0.4 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ duration: 0.7, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+                    className="p-2.5 rounded-2xl bg-orange-950/70 border border-orange-300/70 shadow-[0_0_24px_rgba(251,146,60,0.45)]"
+                  >
+                    <PartIcon id="wire" className="w-9 h-9" />
+                  </motion.div>
+                  <motion.div
+                    initial={{ x: 36, opacity: 0.4, rotate: 18 }}
+                    animate={{ x: 0, opacity: 1, rotate: 0 }}
+                    transition={{ duration: 0.7, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                    className="p-2.5 rounded-2xl bg-emerald-950/70 border border-emerald-300/70 shadow-[0_0_24px_rgba(52,211,153,0.45)]"
+                  >
+                    <PartIcon id="antenna" className="w-9 h-9" />
+                  </motion.div>
+                </div>
+                <div className="text-xs font-mono font-bold tracking-[0.28em] uppercase text-emerald-300 animate-pulse">
+                  Linking Signal Translator…
+                </div>
+              </div>
+            )}
+
+            {/* Live Cracked Handheld Signal Translator HUD + 3 Reply Options */}
+            {encounterPhase === 'translated' && (() => {
+              const line = KEEPER_DIALOGUES[activeDialogueKey] || KEEPER_DIALOGUES.intro;
+              return (
+                <div className="fixed bottom-3 inset-x-3 z-40 max-w-[380px] mx-auto rounded-2xl bg-black/82 border border-emerald-400/45 p-3 shadow-[0_0_28px_rgba(16,185,129,0.25)] backdrop-blur-sm">
+                  <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-emerald-400/20">
+                    <span className="flex items-center gap-1.5 text-[9px] font-mono font-bold tracking-[0.22em] uppercase text-emerald-300">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      Signal Translator · {facingSouth ? 'Locked' : 'Turn 180° S'}
+                    </span>
+                    <span className="text-[8px] font-mono text-amber-200/70 tracking-wider">EN</span>
+                  </div>
+                  <p className="text-[11px] font-mono text-emerald-100/95 leading-snug min-h-[34px]">
+                    {decoding ? line.alien : `"${line.english}"`}
+                  </p>
+                  <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+                    {['who', 'where', 'home'].map((k) => {
+                      const opt = KEEPER_DIALOGUES[k];
+                      const active = activeDialogueKey === k;
+                      const done = askedKeys[k];
+                      return (
+                        <button
+                          key={k}
+                          type="button"
+                          onClick={() => handleSelectReply(k)}
+                          className={`px-2 py-2 rounded-xl border text-[9px] font-bold leading-tight cursor-pointer transition active:scale-95 ${
+                            active
+                              ? 'bg-emerald-500/25 border-emerald-300/80 text-emerald-100'
+                              : done
+                                ? 'bg-white/5 border-white/15 text-amber-100/65 hover:bg-white/10'
+                                : 'bg-amber-950/35 border-amber-300/35 text-amber-100/90 hover:bg-amber-900/45'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
           </>
         )}
       </motion.div>
