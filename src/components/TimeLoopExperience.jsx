@@ -41,19 +41,19 @@ const FLY_ORIGINS = [
 const CLOCKS_ALL_ON = { left: true, right: true, outer: true };
 const CLOCKS_ALL_OFF = { left: false, right: false, outer: false };
 
-// Smoothly accelerating per-era speed ramp — tuned to keep mobile JS main-thread crisp & stutter-free!
+// Slow-to-fast card speed ramp — first cards visibly land one-by-one, then accelerate smoothly!
 const getCardDelayMs = (cardIndex, eraId = 'present') => {
   if (eraId === 'present') {
-    if (cardIndex === 1) return 300;
-    if (cardIndex === 2) return 235;
-    if (cardIndex === 3) return 190;
-    if (cardIndex === 4) return 160;
-    if (cardIndex === 5) return 142;
-    return 132;
+    if (cardIndex === 1) return 950;
+    if (cardIndex === 2) return 680;
+    if (cardIndex === 3) return 480;
+    if (cardIndex === 4) return 330;
+    if (cardIndex === 5) return 220;
+    return 155;
   }
-  if (eraId === '20c') return Math.max(118, 136 - (cardIndex % 10) * 2);
-  if (eraId === 'renaissance') return Math.max(106, 122 - (cardIndex % 10) * 2);
-  if (eraId === 'ancient') return Math.max(96, 110 - (cardIndex % 10) * 2);
+  if (eraId === '20c') return Math.max(125, 150 - (cardIndex % 8) * 3);
+  if (eraId === 'renaissance') return Math.max(106, 125 - (cardIndex % 8) * 3);
+  if (eraId === 'ancient') return Math.max(96, 110 - (cardIndex % 8) * 2);
   if (eraId === 'ice') return 90;
   if (eraId === 'dino') return 82;
   return 78;
@@ -1445,7 +1445,7 @@ export default function TimeLoopExperience({
     deckStopRef.current = false;
     setEraId('present');
     setCards([makeNextCard(0, 'present', 0)]);
-    setReverseSub('What is happening here?');
+    setReverseSub(''); // No subtitle right away — let the backlight reveal speak first!
     setBlinkCut(false);
     setLightningOn(false);
     setFloating4BCard('idle');
@@ -1512,30 +1512,33 @@ export default function TimeLoopExperience({
       events.push({ atMs: ms, fn, done: false });
     };
 
-    // Instant flash of light + stable Time Machine behind Dec 31 (NO front/back jumps!)
+    // 0.0s -> 1.4s: Bright backlight thunder flash reveals STATIONARY Time Machine behind Dec 31 (clocks OFF!)
     playGlitchDisturbance();
     setTmInFront(false);
     setTmLeverDown(true);
-    setLightningOn(true);
-    if (navigator.vibrate) navigator.vibrate([18, 28]);
+    setLightningOn(true); // bright thunder backlight flash!
+    if (navigator.vibrate) navigator.vibrate([16, 22]);
+    schedule(360, () => setLightningOn(false));
 
-    // Brief opening flash & lever snaps up cleanly while Time Machine stays stable behind Dec 31
-    schedule(260, () => setLightningOn(false));
-    schedule(420, () => {
+    // 1.4s -> 5.0s: Clocks begin spinning backwards + thunder flashes + gentle shake begins + first subtitles!
+    schedule(1400, () => {
       setTmLeverDown(false);
       setIntroPhase('activate');
       playMachineActivate();
     });
+    schedule(2150, () => setLightningOn(true));
+    schedule(2360, () => setLightningOn(false));
+    schedule(2950, () => setReverseSub('What is happening here?'));
+    schedule(3800, () => setLightningOn(true));
+    schedule(3980, () => setLightningOn(false));
+    schedule(4650, () => setReverseSub('What is spinning behind the card…?'));
 
-    // FULL 5 SECONDS on Dec 31 (NO card refill yet!) — clocks spin backwards behind card
-    schedule(2400, () => setReverseSub('What is that behind the card…?'));
-
-    // Progressive accelerating recursive deck spawner (starts at 5.0s: slow -> gradually fast!)
+    // Slow -> fast card refill (~11.5s refill: 5.0s -> 16.5s) with real thunder flashes & quick blinks!
     const LAUNCH_DELAY_MS = 5000;
     const spawnNextCard = (firstImmediate = false) => {
       if (cancelled || paused || deckStopRef.current) return;
       const nextIdx = cardIdxRef.current + 1;
-      const delay = firstImmediate ? 180 : getCardDelayMs(nextIdx, eraIdRef.current);
+      const delay = firstImmediate ? 680 : getCardDelayMs(nextIdx, eraIdRef.current);
       deckTimerRef.current = setTimeout(() => {
         if (cancelled || paused || deckStopRef.current) return;
         cardIdxRef.current = nextIdx;
@@ -1546,28 +1549,25 @@ export default function TimeLoopExperience({
       }, delay);
     };
 
-    // 5.0s: Blink flash -> Lightning storm + mild earthquake + gradual slow->fast card refill!
-    schedule(LAUNCH_DELAY_MS - 120, () => setBlinkCut(true));
     schedule(LAUNCH_DELAY_MS, () => {
-      setBlinkCut(false);
       setIntroPhase('reversing');
-      setLightningOn(true);
-      setReverseSub('The clocks are spinning fast!');
       playTransitionWhoosh(1.0);
       spawnNextCard(true);
     });
 
-    schedule(7500, () => setReverseSub('Is that a Time Machine?!'));
-    schedule(9900, () => setReverseSub('Oh my God… hold on!'));
+    // Natural simple hero subtitles as cards accelerate
+    schedule(8200,  () => setReverseSub('Why are the cards going backwards?!'));
+    schedule(11700, () => setReverseSub('Is that a Time Machine?!'));
+    schedule(14500, () => setReverseSub('Oh my God… hold on!'));
 
-    // Rapid era progression directly on the gently shaking deck cards
+    // Smooth era progression across the 11.5s refill
     const FAST_ERAS = [
-      { id: '20c',         atMs: 6350 },
-      { id: 'renaissance', atMs: 7500 },
-      { id: 'ancient',     atMs: 8650 },
-      { id: 'ice',         atMs: 9700 },
-      { id: 'dino',        atMs: 10650 },
-      { id: 'earth',       atMs: 11500 },
+      { id: '20c',         atMs: 8400 },
+      { id: 'renaissance', atMs: 10000 },
+      { id: 'ancient',     atMs: 11500 },
+      { id: 'ice',         atMs: 13000 },
+      { id: 'dino',        atMs: 14300 },
+      { id: 'earth',       atMs: 15450 },
     ];
     FAST_ERAS.forEach(({ id, atMs }) => {
       schedule(atMs, () => {
@@ -1578,20 +1578,22 @@ export default function TimeLoopExperience({
       });
     });
 
-    // Periodic flicker-blinks during lightning storm -> 2.5s FULL BLACK SCREEN -> crisp Galaxy!
-    schedule(7150,  () => setBlinkCut(true));
-    schedule(7270,  () => setBlinkCut(false));
-    schedule(8950,  () => setBlinkCut(true));
-    schedule(9080,  () => setBlinkCut(false));
-    schedule(10450, () => setBlinkCut(true));
-    schedule(10590, () => setBlinkCut(false));
-    schedule(11450, () => setBlinkCut(true));
-    schedule(11600, () => setBlinkCut(false));
-    schedule(11950, () => setBlinkCut(true));
-    schedule(12080, () => setBlinkCut(false));
-    schedule(12220, () => {
-      setBlinkCut(true);
-      setLightningOn(false);
+    // Periodic bright thunder flashes + random quick black blinks every ~2–3s during refill
+    const thunderPulses = [6150, 7950, 9950, 11850, 13450, 14950, 15950];
+    thunderPulses.forEach((ms) => {
+      schedule(ms, () => setLightningOn(true));
+      schedule(ms + 210, () => setLightningOn(false));
+    });
+
+    const blinkPulses = [7250, 10850, 13900, 15600];
+    blinkPulses.forEach((ms) => {
+      schedule(ms, () => setBlinkCut(true));
+      schedule(ms + 130, () => setBlinkCut(false));
+    });
+
+    // Final bright thunder flash -> 2.2s FULL BLACK SCREEN -> crisp Galaxy flow!
+    schedule(16450, () => {
+      setLightningOn(true);
       deckStopRef.current = true;
       if (deckTimerRef.current) {
         clearTimeout(deckTimerRef.current);
@@ -1599,8 +1601,11 @@ export default function TimeLoopExperience({
       }
       setReverseSub('');
     });
-    // Open Galaxy after 2.5s tense black screen — "4 Billion Years Ago" card floats ALL the way off right edge!
-    schedule(14720, () => {
+    schedule(16850, () => {
+      setLightningOn(false);
+      setBlinkCut(true);
+    });
+    schedule(19050, () => {
       setGalaxyCutReady(true);
       setEraId('cosmos');
       setFlightReady(false);
@@ -1608,16 +1613,14 @@ export default function TimeLoopExperience({
       setInstalledCrystals({ hex: true, circle: true, tri: true });
       setMachinePower('full');
       setFloating4BCard('idle');
-      setLightningOn(true); // Sparks stay briefly in Galaxy as battery drains & calms down!
       setBlinkCut(false);
     });
-    schedule(14850, () => {
+    schedule(19180, () => {
       measurePlanets();
       startCrashSequence(0);
     });
-    schedule(15350, () => setFloating4BCard('floating'));
-    schedule(19800, () => setLightningOn(false)); // Electric arcs calm down as battery drains dead!
-    schedule(21650, () => setFloating4BCard('gone'));
+    schedule(19700, () => setFloating4BCard('floating'));
+    schedule(26000, () => setFloating4BCard('gone'));
 
     const handleVisibilityChange = () => {
       if (cancelled) return;
@@ -2523,7 +2526,7 @@ export default function TimeLoopExperience({
               batteryLevel={dec31BatteryLevel}
               timelineLabel={dec31TimelineLabel}
               leverPulled={tmLeverDown}
-              clocksRunning={introPhase === 'glitch' && tmLeverDown ? CLOCKS_ALL_OFF : CLOCKS_ALL_ON}
+              clocksRunning={introPhase === 'glitch' ? CLOCKS_ALL_OFF : CLOCKS_ALL_ON}
               revealOpacity={machineRevealOpacity}
               accentColor={activeTheme.clock}
               dimFlicker={introPhase === 'glitch' && !tmInFront}
@@ -2548,21 +2551,15 @@ export default function TimeLoopExperience({
         </div>
       )}
 
-      {/* Crackling Electric Lightning Arcs (stays on during reverse storm & calms down in Galaxy as battery drains!) */}
+      {/* Real Bright Thunder Light Flash behind & across the screen (NO thin zigzag lines!) */}
       {lightningOn && enteredPlanetIdx === null && (
-        <div className="fixed inset-0 z-[412] pointer-events-none overflow-hidden">
-          <svg
-            viewBox="0 0 390 844"
-            preserveAspectRatio="none"
-            className="w-full h-full"
-            style={{ animation: 'tl-bolt-flash 0.9s steps(1, end) infinite' }}
-          >
-            <path d="M58,120 L92,210 L68,242 L116,356" fill="none" stroke="#93c5fd" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M332,148 L294,242 L318,274 L272,390" fill="none" stroke="#fde68a" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M90,620 L132,540 L108,510 L146,430" fill="none" stroke="#7dd3fc" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M308,650 L268,560 L288,526 L248,448" fill="none" stroke="#fef08a" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </div>
+        <div
+          className="fixed inset-0 z-[412] pointer-events-none"
+          style={{
+            background:
+              'radial-gradient(circle at 50% 44%, rgba(255,255,255,0.92) 0%, rgba(254,243,199,0.68) 28%, rgba(191,219,254,0.34) 62%, rgba(255,255,255,0.12) 100%)',
+          }}
+        />
       )}
 
       {/* Earthquake-Shaking Rapid Pouring Card Stack */}
@@ -2570,11 +2567,9 @@ export default function TimeLoopExperience({
         <div
           style={{
             animation:
-              introPhase === 'glitch'
-                ? 'tl-dec31-disturb 0.62s ease-in-out'
-                : lightningOn
-                  ? 'tl-earthquake 0.28s linear infinite'
-                  : undefined,
+              introPhase === 'reversing'
+                ? 'tl-earthquake 0.28s linear infinite'
+                : undefined,
           }}
           className="relative z-10 w-full max-w-[400px] h-[60vh] min-h-[450px] flex items-center justify-center"
         >
