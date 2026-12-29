@@ -19,11 +19,10 @@ const COMPASS_LABELS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 // Full bilingual script — simple basic English & natural Tanglish (key sci-fi words stay English!)
 const LANG_TEXT = {
   en: {
-    langPrompt: 'Oh no… my language is fading! Which language should I remember?',
-    fallIntro: 'Oh no… Oh my God! We are falling!',
-    fallGrab1: 'The Time Machine is drifting away… tap to grab it!',
-    fallGrab2: 'Closer! Tap again to hold it tight!',
-    fallImpact: 'Oh my God… we are going to crash!',
+    fallIntro: 'The Time Machine is glitching away! If I lose it, I can never go home…',
+    fallGrab1: 'I need to grab it before it disappears!',
+    fallGrab2: 'It is coming closer… hold on a little more!',
+    fallImpact: 'Got it! Oh my God… we are going to crash!',
     wake1: 'What happened here?',
     wake2: 'How did I land on this planet? What is this place?',
     wake3: 'Is that… my Time Machine? Let me check it.',
@@ -51,14 +50,12 @@ const LANG_TEXT = {
     transTurn: 'Turn 180° S',
     transReady: 'Alien voice locked. Ready to talk.',
     transHint: 'Turn to the hooded traveler (180° S) to translate.',
-    tapNext: 'Tap ›',
   },
   tanglish: {
-    langPrompt: 'Oh no… en language marakkuthu! Entha language-ah nyabagam vachikalaam?',
-    fallIntro: 'Oh no… Oh my God! Namma vilurom!',
-    fallGrab1: 'Time Machine thalli poguthu… try panni pidikkalaam, tap pannunga!',
-    fallGrab2: 'Kitta vanthuduchu! Innoru thadava tap panni tight-aa pidichikalaam!',
-    fallImpact: 'Oh my God… crash aaga poguthu!',
+    fallIntro: 'Time Machine glitch aagi maraiyuthu! Itha miss panna veetuku poga mudiyathu…',
+    fallGrab1: 'Maranjudurathukku munnadi atha kattiya pidikkanum!',
+    fallGrab2: 'Kitta varuthu… innum konjam tight-aa pidichikalaam!',
+    fallImpact: 'Pidichiten! Oh my God… crash aaga poguthu!',
     wake1: 'Inga enna nadanthuchu?',
     wake2: 'Naan eppadi intha planet-ku vanthen? Ithu enna edam?',
     wake3: 'Athu… ennoda Time Machine-aa? Check panni paapom.',
@@ -86,7 +83,6 @@ const LANG_TEXT = {
     transTurn: '180° S Thirumbunga',
     transReady: 'Alien voice lock aayiduchu. Pesa ready.',
     transHint: 'Translate panna antha traveler (180° S) pakkam thirumbunga.',
-    tapNext: 'Tap ›',
   },
 };
 
@@ -428,13 +424,10 @@ export default function OrangePlanetLanding({
   const [showEntryFx, setShowEntryFx] = useState(true);
   const [compassText, setCompassText] = useState('N · 0°');
 
-  // Smart Subtitle Queue (min 3s read protection, tap-to-dismiss after 3s, ↺ replay last line!)
+  // Calm user-paced subtitle queue (NEVER auto-skips! Stays until user taps!)
+  const [subtitleQueue, setSubtitleQueue] = useState([]);
   const [subtitle, setSubtitle] = useState('');
   const [lastSubtitle, setLastSubtitle] = useState('');
-  const [canDismissSub, setCanDismissSub] = useState(false);
-  const subMinTimerRef = useRef(null);
-  const subAutoTimerRef = useRef(null);
-
   const [collectedParts, setCollectedParts] = useState({
     display: false,
     mic: false,
@@ -471,26 +464,23 @@ export default function OrangePlanetLanding({
   const collectedCount = SALVAGE_PARTS.reduce((acc, p) => acc + (collectedParts[p.id] ? 1 : 0), 0);
   const allPartsCollected = collectedCount === SALVAGE_PARTS.length;
 
-  const saySubtitle = (line, autoDur = 4500) => {
-    if (subMinTimerRef.current) clearTimeout(subMinTimerRef.current);
-    if (subAutoTimerRef.current) clearTimeout(subAutoTimerRef.current);
-    setSubtitle(line);
-    setLastSubtitle(line);
-    setCanDismissSub(false);
-    // Min 3.0s read-protection so players never accidentally skip before reading!
-    subMinTimerRef.current = setTimeout(() => setCanDismissSub(true), 3000);
-    // Auto-clear cleanly after ~4.5s (length-aware)
-    subAutoTimerRef.current = setTimeout(() => {
-      setSubtitle('');
-      setCanDismissSub(false);
-    }, Math.max(3800, autoDur));
+  const saySubtitle = (lines) => {
+    const arr = Array.isArray(lines) ? lines.filter(Boolean) : [lines];
+    if (!arr.length) return;
+    setSubtitle(arr[0]);
+    setLastSubtitle(arr[0]);
+    setSubtitleQueue(arr.slice(1));
   };
 
   const dismissSubtitle = () => {
-    if (!canDismissSub) return; // enforces min 3s read time!
-    if (subAutoTimerRef.current) clearTimeout(subAutoTimerRef.current);
-    setSubtitle('');
-    setCanDismissSub(false);
+    if (subtitleQueue.length > 0) {
+      const [next, ...rest] = subtitleQueue;
+      setSubtitle(next);
+      setLastSubtitle(next);
+      setSubtitleQueue(rest);
+    } else {
+      setSubtitle('');
+    }
   };
 
   const playTone = (freq, endFreq = freq, dur = 0.25, type = 'sine', vol = 0.055) => {
@@ -544,31 +534,36 @@ export default function OrangePlanetLanding({
     } catch (_) {}
   };
 
-  const [langSubStep, setLangSubStep] = useState(0); // 0: "Oh no…" -> 1: "Which language?" + buttons
+  const [langSubStep, setLangSubStep] = useState(0); // 0: "My mind is glitching…" -> 1: "Which language?" + buttons
   const [fallSubText, setFallSubText] = useState('');
-
-  useEffect(() => {
-    if (povPhase !== 'lang_pick') return undefined;
-    const t1 = setTimeout(() => setLangSubStep(1), 1650);
-    return () => clearTimeout(t1);
-  }, [povPhase]);
+  const [fallReadyToGrab, setFallReadyToGrab] = useState(false);
 
   const handleChooseLanguage = (choice) => {
     setLang(choice);
     setPovPhase('grab_fall');
     setGrabTaps(0);
+    setFallReadyToGrab(false);
     playTone(choice === 'en' ? 520 : 460, 680, 0.2, 'sine', 0.05);
     if (navigator.vibrate) navigator.vibrate(14);
-    const dict = LANG_TEXT[choice];
-    setFallSubText(dict.fallIntro);
-    wakeTimersRef.current.push(setTimeout(() => setFallSubText(dict.fallGrab1), 2200));
+    setFallSubText(LANG_TEXT[choice].fallIntro);
+  };
+
+  const handleAdvanceFallSub = () => {
+    if (povPhase !== 'grab_fall' || fallReadyToGrab) return;
+    setFallSubText(LANG_TEXT[lang || 'en'].fallGrab1);
+    setFallReadyToGrab(true);
   };
 
   const handleGrabMachine = () => {
     if (povPhase !== 'grab_fall') return;
+    const dict = LANG_TEXT[lang || 'en'];
+    if (!fallReadyToGrab) {
+      setFallSubText(dict.fallGrab1);
+      setFallReadyToGrab(true);
+      return;
+    }
     const next = grabTaps + 1;
     setGrabTaps(next);
-    const dict = LANG_TEXT[lang || 'en'];
     playTone(320 + next * 120, 480 + next * 120, 0.2, 'triangle', 0.055);
     if (navigator.vibrate) navigator.vibrate([22, 18]);
 
@@ -578,14 +573,12 @@ export default function OrangePlanetLanding({
     }
 
     if (next >= 2) {
-      // Held tight -> crash straight down -> 3s BLACKOUT -> wake lying on back staring UP at the 5 sky planets -> stand up!
       setPovPhase('crashing');
       setFallSubText(dict.fallImpact);
       const at = (ms, fn) => wakeTimersRef.current.push(setTimeout(fn, ms));
 
       at(2100, () => {
         setPovPhase('impact');
-        // Start camera lying flat on back staring UP at the starry sky & 5 planets!
         cameraRef.current.pitch = deg(36);
         cameraRef.current.targetPitch = deg(36);
         setLanded(true);
@@ -593,23 +586,17 @@ export default function OrangePlanetLanding({
         playImpactThump();
         if (navigator.vibrate) navigator.vibrate([95, 50, 60]);
       });
-      // ~3 full seconds tense black screen before eyelids blink open!
       at(5100, () => setPovPhase('blink1'));
       at(5550, () => setPovPhase('blink1_close'));
       at(6150, () => setPovPhase('blink2'));
       at(6600, () => setPovPhase('blink2_close'));
-      at(7150, () => {
-        setPovPhase('standing');
-        saySubtitle(dict.wake1, 3800);
-      });
-      // Slowly rise up from staring at the sky -> looking straight ahead at the wrecked Time Machine!
+      at(7150, () => setPovPhase('standing'));
       at(8300, () => {
         cameraRef.current.targetPitch = 0;
         setPovPhase('awake');
         setShowEntryFx(false);
+        saySubtitle([dict.wake1, dict.wake2, dict.wake3]);
       });
-      at(11400, () => saySubtitle(dict.wake2, 4200));
-      at(16000, () => saySubtitle(dict.wake3, 4400));
     }
   };
 
@@ -660,8 +647,6 @@ export default function OrangePlanetLanding({
 
   useEffect(() => () => {
     wakeTimersRef.current.forEach(clearTimeout);
-    if (subMinTimerRef.current) clearTimeout(subMinTimerRef.current);
-    if (subAutoTimerRef.current) clearTimeout(subAutoTimerRef.current);
     if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
   }, []);
 
@@ -810,6 +795,16 @@ export default function OrangePlanetLanding({
         @keyframes fall-drift {
           0%, 100% { transform: translate3d(-18px, -8px, 0) rotate(-14deg) scale(0.52); }
           50%      { transform: translate3d(22px, 14px, 0) rotate(12deg) scale(0.56); }
+        }
+        @keyframes tm-glitch-fade {
+          0%, 42%, 100% { opacity: 0.92; }
+          46%           { opacity: 0.14; }
+          52%           { opacity: 0.85; }
+          64%           { opacity: 0.95; }
+          69%           { opacity: 0.08; }
+          76%           { opacity: 0.88; }
+          88%           { opacity: 0.25; }
+          93%           { opacity: 0.92; }
         }
         .op-world-paused,
         .op-world-paused * {
@@ -1008,7 +1003,7 @@ export default function OrangePlanetLanding({
               </div>
             )}
 
-            {/* Smart Fixed-Viewport Subtitle Bar (min 3s read lock, tap to dismiss, ↺ replay!) */}
+            {/* Calm Tap-to-Advance Subtitle Bar (NO auto-rush, NO "Tap ›" badge!) */}
             {subtitle && encounterPhase !== 'building' && (
               <div className="fixed bottom-14 inset-x-4 z-40 flex justify-center pointer-events-none">
                 <button
@@ -1016,10 +1011,7 @@ export default function OrangePlanetLanding({
                   onClick={dismissSubtitle}
                   className="pointer-events-auto cursor-pointer px-4 py-2.5 rounded-2xl bg-black/82 border border-amber-200/30 text-amber-50 text-[12px] font-medium leading-snug text-center max-w-[360px] shadow-xl backdrop-blur-sm transition active:scale-98"
                 >
-                  <span>{subtitle}</span>
-                  {canDismissSub && (
-                    <span className="ml-2 text-[10px] font-mono text-amber-300/85 uppercase">{t.tapNext}</span>
-                  )}
+                  {subtitle}
                 </button>
               </div>
             )}
@@ -1118,7 +1110,7 @@ export default function OrangePlanetLanding({
                 />
               ))}
 
-              {/* Falling Time Machine stays visible IN THE BACKGROUND during BOTH language pick & grab steps! */}
+              {/* Falling, Glitching Time Machine fades IN/OUT in the background until grabbed tightly! */}
               <div className="fixed inset-0 flex flex-col items-center justify-center z-[57] pointer-events-none">
                 <motion.button
                   type="button"
@@ -1133,14 +1125,15 @@ export default function OrangePlanetLanding({
                   }
                   transition={{ type: 'spring', stiffness: 180, damping: 16 }}
                   style={{
-                    opacity: povPhase === 'lang_pick' ? 0.68 : 1,
                     animation:
-                      povPhase === 'lang_pick' || (grabTaps === 0 && povPhase === 'grab_fall')
-                        ? 'fall-drift 2.6s ease-in-out infinite'
-                        : undefined,
+                      povPhase === 'crashing'
+                        ? undefined
+                        : povPhase === 'grab_fall' && grabTaps === 1
+                          ? 'tm-glitch-fade 2.1s steps(1, end) infinite'
+                          : 'fall-drift 2.6s ease-in-out infinite, tm-glitch-fade 1.65s steps(1, end) infinite',
                   }}
                   className={`${
-                    povPhase === 'grab_fall' ? 'pointer-events-auto cursor-pointer animate-pulse' : 'pointer-events-none'
+                    povPhase === 'grab_fall' ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
                   } flex items-center justify-center`}
                 >
                   <SignatureTimeMachine
@@ -1156,53 +1149,63 @@ export default function OrangePlanetLanding({
                 </motion.button>
               </div>
 
-              {/* Step 1: Step-by-step fading language subtitle -> English / Tanglish choice (over falling Time Machine!) */}
+              {/* Step 1: Calm user-paced fading memory/language subtitle -> English / Tanglish choice */}
               {povPhase === 'lang_pick' && (
                 <div className="fixed bottom-12 inset-x-5 flex flex-col items-center gap-3 z-[58] pointer-events-auto">
-                  <div className="w-full max-w-[350px] rounded-3xl bg-black/82 border border-amber-300/45 p-4 text-center shadow-[0_0_40px_rgba(0,0,0,0.82)] backdrop-blur-sm">
-                    {langSubStep === 0 ? (
+                  {langSubStep === 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setLangSubStep(1)}
+                      className="w-full max-w-[350px] rounded-3xl bg-black/84 border border-amber-300/45 p-4 text-center shadow-[0_0_40px_rgba(0,0,0,0.82)] backdrop-blur-sm cursor-pointer transition active:scale-98"
+                    >
                       <p className="text-[13px] font-semibold text-amber-50 leading-relaxed">
-                        Oh no… my language is fading!
+                        My mind is glitching… I am forgetting who I am!
                         <span className="block text-[11px] font-medium text-amber-200/85 mt-1">
-                          Oh no… en language marakkuthu!
+                          En mind glitch aaguthu… naan yaarune marakkuthu!
                         </span>
                       </p>
-                    ) : (
-                      <>
-                        <p className="text-[12.5px] font-semibold text-amber-50 leading-relaxed mb-1">
-                          Which language should I remember?
-                        </p>
-                        <p className="text-[11px] font-medium text-amber-200/85 leading-relaxed mb-3.5">
-                          Entha language-ah nyabagam vachikalaam?
-                        </p>
-                        <div className="grid grid-cols-2 gap-2.5">
-                          <button
-                            type="button"
-                            onClick={() => handleChooseLanguage('en')}
-                            className="py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-black text-[12px] tracking-wider uppercase cursor-pointer transition active:scale-95"
-                          >
-                            English
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleChooseLanguage('tanglish')}
-                            className="py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-400 text-black font-black text-[12px] tracking-wider uppercase cursor-pointer transition active:scale-95"
-                          >
-                            Tanglish
-                          </button>
-                        </div>
-                      </>
-                    )}
-                  </div>
+                    </button>
+                  ) : (
+                    <div className="w-full max-w-[350px] rounded-3xl bg-black/84 border border-amber-300/45 p-4 text-center shadow-[0_0_40px_rgba(0,0,0,0.82)] backdrop-blur-sm">
+                      <p className="text-[12.5px] font-semibold text-amber-50 leading-relaxed mb-1">
+                        I am forgetting my language… which one should I remember?
+                      </p>
+                      <p className="text-[11px] font-medium text-amber-200/85 leading-relaxed mb-3.5">
+                        En language-eh marakkuthu… etha naan nyabagam vachikalaam?
+                      </p>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => handleChooseLanguage('en')}
+                          className="py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-black text-[12px] tracking-wider uppercase cursor-pointer transition active:scale-95"
+                        >
+                          English
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleChooseLanguage('tanglish')}
+                          className="py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-400 text-black font-black text-[12px] tracking-wider uppercase cursor-pointer transition active:scale-95"
+                        >
+                          Tanglish
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
-              {/* Step 2: Natural Grab-the-Machine subtitle */}
+              {/* Step 2: Calm natural Grab-the-Machine subtitle */}
               {(povPhase === 'grab_fall' || povPhase === 'crashing') && (
                 <div className="fixed bottom-16 inset-x-5 flex justify-center z-[58]">
-                  <p className="px-4 py-2.5 rounded-2xl bg-black/80 border border-amber-300/45 text-amber-50 text-[13px] font-semibold tracking-wide text-center shadow-xl max-w-[350px]">
-                    {fallSubText || t.fallGrab1}
-                  </p>
+                  <button
+                    type="button"
+                    onClick={handleAdvanceFallSub}
+                    className={`px-4 py-2.5 rounded-2xl bg-black/82 border border-amber-300/45 text-amber-50 text-[13px] font-semibold tracking-wide text-center shadow-xl max-w-[350px] ${
+                      povPhase === 'grab_fall' && !fallReadyToGrab ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
+                    }`}
+                  >
+                    {fallSubText || t.fallIntro}
+                  </button>
                 </div>
               )}
             </>

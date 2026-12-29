@@ -1937,6 +1937,9 @@ export default function TimeLoopExperience({
               'radial-gradient(ellipse at 52% 48%, rgba(30,27,75,0.65) 0%, rgba(7,10,28,0.96) 55%, #010208 100%)',
           }}
         >
+          {/* Full-bleed viewport Galaxy Sky stays OUTSIDE the zoom wrapper so zooming NEVER cuts off the sky edge! */}
+          <GalaxySky paused={galaxyPaused} />
+
           {/* GPU-Accelerated Camera Zoom Wrapper — smoothly pulls viewer WITH the falling Time Machine into Orange! */}
           <motion.div
             animate={cameraTarget}
@@ -1952,7 +1955,6 @@ export default function TimeLoopExperience({
             }}
             className={`absolute inset-0 w-full h-full ${galaxyPaused ? 'tl-galaxy-paused' : ''}`}
           >
-            <GalaxySky paused={galaxyPaused} />
 
             {/* Signature Time Machine IN FRONT of all 6 distant planets (z-30 > planets z-20)!
                 ONE unbroken continuous rotating fall from full Dec 31 scale straight into Orange — crystals pull out MID-MOTION! */}
