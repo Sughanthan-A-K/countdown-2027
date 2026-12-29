@@ -1512,35 +1512,30 @@ export default function TimeLoopExperience({
       events.push({ atMs: ms, fn, done: false });
     };
 
-    // Beat 1 (0ms -> 990ms): Micro-second front <-> behind Z-glitch over Dec 31 + red lever snaps DOWN -> UP!
+    // Instant flash of light + stable Time Machine behind Dec 31 (NO front/back jumps!)
     playGlitchDisturbance();
-    if (navigator.vibrate) navigator.vibrate([16, 26, 14]);
-    schedule(140, () => setTmInFront(true));
-    schedule(250, () => setTmInFront(false));
-    schedule(370, () => setTmInFront(true));
-    schedule(470, () => setTmInFront(false));
-    schedule(590, () => {
-      setTmInFront(true);
-      setTmLeverDown(false); // Red lever springs UP right in front of the user!
-      if (navigator.vibrate) navigator.vibrate([22]);
-    });
-    schedule(780, () => setTmInFront(false));
-    schedule(890, () => setTmInFront(true));
+    setTmInFront(false);
+    setTmLeverDown(true);
+    setLightningOn(true);
+    if (navigator.vibrate) navigator.vibrate([18, 28]);
 
-    // Beat 2 (990ms -> 1750ms): Locks permanently BEHIND card & surges awake!
-    schedule(990, () => {
-      setTmInFront(false);
+    // Brief opening flash & lever snaps up cleanly while Time Machine stays stable behind Dec 31
+    schedule(260, () => setLightningOn(false));
+    schedule(420, () => {
+      setTmLeverDown(false);
       setIntroPhase('activate');
       playMachineActivate();
-      if (navigator.vibrate) navigator.vibrate([26]);
     });
 
-    // Progressive accelerating recursive deck spawner (pauses cleanly when tab is hidden!)
-    const LAUNCH_DELAY_MS = 1650;
+    // FULL 5 SECONDS on Dec 31 (NO card refill yet!) — clocks spin backwards behind card
+    schedule(2400, () => setReverseSub('What is that behind the card…?'));
+
+    // Progressive accelerating recursive deck spawner (starts at 5.0s: slow -> gradually fast!)
+    const LAUNCH_DELAY_MS = 5000;
     const spawnNextCard = (firstImmediate = false) => {
       if (cancelled || paused || deckStopRef.current) return;
       const nextIdx = cardIdxRef.current + 1;
-      const delay = firstImmediate ? 55 : getCardDelayMs(nextIdx, eraIdRef.current);
+      const delay = firstImmediate ? 180 : getCardDelayMs(nextIdx, eraIdRef.current);
       deckTimerRef.current = setTimeout(() => {
         if (cancelled || paused || deckStopRef.current) return;
         cardIdxRef.current = nextIdx;
@@ -1551,27 +1546,28 @@ export default function TimeLoopExperience({
       }, delay);
     };
 
-    // Lightning / electric arc surge + earthquake shake start right as cards begin reversing!
+    // 5.0s: Blink flash -> Lightning storm + mild earthquake + gradual slow->fast card refill!
+    schedule(LAUNCH_DELAY_MS - 120, () => setBlinkCut(true));
     schedule(LAUNCH_DELAY_MS, () => {
+      setBlinkCut(false);
       setIntroPhase('reversing');
       setLightningOn(true);
+      setReverseSub('The clocks are spinning fast!');
       playTransitionWhoosh(1.0);
       spawnNextCard(true);
     });
 
-    // Auto-paced simple hero subtitles during reverse storm (2.5–3s each!)
-    schedule(2400, () => setReverseSub('The clocks are spinning backwards…'));
-    schedule(5050, () => setReverseSub('Is that a Time Machine?!'));
-    schedule(7550, () => setReverseSub('Oh my God… hold on!'));
+    schedule(7500, () => setReverseSub('Is that a Time Machine?!'));
+    schedule(9900, () => setReverseSub('Oh my God… hold on!'));
 
-    // Rapid era progression directly on the earthquake-shaking deck cards
+    // Rapid era progression directly on the gently shaking deck cards
     const FAST_ERAS = [
-      { id: '20c',         atMs: 2850 },
-      { id: 'renaissance', atMs: 4000 },
-      { id: 'ancient',     atMs: 5150 },
-      { id: 'ice',         atMs: 6300 },
-      { id: 'dino',        atMs: 7450 },
-      { id: 'earth',       atMs: 8550 },
+      { id: '20c',         atMs: 6350 },
+      { id: 'renaissance', atMs: 7500 },
+      { id: 'ancient',     atMs: 8650 },
+      { id: 'ice',         atMs: 9700 },
+      { id: 'dino',        atMs: 10650 },
+      { id: 'earth',       atMs: 11500 },
     ];
     FAST_ERAS.forEach(({ id, atMs }) => {
       schedule(atMs, () => {
@@ -1582,12 +1578,18 @@ export default function TimeLoopExperience({
       });
     });
 
-    // Blink-blink-blink -> 1.6s FULL BLACK SCREEN -> crisp Galaxy with "4 Billion Years Ago" card drifting off Time Machine!
-    schedule(9200, () => setBlinkCut(true));
-    schedule(9380, () => setBlinkCut(false));
-    schedule(9560, () => setBlinkCut(true));
-    schedule(9740, () => setBlinkCut(false));
-    schedule(9920, () => {
+    // Periodic flicker-blinks during lightning storm -> 2.5s FULL BLACK SCREEN -> crisp Galaxy!
+    schedule(7150,  () => setBlinkCut(true));
+    schedule(7270,  () => setBlinkCut(false));
+    schedule(8950,  () => setBlinkCut(true));
+    schedule(9080,  () => setBlinkCut(false));
+    schedule(10450, () => setBlinkCut(true));
+    schedule(10590, () => setBlinkCut(false));
+    schedule(11450, () => setBlinkCut(true));
+    schedule(11600, () => setBlinkCut(false));
+    schedule(11950, () => setBlinkCut(true));
+    schedule(12080, () => setBlinkCut(false));
+    schedule(12220, () => {
       setBlinkCut(true);
       setLightningOn(false);
       deckStopRef.current = true;
@@ -1597,8 +1599,8 @@ export default function TimeLoopExperience({
       }
       setReverseSub('');
     });
-    // Open Galaxy after ~1.6s tense black screen — "4 Billion Years Ago" card rests RIGHT over the Time Machine!
-    schedule(11520, () => {
+    // Open Galaxy after 2.5s tense black screen — "4 Billion Years Ago" card floats ALL the way off right edge!
+    schedule(14720, () => {
       setGalaxyCutReady(true);
       setEraId('cosmos');
       setFlightReady(false);
@@ -1606,15 +1608,16 @@ export default function TimeLoopExperience({
       setInstalledCrystals({ hex: true, circle: true, tri: true });
       setMachinePower('full');
       setFloating4BCard('idle');
+      setLightningOn(true); // Sparks stay briefly in Galaxy as battery drains & calms down!
       setBlinkCut(false);
     });
-    schedule(11650, () => {
+    schedule(14850, () => {
       measurePlanets();
       startCrashSequence(0);
     });
-    // Gently float the "4 Billion Years Ago" card away in zero gravity to reveal the glowing Time Machine!
-    schedule(12250, () => setFloating4BCard('floating'));
-    schedule(16350, () => setFloating4BCard('gone'));
+    schedule(15350, () => setFloating4BCard('floating'));
+    schedule(19800, () => setLightningOn(false)); // Electric arcs calm down as battery drains dead!
+    schedule(21650, () => setFloating4BCard('gone'));
 
     const handleVisibilityChange = () => {
       if (cancelled) return;
@@ -1931,12 +1934,11 @@ export default function TimeLoopExperience({
         }
         @keyframes tl-earthquake {
           0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
-          12%      { transform: translate3d(-6px, 3px, 0) rotate(-1.1deg); }
-          25%      { transform: translate3d(7px, -4px, 0) rotate(1.2deg); }
-          38%      { transform: translate3d(-5px, -3px, 0) rotate(-0.8deg); }
-          52%      { transform: translate3d(6px, 4px, 0) rotate(0.9deg); }
-          66%      { transform: translate3d(-7px, 2px, 0) rotate(-1.0deg); }
-          80%      { transform: translate3d(5px, -3px, 0) rotate(0.8deg); }
+          14%      { transform: translate3d(-3px, 1.5px, 0) rotate(-0.5deg); }
+          28%      { transform: translate3d(3.5px, -2px, 0) rotate(0.6deg); }
+          44%      { transform: translate3d(-2.5px, -1.5px, 0) rotate(-0.4deg); }
+          60%      { transform: translate3d(3px, 2px, 0) rotate(0.5deg); }
+          78%      { transform: translate3d(-2.5px, 1px, 0) rotate(-0.4deg); }
         }
         @keyframes tl-bolt-flash {
           0%, 72%, 100% { opacity: 0; }
@@ -2380,17 +2382,17 @@ export default function TimeLoopExperience({
             })()}
           </motion.div>
 
-          {/* "4 Billion Years Ago" Calendar Card resting RIGHT on top of the Time Machine,
-              gently drifting away in zero gravity to reveal the Time Machine underneath! */}
+          {/* "4 Billion Years Ago" Calendar Card resting on the Time Machine —
+              drifts smoothly RIGHT past the full width of BOTH mobile & desktop screens in zero gravity! */}
           {floating4BCard !== 'gone' && (
             <motion.div
               initial={{ x: 0, y: 0, rotate: -2, scale: 1, opacity: 1 }}
               animate={
                 floating4BCard === 'floating'
-                  ? { x: '68vw', y: '-54vh', rotate: 28, scale: 0.62, opacity: 0 }
+                  ? { x: '150vw', y: '-34vh', rotate: 38, scale: 0.72, opacity: 1 }
                   : { x: 0, y: 0, rotate: -2, scale: 1, opacity: 1 }
               }
-              transition={{ duration: 4.0, ease: [0.22, 0.72, 0.36, 1] }}
+              transition={{ duration: 6.2, ease: [0.32, 0.08, 0.56, 1] }}
               className="absolute inset-0 z-[36] flex items-center justify-center pointer-events-none"
             >
               <div className="relative pt-4 flex justify-center">
@@ -2546,8 +2548,8 @@ export default function TimeLoopExperience({
         </div>
       )}
 
-      {/* Crackling Electric Lightning Arcs around the Time Machine during reverse storm! */}
-      {!galaxyCutReady && lightningOn && (
+      {/* Crackling Electric Lightning Arcs (stays on during reverse storm & calms down in Galaxy as battery drains!) */}
+      {lightningOn && enteredPlanetIdx === null && (
         <div className="fixed inset-0 z-[412] pointer-events-none overflow-hidden">
           <svg
             viewBox="0 0 390 844"
