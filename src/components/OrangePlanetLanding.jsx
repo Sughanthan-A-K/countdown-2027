@@ -231,7 +231,32 @@ export default function OrangePlanetLanding({
 }) {
   const [landed, setLanded] = useState(false);
   const [showEntryFx, setShowEntryFx] = useState(true);
+  // 360° panoramic camera: yaw in 90° steps (0=N, 1=E, 2=S, 3=W), pitch (-1=down, 0=horizon, 1=up)
+  const [yawStep, setYawStep] = useState(0);
+  const [pitchStep, setPitchStep] = useState(0);
   const audioCtxRef = useRef(null);
+
+  const yawIndex = ((yawStep % 4) + 4) % 4;
+  const yawDeg = yawIndex * 90;
+  const compassLabel = ['N', 'E', 'S', 'W'][yawIndex];
+  const pitchOffsetY = pitchStep === 1 ? '14vh' : pitchStep === -1 ? '-10vh' : '0vh';
+
+  const turnLeft = () => {
+    setYawStep((s) => s - 1);
+    if (navigator.vibrate) navigator.vibrate(12);
+  };
+  const turnRight = () => {
+    setYawStep((s) => s + 1);
+    if (navigator.vibrate) navigator.vibrate(12);
+  };
+  const lookUp = () => {
+    setPitchStep((p) => Math.min(1, p + 1));
+    if (navigator.vibrate) navigator.vibrate(10);
+  };
+  const lookDown = () => {
+    setPitchStep((p) => Math.max(-1, p - 1));
+    if (navigator.vibrate) navigator.vibrate(10);
+  };
 
   const playDescentWhoosh = () => {
     try {
@@ -325,7 +350,7 @@ export default function OrangePlanetLanding({
             'radial-gradient(ellipse at 52% 48%, #16143a 0%, #070a1c 55%, #010208 100%)',
         }}
       >
-        {/* Minimal subtle corner return pill for navigation without cluttering the scene */}
+        {/* Minimal subtle corner return pill + 360° compass readout & look controls */}
         {landed && onCompleteAndReturn && (
           <button
             type="button"
@@ -336,12 +361,73 @@ export default function OrangePlanetLanding({
           </button>
         )}
 
-        {/* EXACT MILKY WAY GALAXY & EXACT 5 OTHER PLANETS IN THE SKY */}
+        {landed && (
+          <>
+            {/* Compact Compass Angle Pill (top center) */}
+            <div className="fixed top-5 left-1/2 -translate-x-1/2 z-40 px-3 py-1 rounded-full bg-black/45 border border-amber-200/25 text-amber-100/80 text-[10px] font-mono font-bold tracking-[0.2em] uppercase backdrop-blur-sm pointer-events-none">
+              {compassLabel} · {yawDeg}°
+            </div>
+
+            {/* Up / Down vertical pitch arrows (top right) */}
+            <div className="fixed top-5 right-5 z-40 flex flex-col gap-1.5">
+              <button
+                type="button"
+                aria-label="Look up"
+                onClick={lookUp}
+                disabled={pitchStep >= 1}
+                className="w-8 h-8 rounded-full bg-black/45 hover:bg-white/10 disabled:opacity-30 border border-amber-200/30 text-amber-100/90 text-sm font-bold flex items-center justify-center backdrop-blur-sm cursor-pointer transition active:scale-90"
+              >
+                ⌃
+              </button>
+              <button
+                type="button"
+                aria-label="Look down"
+                onClick={lookDown}
+                disabled={pitchStep <= -1}
+                className="w-8 h-8 rounded-full bg-black/45 hover:bg-white/10 disabled:opacity-30 border border-amber-200/30 text-amber-100/90 text-sm font-bold flex items-center justify-center backdrop-blur-sm cursor-pointer transition active:scale-90"
+              >
+                ⌄
+              </button>
+            </div>
+
+            {/* Left / Right 360° panoramic turn arrows */}
+            <button
+              type="button"
+              aria-label="Turn left"
+              onClick={turnLeft}
+              className="fixed left-3 top-1/2 -translate-y-1/2 z-40 w-10 h-10 rounded-full bg-black/40 hover:bg-white/12 border border-amber-200/30 text-amber-100/90 text-xl font-bold flex items-center justify-center backdrop-blur-sm cursor-pointer transition active:scale-90"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              aria-label="Turn right"
+              onClick={turnRight}
+              className="fixed right-3 top-1/2 -translate-y-1/2 z-40 w-10 h-10 rounded-full bg-black/40 hover:bg-white/12 border border-amber-200/30 text-amber-100/90 text-xl font-bold flex items-center justify-center backdrop-blur-sm cursor-pointer transition active:scale-90"
+            >
+              ›
+            </button>
+          </>
+        )}
+
+        {/* Vertical pitch tilt wrapper (Look Up = show more sky/planets, Look Down = show more crater/ground) */}
+        <div
+          className="absolute inset-0 transition-transform duration-500 ease-out"
+          style={{ transform: `translate3d(0, ${pitchOffsetY}, 0)`, willChange: 'transform' }}
+        >
+        {/* 360° Sky & Distant Planets Container (seamless 4-panel horizontal wrap via pure GPU translate3d) */}
         <div
           className="absolute inset-0 pointer-events-none overflow-hidden"
           style={{ contain: 'layout style paint' }}
         >
           <GalaxySky paused={!landed} />
+
+          <div
+            className="absolute inset-0 flex w-[400vw] transition-transform duration-700 ease-out"
+            style={{ transform: `translate3d(-${yawIndex * 100}vw, 0, 0)`, willChange: 'transform' }}
+          >
+            {/* 0° (N): Front sky — exact 5 distant planets above the crashed Time Machine */}
+            <div className="relative w-screen h-full shrink-0">
 
           {/* Distant sky planets stay rock-steady when viewed from the Orange Planet surface */}
           {/* Planet 6: Ultra-Far Pale Blue Dot (Earth / Home) */}
@@ -430,6 +516,57 @@ export default function OrangePlanetLanding({
               style={{ transform: 'rotate(-16deg)' }}
             />
           </div>
+            </div>
+
+            {/* 90° (E): Twin Canyon Ridges & Distant Amber Mesas */}
+            <div className="relative w-screen h-full shrink-0">
+              <div
+                className="absolute right-[18%] top-[18%] w-[44px] h-[44px] rounded-full opacity-75"
+                style={{
+                  background: 'radial-gradient(circle at 35% 32%, #fed7aa 0%, #ea580c 52%, #431407 95%)',
+                  boxShadow: '0 0 24px rgba(251,146,60,0.35)',
+                }}
+              />
+              <svg viewBox="0 0 400 220" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 w-full h-[46%]">
+                <path d="M0,120 L58,64 L96,64 L132,108 L188,108 L224,46 L278,46 L318,96 L360,84 L400,118 L400,220 L0,220 Z" fill="#5c1f0c" />
+                <path d="M0,152 Q72,118 156,144 T306,128 T400,148 L400,220 L0,220 Z" fill="#7c2d12" />
+                <path d="M0,174 Q94,154 206,178 T400,164 L400,220 L0,220 Z" fill="#431407" />
+              </svg>
+            </div>
+
+            {/* 180° (S): Vast Ember Plains & Glowing Basalt Fissures */}
+            <div className="relative w-screen h-full shrink-0">
+              <div
+                className="absolute left-[24%] top-[24%] w-[26px] h-[26px] rounded-full opacity-70"
+                style={{
+                  background: 'radial-gradient(circle at 30% 30%, #e0e7ff 0%, #6366f1 55%, #1e1b4b 95%)',
+                  boxShadow: '0 0 18px rgba(129,140,248,0.4)',
+                }}
+              />
+              <svg viewBox="0 0 400 220" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 w-full h-[40%]">
+                <path d="M0,96 Q110,82 210,94 T400,88 L400,220 L0,220 Z" fill="#6b240e" />
+                <path d="M0,126 Q90,112 190,128 T400,118 L400,220 L0,220 Z" fill="#4a1808" />
+                <path d="M88,162 L134,174 L168,168 M248,154 L292,166 L326,158" fill="none" stroke="#f97316" strokeWidth="1.6" opacity="0.45" />
+                <path d="M0,180 Q130,170 260,184 T400,176 L400,220 L0,220 Z" fill="#2c0b04" />
+              </svg>
+            </div>
+
+            {/* 270° (W): Ancient Rock Arch & Low Golden Horizon */}
+            <div className="relative w-screen h-full shrink-0">
+              <div
+                className="absolute left-[14%] bottom-[34%] w-[72vw] h-[22vh] rounded-full opacity-60"
+                style={{
+                  background: 'radial-gradient(ellipse at center, rgba(251,191,36,0.28) 0%, rgba(234,88,12,0.16) 48%, transparent 78%)',
+                }}
+              />
+              <svg viewBox="0 0 400 220" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 w-full h-[46%]">
+                <path d="M0,128 Q90,104 162,122 L196,62 Q242,26 292,62 L322,118 Q364,108 400,122 L400,220 L0,220 Z" fill="#5c1f0c" />
+                <path d="M206,120 Q242,68 280,120 Z" fill="#16143a" opacity="0.88" />
+                <path d="M0,154 Q88,136 188,156 T400,144 L400,220 L0,220 Z" fill="#7c2d12" />
+                <path d="M0,178 Q120,164 252,182 T400,172 L400,220 L0,220 Z" fill="#431407" />
+              </svg>
+            </div>
+          </div>
 
           {/* Soft Warm Orange Atmospheric Horizon Haze */}
           <div
@@ -440,6 +577,15 @@ export default function OrangePlanetLanding({
             }}
           />
         </div>
+
+        {/* Crashed Time Machine + Crater + Debris sits at 0° (N) and slides cleanly away when turning to 90°/180°/270° */}
+        <div
+          className="relative w-full h-full flex flex-col items-center justify-end transition-transform duration-700 ease-out"
+          style={{
+            transform: `translate3d(-${yawIndex * 100}vw, 0, 0)`,
+            willChange: 'transform',
+          }}
+        >
 
         {/* Back Orange Planet Rocky Dunes (behind the crashed machine) */}
         <svg
@@ -590,6 +736,8 @@ export default function OrangePlanetLanding({
           <ellipse cx="148" cy="84" rx="18" ry="4" fill="#240903" opacity="0.52" />
           <ellipse cx="272" cy="88" rx="22" ry="4.5" fill="#240903" opacity="0.45" />
         </svg>
+        </div>
+        </div>
       </motion.div>
 
       {/* Atmospheric Cloud-Plunge Entry FX */}
