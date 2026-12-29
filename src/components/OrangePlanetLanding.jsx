@@ -24,32 +24,32 @@ const SALVAGE_PARTS = [
     name: 'Monitor',
     posClass: 'left-[16%] sm:left-[26%] bottom-[13vh]',
     delay: '0s',
-    pickupLine: "What's shining here? It's a cracked monitor… I'll keep it just in case.",
-    stepLabel: 'Display Linked',
+    pickupLine: "Wait, what is shining here? It's a broken screen. Let me keep it.",
+    stepLabel: 'Screen Ready',
   },
   {
     id: 'mic',
     name: 'Microphone',
     posClass: 'right-[16%] sm:right-[26%] bottom-[11.5vh]',
     delay: '0.7s',
-    pickupLine: 'A small microphone module… could pick up sound. Worth keeping.',
-    stepLabel: 'Voice Pickup Ready',
+    pickupLine: 'A small mic. It might help hear things later.',
+    stepLabel: 'Mic Ready',
   },
   {
     id: 'antenna',
     name: 'Antenna',
     posClass: 'right-[27%] sm:right-[34%] bottom-[22vh]',
     delay: '1.3s',
-    pickupLine: 'A bent signal antenna… might catch a frequency later.',
-    stepLabel: 'Wavelength Locked',
+    pickupLine: 'A small antenna. Let me keep it safely.',
+    stepLabel: 'Signal Ready',
   },
   {
     id: 'chip',
     name: 'Chip',
     posClass: 'left-[29%] sm:left-[36%] bottom-[20vh]',
     delay: '1.9s',
-    pickupLine: 'A tiny processor chip from the wreck… definitely useful.',
-    stepLabel: 'Circuit Core Online',
+    pickupLine: 'A tiny chip from the machine. I might need this.',
+    stepLabel: 'Chip Ready',
   },
 ];
 
@@ -505,18 +505,18 @@ export default function OrangePlanetLanding({
   // Hero reacts naturally when tapping the wrecked Time Machine or pulling the lever!
   const handleMachineBodyTap = () => {
     saySubtitle(
-      'The time machine is completely wrecked… scratched parts everywhere. Wait — something is glinting in the dust.',
+      'My time machine is broken… wait, something is shining on the ground.',
       4400
     );
   };
 
   const handleLeverResult = (pullNumber) => {
     if (pullNumber === 1) {
-      saySubtitle('Battery is critically low… only 8% left!', 3600);
+      saySubtitle('Battery is really low… only 8% left!', 3600);
     } else if (pullNumber === 2) {
-      saySubtitle('0%… it’s completely dead. Oh no… how am I going to get out of here?', 4600);
+      saySubtitle('0%… it is dead. Oh no… how do I get home now?', 4600);
     } else {
-      saySubtitle('No power left at all. I need to look around… something’s glinting near the wreck.', 4200);
+      saySubtitle('No power left. Let me look around this place…', 4200);
     }
   };
 
@@ -530,8 +530,8 @@ export default function OrangePlanetLanding({
     if (nextCount === SALVAGE_PARTS.length) {
       saySubtitle(
         vaelRevealedRef.current
-          ? 'Got everything — monitor, mic, antenna & chip! I can build a translator now.'
-          : 'Found 4 salvaged parts from the wreck… they might come in handy.',
+          ? 'I have all 4 parts! Let me make a translator.'
+          : 'I got 4 parts from the machine. They might help later.',
         4200
       );
     } else {
@@ -544,9 +544,9 @@ export default function OrangePlanetLanding({
       setEncounterPhase('met_vael');
       playVaelSting();
       if (allPartsCollected) {
-        saySubtitle('Hold on… wait a second! Let me connect those parts into a translator.', 4000);
+        saySubtitle('Wait a second… I can make a translator with these parts!', 4000);
       } else {
-        saySubtitle('I can’t understand him… Wait! I need a monitor, mic, antenna & chip to build a translator.', 4500);
+        saySubtitle('I cannot understand him… Let me find parts to make a translator.', 4500);
       }
     }
   };
@@ -594,28 +594,32 @@ export default function OrangePlanetLanding({
       } catch (_) {}
     };
 
-    // First-person Free-Fall -> Impact THUMP -> Eyelid Blink Open -> Stand Up POV!
+    // Extended ~5.5s First-Person Free-Fall -> THUMP Impact -> Slow 3-Blink Wake-Up -> Simple English POV!
     const timers = [];
     const at = (ms, fn) => timers.push(setTimeout(fn, ms));
 
     at(250, () => playDescentWhoosh());
-    at(2400, () => {
-      // Hit the ground! Heavy THUMP + blackout
+    at(2700, () => playDescentWhoosh());
+    at(5400, () => {
+      // Heavy landing THUMP + blackout!
       setPovPhase('impact');
-      setLanded(true); // Mount world behind closed eyelids so blinking reveals it instantaneously!
+      setLanded(true);
       if (onLanded) onLanded();
       playImpactThump();
-      if (navigator.vibrate) navigator.vibrate([85, 45, 50]);
+      if (navigator.vibrate) navigator.vibrate([90, 45, 55]);
     });
-    at(3050, () => setPovPhase('blink1'));       // First blurry peek
-    at(3450, () => setPovPhase('blink1_close')); // Eyes shut again
-    at(3900, () => setPovPhase('blink2'));       // Wider second blink
-    at(4300, () => setPovPhase('blink2_close')); // Quick final blink
-    at(4680, () => setPovPhase('standing'));     // Eyes wide open — hero rises/stands up!
-    at(5550, () => {
+    at(6150, () => setPovPhase('blink1'));       // Blink 1 open
+    at(6580, () => setPovPhase('blink1_close')); // Close
+    at(7150, () => setPovPhase('blink2'));       // Blink 2 wider
+    at(7580, () => setPovPhase('blink2_close')); // Close
+    at(8050, () => setPovPhase('standing'));     // Blink 3 wide open & hero stands up!
+    at(9000, () => {
       setPovPhase('awake');
       setShowEntryFx(false);
+      saySubtitle('What happened here?', 3000);
     });
+    at(12200, () => saySubtitle('How did I land on this planet? What is this place?', 3600));
+    at(16000, () => saySubtitle('Is that… my time machine? Let me check it.', 3800));
 
     return () => {
       timers.forEach(clearTimeout);
@@ -1027,9 +1031,9 @@ export default function OrangePlanetLanding({
           {povPhase === 'falling' && (
             <>
               <motion.div
-                initial={{ opacity: 0.85 }}
-                animate={{ opacity: [0.85, 0.96, 0.92] }}
-                transition={{ duration: 2.35, ease: 'easeInOut' }}
+                initial={{ opacity: 0.88 }}
+                animate={{ opacity: [0.88, 0.96, 0.94] }}
+                transition={{ duration: 5.3, ease: 'easeInOut' }}
                 style={{ background: 'radial-gradient(circle at 50% 50%, #fb923c 0%, #c2410c 48%, #431407 92%)' }}
                 className="absolute inset-0"
               />
@@ -1042,7 +1046,7 @@ export default function OrangePlanetLanding({
                     scale: [0.35, 1.35, 2.25, 2.9],
                     y: [140, 0, -160, -290],
                   }}
-                  transition={{ duration: 1.85, delay: cl.delay * 0.8, times: [0, 0.35, 0.65, 1], ease: [0.22, 0.85, 0.32, 1] }}
+                  transition={{ duration: 1.85, delay: cl.delay * 0.8, repeat: 2, times: [0, 0.35, 0.65, 1], ease: [0.22, 0.85, 0.32, 1] }}
                   style={{
                     left: cl.x,
                     top: cl.y,
@@ -1062,7 +1066,7 @@ export default function OrangePlanetLanding({
                   key={st.id}
                   initial={{ y: '110vh', opacity: 0 }}
                   animate={{ y: '-35vh', opacity: [0, 0.95, 0.9, 0] }}
-                  transition={{ duration: 0.65, delay: st.delay * 0.75, repeat: 2, ease: 'easeIn' }}
+                  transition={{ duration: 0.65, delay: st.delay * 0.75, repeat: 7, ease: 'easeIn' }}
                   style={{
                     left: st.left,
                     height: st.height,
@@ -1073,15 +1077,25 @@ export default function OrangePlanetLanding({
                   className="absolute rounded-full"
                 />
               ))}
-              {/* Hero POV panic subtitle while falling with the Time Machine! */}
+              {/* Simple clear English POV subtitles fixed to screen during ~5.4s free-fall */}
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: [0, 1, 1, 0], y: 0 }}
-                transition={{ duration: 2.1, times: [0, 0.16, 0.82, 1] }}
+                transition={{ duration: 2.3, delay: 0.35, times: [0, 0.16, 0.82, 1] }}
                 className="fixed bottom-20 inset-x-6 flex justify-center z-[55]"
               >
-                <p className="px-4 py-2 rounded-2xl bg-black/68 border border-amber-200/35 text-amber-50 text-[13px] font-semibold tracking-wide text-center shadow-xl">
-                  Oh my God… something is happening here!
+                <p className="px-4 py-2 rounded-2xl bg-black/72 border border-amber-200/35 text-amber-50 text-[13px] font-semibold tracking-wide text-center shadow-xl">
+                  Oh no… we are falling into this planet!
+                </p>
+              </motion.div>
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: [0, 1, 1, 0], y: 0 }}
+                transition={{ duration: 2.2, delay: 2.95, times: [0, 0.18, 0.84, 1] }}
+                className="fixed bottom-20 inset-x-6 flex justify-center z-[55]"
+              >
+                <p className="px-4 py-2 rounded-2xl bg-black/72 border border-amber-200/35 text-amber-50 text-[13px] font-semibold tracking-wide text-center shadow-xl">
+                  Oh my God…!
                 </p>
               </motion.div>
             </>

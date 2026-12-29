@@ -1794,14 +1794,15 @@ export default function TimeLoopExperience({
     ];
   }, [navStarted, rayVisible, rayFading, completedCount]);
 
-  // Keep ALL 6 planets 100% visible in overview mode (scale: 1)!
-  // Only zoom the camera smoothly when the user taps into a specific planet.
+  // Smoothly pull the camera INTO the Orange planet RIGHT BESIDE the falling Time Machine!
   const cameraTarget = useMemo(() => {
-    if (enteredPlanetIdx === null || !galaxySize.width || !galaxySize.height || !planetPoints[enteredPlanetIdx]) {
+    const orangeIdx = getPlanetOrderIdx('terracotta');
+    const zoomIdx = enteredPlanetIdx !== null ? enteredPlanetIdx : machinePhase === 'falling' ? orangeIdx : null;
+    if (zoomIdx === null || !galaxySize.width || !galaxySize.height || !planetPoints[zoomIdx]) {
       return { scale: 1, x: 0, y: 0 };
     }
-    const p = planetPoints[enteredPlanetIdx];
-    const scale = PLANET_ORDER[enteredPlanetIdx].zoomScale;
+    const p = planetPoints[zoomIdx];
+    const scale = enteredPlanetIdx !== null ? PLANET_ORDER[zoomIdx].zoomScale : 2.35;
     const cx = galaxySize.width * 0.5;
     const cy = galaxySize.height * 0.5;
     return {
@@ -1809,7 +1810,7 @@ export default function TimeLoopExperience({
       x: (cx - p.x) * scale,
       y: (cy - p.y) * scale,
     };
-  }, [enteredPlanetIdx, galaxySize, planetPoints]);
+  }, [enteredPlanetIdx, machinePhase, galaxySize, planetPoints]);
 
   if (!active) return null;
 
@@ -1942,10 +1943,13 @@ export default function TimeLoopExperience({
               'radial-gradient(ellipse at 52% 48%, rgba(30,27,75,0.65) 0%, rgba(7,10,28,0.96) 55%, #010208 100%)',
           }}
         >
-          {/* GPU-Accelerated Camera Zoom Wrapper (paused/hidden once occluded by opaque Orange Planet) */}
+          {/* GPU-Accelerated Camera Zoom Wrapper — smoothly pulls viewer WITH the falling Time Machine into Orange! */}
           <motion.div
             animate={cameraTarget}
-            transition={{ duration: 1.15, ease: [0.22, 1, 0.36, 1] }}
+            transition={{
+              duration: enteredPlanetIdx !== null ? 1.15 : machinePhase === 'falling' ? 11.8 : 0.9,
+              ease: machinePhase === 'falling' && enteredPlanetIdx === null ? [0.42, 0, 0.85, 0.65] : [0.22, 1, 0.36, 1],
+            }}
             style={{
               transformOrigin: '50% 50%',
               willChange: 'transform',

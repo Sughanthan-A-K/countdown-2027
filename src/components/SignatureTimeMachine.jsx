@@ -1344,20 +1344,8 @@ function SignatureTimeMachine({
             );
           })()}
 
-          {/* Vertical Energy Spine Connecting All 3 Crystal Slots */}
+          {/* Vertical Stack of 3 Crystal Slots (clean — no vertical line through the stones!) */}
           <div className="relative flex flex-col items-center gap-2.5 py-0.5">
-            <div
-              className="stm-sync-box absolute inset-y-4 w-1 rounded-full pointer-events-none transition-opacity duration-700"
-              style={{
-                opacity: installedCount === 0 ? 0.12 : baseEnergy * 0.78,
-                background:
-                  installedCount === 0
-                    ? 'linear-gradient(180deg, rgba(87,83,78,0.4) 0%, rgba(41,37,36,0.2) 100%)'
-                    : hasEraSync
-                      ? `linear-gradient(180deg, ${syncClock} 0%, ${syncBorder} 50%, ${syncSub} 100%)`
-                      : 'linear-gradient(180deg, #fcd34d 0%, #5eead4 50%, #c084fc 100%)',
-              }}
-            />
 
             {/* SLOT 1 (Top): HEXAGONAL CRYSTAL */}
             <div className="relative w-[68px] h-[68px] flex items-center justify-center">
