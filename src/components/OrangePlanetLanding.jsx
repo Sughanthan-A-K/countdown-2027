@@ -16,41 +16,83 @@ const MIN_PITCH = deg(-18);
 const MAX_PITCH = deg(36);
 const COMPASS_LABELS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
-// 4 realistic Translator components hidden as subtle blinking star-glints near the crashed wreck (0° N)
-// Zero labels / zero boxes before tapping — player discovers them naturally!
+// Full bilingual script — simple basic English & natural Tanglish (key sci-fi words stay English!)
+const LANG_TEXT = {
+  en: {
+    langPrompt: 'Time travel is making me forget… which language do I remember?',
+    fallGrab1: 'Oh no… we are falling! The Time Machine is drifting away — tap it to grab on!',
+    fallGrab2: 'Almost got it… tap again to hold tight!',
+    fallImpact: 'Oh my God… we are crashing!',
+    wake1: 'What happened here?',
+    wake2: 'How did I land on this planet? What is this place?',
+    wake3: 'Is that… my Time Machine? Let me check it.',
+    machineTap: 'My Time Machine is broken… wait, something is shining on the ground.',
+    lever1: 'Battery is really low… only 8% left!',
+    lever2: '0%… it is dead. Oh no… how do I get home now?',
+    lever3: 'No power left. Let me look around this place…',
+    pickDisplay: 'What is shining here? A broken Monitor. Let me keep it.',
+    pickMic: 'A small Mic. It might help hear things later.',
+    pickAntenna: 'A small Antenna. Let me keep it safely.',
+    pickChip: 'A tiny Chip from the Time Machine. I might need this.',
+    allPartsNoVael: 'I got 4 parts from the Time Machine. They might help later.',
+    allPartsWithVael: 'I have all 4 parts! Let me make a Translator.',
+    vaelFirst: 'Who is that?! I cannot understand him… I need a Translator.',
+    vaelNeedParts: 'I cannot understand him… Let me find parts to make a Translator.',
+    vaelHaveParts: 'Wait… I can make a Translator with these parts!',
+    buildBtn: 'Assemble Translator',
+    build1: 'Putting in the Chip…',
+    build2: 'Adding the Monitor…',
+    build3: 'Connecting the Mic…',
+    build4: 'Locking the Antenna signal!',
+    buildDone: 'Translator is ready! Monitor, Mic, Antenna & Chip are connected.',
+    transHeader: 'Translator Online',
+    transLocked: 'Signal Locked',
+    transTurn: 'Turn 180° S',
+    transReady: 'Alien voice locked. Ready to talk.',
+    transHint: 'Turn to the hooded traveler (180° S) to translate.',
+    tapNext: 'Tap ›',
+  },
+  tanglish: {
+    langPrompt: 'Time travel-la en language-eh marakkuthu… etha naan nyabagam vachikalaam?',
+    fallGrab1: 'Oh no… namma vilurom! Time Machine thalli poguthu — tap panni pidikkunga!',
+    fallGrab2: 'Kitta vanthuduchu… innoru thadava tap panni tight-aa pidikkunga!',
+    fallImpact: 'Oh my God… crash aaga poguthu!',
+    wake1: 'Inga enna nadanthuchu?',
+    wake2: 'Naan eppadi intha planet-ku vanthen? Ithu enna edam?',
+    wake3: 'Athu… ennoda Time Machine-aa? Check panni paapom.',
+    machineTap: 'Ennoda Time Machine odanju pochu… wait, keela etho minnuthe!',
+    lever1: 'Battery romba low-aa irukku… 8% thaan irukku!',
+    lever2: '0%… dead aayiduchu. Oh no… naan eppadi veetuku poven?',
+    lever3: 'Power-eh illa. Intha edatha suthi paapom…',
+    pickDisplay: 'Inga enna minnuthe? Oru odanja Monitor. Eduthu vachikalaam.',
+    pickMic: 'Oru chinna Mic. Sound kekka help pannalaam.',
+    pickAntenna: 'Oru chinna Antenna. Safe-aa eduthu vachikalaam.',
+    pickChip: 'Time Machine-la iruntha chinna Chip. Theva padalaam.',
+    allPartsNoVael: 'Time Machine-la irunthu 4 parts eduthen. Aproma use aagalaam.',
+    allPartsWithVael: '4 parts-um kedachiduchu! Ippo Translator ready pannalaam.',
+    vaelFirst: 'Athu yaaru?! Avan pesurathu puriyala… enakku Translator venum.',
+    vaelNeedParts: 'Avan pesurathu puriyala… Translator panna parts thedi edukanum.',
+    vaelHaveParts: 'Wait… intha parts vachi Translator ready pannalaam!',
+    buildBtn: 'Translator Ready Pannu',
+    build1: 'Chip-ah fix panrom…',
+    build2: 'Monitor-ah connect panrom…',
+    build3: 'Mic-ah attach panrom…',
+    build4: 'Antenna Signal lock aaguthu!',
+    buildDone: 'Translator ready! Monitor, Mic, Antenna & Chip connect aayiduchu.',
+    transHeader: 'Translator Online',
+    transLocked: 'Signal Locked',
+    transTurn: '180° S Thirumbunga',
+    transReady: 'Alien voice lock aayiduchu. Pesa ready.',
+    transHint: 'Translate panna antha traveler (180° S) pakkam thirumbunga.',
+    tapNext: 'Tap ›',
+  },
+};
+
 const SALVAGE_PARTS = [
-  {
-    id: 'display',
-    name: 'Monitor',
-    posClass: 'left-[16%] sm:left-[26%] bottom-[13vh]',
-    delay: '0s',
-    pickupLine: "Wait, what is shining here? It's a broken screen. Let me keep it.",
-    stepLabel: 'Screen Ready',
-  },
-  {
-    id: 'mic',
-    name: 'Microphone',
-    posClass: 'right-[16%] sm:right-[26%] bottom-[11.5vh]',
-    delay: '0.7s',
-    pickupLine: 'A small mic. It might help hear things later.',
-    stepLabel: 'Mic Ready',
-  },
-  {
-    id: 'antenna',
-    name: 'Antenna',
-    posClass: 'right-[27%] sm:right-[34%] bottom-[22vh]',
-    delay: '1.3s',
-    pickupLine: 'A small antenna. Let me keep it safely.',
-    stepLabel: 'Signal Ready',
-  },
-  {
-    id: 'chip',
-    name: 'Chip',
-    posClass: 'left-[29%] sm:left-[36%] bottom-[20vh]',
-    delay: '1.9s',
-    pickupLine: 'A tiny chip from the machine. I might need this.',
-    stepLabel: 'Chip Ready',
-  },
+  { id: 'display', name: 'Monitor',    posClass: 'left-[16%] sm:left-[26%] bottom-[13vh]', delay: '0s',   textKey: 'pickDisplay' },
+  { id: 'mic',     name: 'Microphone', posClass: 'right-[16%] sm:right-[26%] bottom-[11.5vh]', delay: '0.7s', textKey: 'pickMic' },
+  { id: 'antenna', name: 'Antenna',    posClass: 'right-[27%] sm:right-[34%] bottom-[22vh]', delay: '1.3s', textKey: 'pickAntenna' },
+  { id: 'chip',    name: 'Chip',       posClass: 'left-[29%] sm:left-[36%] bottom-[20vh]', delay: '1.9s', textKey: 'pickChip' },
 ];
 
 const ENTRY_CLOUDS = [
@@ -80,7 +122,6 @@ const CRASH_SMOKE = [
   { id: 'sm-6', left: '38%', bottom: '15vh', size: 92, dur: 7.6, delay: 4.1, dx: 12  },
 ];
 
-// Clean crisp SVG icons for the 4 Translator hardware modules
 function PartIcon({ id, className = 'w-5 h-5' }) {
   if (id === 'display') {
     return (
@@ -111,7 +152,6 @@ function PartIcon({ id, className = 'w-5 h-5' }) {
       </svg>
     );
   }
-  // Processor Chip / Motherboard
   return (
     <svg viewBox="0 0 28 28" className={className}>
       <rect x="7" y="7" width="14" height="14" rx="2.2" fill="#064e3b" stroke="#34d399" strokeWidth="1.6" />
@@ -121,12 +161,10 @@ function PartIcon({ id, className = 'w-5 h-5' }) {
   );
 }
 
-// Hands-on 4-step Translator Crafting Graphic (Chip -> Monitor -> Mic -> Antenna -> Signal Lock!)
-function TranslatorAssemblyOverlay({ step }) {
+function TranslatorAssemblyOverlay({ step, t }) {
   return (
     <div className="fixed inset-0 z-50 bg-black/82 flex flex-col items-center justify-center px-6">
       <div className="relative w-[220px] h-[250px] flex items-center justify-center">
-        {/* Glow ring */}
         <div
           className="absolute inset-4 rounded-full transition-opacity duration-500"
           style={{
@@ -134,8 +172,6 @@ function TranslatorAssemblyOverlay({ step }) {
             background: 'radial-gradient(circle, rgba(16,185,129,0.42) 0%, rgba(16,185,129,0) 72%)',
           }}
         />
-
-        {/* Antenna attaches on TOP (step 4) */}
         <motion.div
           initial={{ y: -56, opacity: 0 }}
           animate={step >= 4 ? { y: 0, opacity: 1 } : { y: -56, opacity: 0 }}
@@ -144,10 +180,7 @@ function TranslatorAssemblyOverlay({ step }) {
         >
           <PartIcon id="antenna" className="w-12 h-12" />
         </motion.div>
-
-        {/* Main Handheld Translator Body */}
         <div className="relative mt-[38px] w-[144px] h-[162px] rounded-2xl border-2 border-amber-400/55 bg-gradient-to-b from-[#1f1612] to-[#0b0807] flex flex-col items-center justify-center p-3 shadow-[0_14px_40px_rgba(0,0,0,0.85)]">
-          {/* Chip drops into the lower circuit bay (step 1) */}
           <motion.div
             initial={{ scale: 0.5, y: 24, opacity: 0 }}
             animate={step >= 1 ? { scale: 1, y: 0, opacity: 1 } : { scale: 0.5, y: 24, opacity: 0 }}
@@ -157,8 +190,6 @@ function TranslatorAssemblyOverlay({ step }) {
             <PartIcon id="chip" className="w-6 h-6" />
             <span className="text-[7px] font-mono text-emerald-200 tracking-widest uppercase">CORE</span>
           </motion.div>
-
-          {/* Monitor snaps into the upper window (step 2) */}
           <motion.div
             initial={{ scale: 0.7, opacity: 0 }}
             animate={step >= 2 ? { scale: 1, opacity: 1 } : { scale: 0.7, opacity: 0 }}
@@ -185,8 +216,6 @@ function TranslatorAssemblyOverlay({ step }) {
             )}
           </motion.div>
         </div>
-
-        {/* Microphone plugs into the RIGHT side intake (step 3) */}
         <motion.div
           initial={{ x: 52, opacity: 0 }}
           animate={step >= 3 ? { x: 0, opacity: 1 } : { x: 52, opacity: 0 }}
@@ -196,13 +225,11 @@ function TranslatorAssemblyOverlay({ step }) {
           <PartIcon id="mic" className="w-8 h-8" />
         </motion.div>
       </div>
-
-      {/* Step status caption */}
-      <div className="mt-2 px-4 py-1.5 rounded-full bg-black/70 border border-emerald-300/40 text-emerald-200 text-[11px] font-mono font-bold tracking-[0.2em] uppercase">
-        {step === 1 && 'Installing Chip Core…'}
-        {step === 2 && 'Mounting Display Screen…'}
-        {step === 3 && 'Connecting Microphone…'}
-        {step >= 4 && 'Locking Antenna Wavelength!'}
+      <div className="mt-2 px-4 py-1.5 rounded-full bg-black/70 border border-emerald-300/40 text-emerald-200 text-[11px] font-mono font-bold tracking-[0.18em] uppercase text-center">
+        {step === 1 && t.build1}
+        {step === 2 && t.build2}
+        {step === 3 && t.build3}
+        {step >= 4 && t.build4}
       </div>
     </div>
   );
@@ -307,7 +334,6 @@ function CrashedOrangeTimeMachine({ landed, timelineLabel, onBodyTap, onLeverPul
 
   const triggerLever = () => {
     if (isAttempting || !landed) return;
-
     setLeverPulled(true);
     setIsAttempting(true);
     playSound('lever');
@@ -379,26 +405,34 @@ function CrashedOrangeTimeMachine({ landed, timelineLabel, onBodyTap, onLeverPul
 }
 
 /**
- * Orange Planet (Ember World) Experience:
- * 1. Hero lands -> NO cluttered labels or empty tray! Just crashed Time Machine & subtle blinking star-glints.
- * 2. Hero taps machine & pulls lever -> Hero internal subtitles play naturally (16% -> 8% -> 0%).
- * 3. Hero taps star-glints in the dirt -> collects Monitor, Microphone, Antenna & Chip.
- * 4. First look behind (180° S) -> Hooded Ember Nomad (Vael) appears suddenly speaking unknown alien glyphs!
- * 5. Once all 4 parts are collected & Vael is met -> hands-on 4-step Translator Crafting Graphic!
- * 6. Live Translator Ready (ready for custom dialogue script next!).
+ * Orange Planet Experience:
+ * 1. Continuous Free-Fall -> "Language is fading!" -> choose English or Tanglish!
+ * 2. Interactive "Grab the drifting Time Machine!" (2 quick taps pull it tight while wind rushes!)
+ * 3. Heavy THUMP impact -> slow 3-blink eyelid wake-up -> stand up into seamless 360° Ember World!
+ * 4. Smart readable subtitle system (min 3s read-lock before tap-to-dismiss, replay button ↺, fixed viewport!)
+ * 5. Unlabeled star-glint salvage (Monitor/Mic/Antenna/Chip) -> 1st-look Vael reveal -> 4-step Translator build!
  */
 export default function OrangePlanetLanding({
   onLanded,
   timelineLabel = SHARED_TIMELINE_LABEL,
 }) {
+  const [lang, setLang] = useState(null); // null -> player chooses 'en' | 'tanglish' while falling!
+  const t = LANG_TEXT[lang || 'en'];
+
+  // POV phases: 'lang_pick' -> 'grab_fall' -> 'crashing' -> 'impact' -> 'blink1' -> 'blink1_close' -> 'blink2' -> 'blink2_close' -> 'standing' -> 'awake'
+  const [povPhase, setPovPhase] = useState('lang_pick');
+  const [grabTaps, setGrabTaps] = useState(0);
   const [landed, setLanded] = useState(false);
   const [showEntryFx, setShowEntryFx] = useState(true);
-  // First-person POV intro: 'falling' -> 'impact' -> 'blink1' -> 'blink2' -> 'standing' -> 'awake'
-  const [povPhase, setPovPhase] = useState('falling');
   const [compassText, setCompassText] = useState('N · 0°');
 
-  // Subtle Hero inner-monologue subtitle bar
+  // Smart Subtitle Queue (min 3s read protection, tap-to-dismiss after 3s, ↺ replay last line!)
   const [subtitle, setSubtitle] = useState('');
+  const [lastSubtitle, setLastSubtitle] = useState('');
+  const [canDismissSub, setCanDismissSub] = useState(false);
+  const subMinTimerRef = useRef(null);
+  const subAutoTimerRef = useRef(null);
+
   const [collectedParts, setCollectedParts] = useState({
     display: false,
     mic: false,
@@ -406,7 +440,6 @@ export default function OrangePlanetLanding({
     chip: false,
   });
 
-  // Encounter state
   const [encounterPhase, setEncounterPhase] = useState('exploring'); // 'exploring' | 'met_vael' | 'building' | 'translated'
   const [buildStep, setBuildStep] = useState(0);
   const [vaelVisible, setVaelVisible] = useState(false);
@@ -414,7 +447,6 @@ export default function OrangePlanetLanding({
   const [facingSouth, setFacingSouth] = useState(false);
 
   const audioCtxRef = useRef(null);
-  const subTimerRef = useRef(null);
   const vaelRevealedRef = useRef(false);
   const facingSouthRef = useRef(false);
   const crashAnchorRef = useRef(null);
@@ -423,6 +455,7 @@ export default function OrangePlanetLanding({
   const heldRef = useRef(false);
   const lastCompassRef = useRef('N · 0°');
   const dragRef = useRef({ active: false, lastX: 0, lastY: 0 });
+  const wakeTimersRef = useRef([]);
 
   const cameraRef = useRef({
     yaw: 0,
@@ -436,10 +469,26 @@ export default function OrangePlanetLanding({
   const collectedCount = SALVAGE_PARTS.reduce((acc, p) => acc + (collectedParts[p.id] ? 1 : 0), 0);
   const allPartsCollected = collectedCount === SALVAGE_PARTS.length;
 
-  const saySubtitle = (line, dur = 4200) => {
+  const saySubtitle = (line, autoDur = 4500) => {
+    if (subMinTimerRef.current) clearTimeout(subMinTimerRef.current);
+    if (subAutoTimerRef.current) clearTimeout(subAutoTimerRef.current);
     setSubtitle(line);
-    if (subTimerRef.current) clearTimeout(subTimerRef.current);
-    subTimerRef.current = setTimeout(() => setSubtitle(''), dur);
+    setLastSubtitle(line);
+    setCanDismissSub(false);
+    // Min 3.0s read-protection so players never accidentally skip before reading!
+    subMinTimerRef.current = setTimeout(() => setCanDismissSub(true), 3000);
+    // Auto-clear cleanly after ~4.5s (length-aware)
+    subAutoTimerRef.current = setTimeout(() => {
+      setSubtitle('');
+      setCanDismissSub(false);
+    }, Math.max(3800, autoDur));
+  };
+
+  const dismissSubtitle = () => {
+    if (!canDismissSub) return; // enforces min 3s read time!
+    if (subAutoTimerRef.current) clearTimeout(subAutoTimerRef.current);
+    setSubtitle('');
+    setCanDismissSub(false);
   };
 
   const playTone = (freq, endFreq = freq, dur = 0.25, type = 'sine', vol = 0.055) => {
@@ -470,7 +519,7 @@ export default function OrangePlanetLanding({
     playTone(144, 88, 1.45, 'triangle', 0.03);
   };
 
-  const playDescentWhoosh = () => {
+  const playImpactThump = () => {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
@@ -478,46 +527,70 @@ export default function OrangePlanetLanding({
       const ctx = audioCtxRef.current;
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       const now = ctx.currentTime;
-      const dur = 1.9;
-      const bufSize = Math.floor(ctx.sampleRate * dur);
-      const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
-      const src = ctx.createBufferSource();
-      src.buffer = buf;
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(140, now);
-      filter.frequency.exponentialRampToValueAtTime(780, now + dur * 0.45);
-      filter.frequency.exponentialRampToValueAtTime(120, now + dur);
-      filter.Q.setValueAtTime(1.1, now);
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.1, now + dur * 0.35);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      src.connect(filter);
-      filter.connect(gain);
-      gain.connect(ctx.destination);
-      src.start(now);
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(118, now);
+      osc.frequency.exponentialRampToValueAtTime(32, now + 0.55);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.22, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.68);
     } catch (_) {}
   };
 
-  // Hero reacts naturally when tapping the wrecked Time Machine or pulling the lever!
-  const handleMachineBodyTap = () => {
-    saySubtitle(
-      'My time machine is broken… wait, something is shining on the ground.',
-      4400
-    );
+  const handleChooseLanguage = (choice) => {
+    setLang(choice);
+    setPovPhase('grab_fall');
+    setGrabTaps(0);
+    playTone(choice === 'en' ? 520 : 460, 680, 0.2, 'sine', 0.05);
+    if (navigator.vibrate) navigator.vibrate(14);
   };
 
-  const handleLeverResult = (pullNumber) => {
-    if (pullNumber === 1) {
-      saySubtitle('Battery is really low… only 8% left!', 3600);
-    } else if (pullNumber === 2) {
-      saySubtitle('0%… it is dead. Oh no… how do I get home now?', 4600);
-    } else {
-      saySubtitle('No power left. Let me look around this place…', 4200);
+  const handleGrabMachine = () => {
+    if (povPhase !== 'grab_fall') return;
+    const next = grabTaps + 1;
+    setGrabTaps(next);
+    playTone(320 + next * 120, 480 + next * 120, 0.2, 'triangle', 0.055);
+    if (navigator.vibrate) navigator.vibrate([22, 18]);
+
+    if (next >= 2) {
+      // Grabbed the machine tightly -> crash straight down into the Orange Planet!
+      setPovPhase('crashing');
+      const at = (ms, fn) => wakeTimersRef.current.push(setTimeout(fn, ms));
+
+      at(1800, () => {
+        setPovPhase('impact');
+        setLanded(true);
+        if (onLanded) onLanded();
+        playImpactThump();
+        if (navigator.vibrate) navigator.vibrate([90, 45, 55]);
+      });
+      at(2550, () => setPovPhase('blink1'));
+      at(2980, () => setPovPhase('blink1_close'));
+      at(3550, () => setPovPhase('blink2'));
+      at(3980, () => setPovPhase('blink2_close'));
+      at(4450, () => setPovPhase('standing'));
+      at(5350, () => {
+        setPovPhase('awake');
+        setShowEntryFx(false);
+        const dict = LANG_TEXT[lang || 'en'];
+        saySubtitle(dict.wake1, 3800);
+      });
+      at(9300, () => saySubtitle(LANG_TEXT[lang || 'en'].wake2, 4200));
+      at(13800, () => saySubtitle(LANG_TEXT[lang || 'en'].wake3, 4400));
     }
+  };
+
+  const handleMachineBodyTap = () => saySubtitle(t.machineTap, 4400);
+
+  const handleLeverResult = (pullNumber) => {
+    if (pullNumber === 1) saySubtitle(t.lever1, 3800);
+    else if (pullNumber === 2) saySubtitle(t.lever2, 4500);
+    else saySubtitle(t.lever3, 4000);
   };
 
   const collectPart = (part) => {
@@ -525,17 +598,11 @@ export default function OrangePlanetLanding({
     setCollectedParts((prev) => ({ ...prev, [part.id]: true }));
     playTone(540, 780, 0.2, 'sine', 0.05);
     if (navigator.vibrate) navigator.vibrate(16);
-
     const nextCount = collectedCount + 1;
     if (nextCount === SALVAGE_PARTS.length) {
-      saySubtitle(
-        vaelRevealedRef.current
-          ? 'I have all 4 parts! Let me make a translator.'
-          : 'I got 4 parts from the machine. They might help later.',
-        4200
-      );
+      saySubtitle(vaelRevealedRef.current ? t.allPartsWithVael : t.allPartsNoVael, 4400);
     } else {
-      saySubtitle(part.pickupLine, 3600);
+      saySubtitle(t[part.textKey], 4000);
     }
   };
 
@@ -543,15 +610,10 @@ export default function OrangePlanetLanding({
     if (encounterPhase === 'exploring' || encounterPhase === 'met_vael') {
       setEncounterPhase('met_vael');
       playVaelSting();
-      if (allPartsCollected) {
-        saySubtitle('Wait a second… I can make a translator with these parts!', 4000);
-      } else {
-        saySubtitle('I cannot understand him… Let me find parts to make a translator.', 4500);
-      }
+      saySubtitle(allPartsCollected ? t.vaelHaveParts : t.vaelNeedParts, 4400);
     }
   };
 
-  // Hands-on 4-step Translator Crafting Graphic!
   const handleBuildTranslator = () => {
     if (!allPartsCollected || encounterPhase === 'building' || encounterPhase === 'translated') return;
     setEncounterPhase('building');
@@ -559,73 +621,20 @@ export default function OrangePlanetLanding({
     setBuildStep(1);
     playTone(360, 480, 0.22, 'triangle', 0.05);
     if (navigator.vibrate) navigator.vibrate([18, 25]);
-
-    setTimeout(() => { setBuildStep(2); playTone(460, 620, 0.22, 'sine', 0.05); }, 680);
-    setTimeout(() => { setBuildStep(3); playTone(560, 720, 0.22, 'sine', 0.05); }, 1360);
-    setTimeout(() => { setBuildStep(4); playTone(680, 960, 0.35, 'triangle', 0.055); if (navigator.vibrate) navigator.vibrate([22, 35, 30]); }, 2040);
-    setTimeout(() => {
+    wakeTimersRef.current.push(setTimeout(() => { setBuildStep(2); playTone(460, 620, 0.22, 'sine', 0.05); }, 680));
+    wakeTimersRef.current.push(setTimeout(() => { setBuildStep(3); playTone(560, 720, 0.22, 'sine', 0.05); }, 1360));
+    wakeTimersRef.current.push(setTimeout(() => { setBuildStep(4); playTone(680, 960, 0.35, 'triangle', 0.055); if (navigator.vibrate) navigator.vibrate([22, 35, 30]); }, 2040));
+    wakeTimersRef.current.push(setTimeout(() => {
       setEncounterPhase('translated');
-      saySubtitle('Translator online! Display, mic, antenna & chip are linked — ready to decode his words.', 4500);
-    }, 2880);
+      saySubtitle(t.buildDone, 4500);
+    }, 2880));
   };
 
-  useEffect(() => {
-    // Deep cinematic impact thump sound when hero hits the Orange Planet ground!
-    const playImpactThump = () => {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        if (!audioCtxRef.current) audioCtxRef.current = new AudioCtx();
-        const ctx = audioCtxRef.current;
-        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(118, now);
-        osc.frequency.exponentialRampToValueAtTime(32, now + 0.55);
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.linearRampToValueAtTime(0.22, now + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
-        osc.connect(g);
-        g.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.68);
-      } catch (_) {}
-    };
-
-    // Extended ~5.5s First-Person Free-Fall -> THUMP Impact -> Slow 3-Blink Wake-Up -> Simple English POV!
-    const timers = [];
-    const at = (ms, fn) => timers.push(setTimeout(fn, ms));
-
-    at(250, () => playDescentWhoosh());
-    at(2700, () => playDescentWhoosh());
-    at(5400, () => {
-      // Heavy landing THUMP + blackout!
-      setPovPhase('impact');
-      setLanded(true);
-      if (onLanded) onLanded();
-      playImpactThump();
-      if (navigator.vibrate) navigator.vibrate([90, 45, 55]);
-    });
-    at(6150, () => setPovPhase('blink1'));       // Blink 1 open
-    at(6580, () => setPovPhase('blink1_close')); // Close
-    at(7150, () => setPovPhase('blink2'));       // Blink 2 wider
-    at(7580, () => setPovPhase('blink2_close')); // Close
-    at(8050, () => setPovPhase('standing'));     // Blink 3 wide open & hero stands up!
-    at(9000, () => {
-      setPovPhase('awake');
-      setShowEntryFx(false);
-      saySubtitle('What happened here?', 3000);
-    });
-    at(12200, () => saySubtitle('How did I land on this planet? What is this place?', 3600));
-    at(16000, () => saySubtitle('Is that… my time machine? Let me check it.', 3800));
-
-    return () => {
-      timers.forEach(clearTimeout);
-      if (subTimerRef.current) clearTimeout(subTimerRef.current);
-      if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
-    };
+  useEffect(() => () => {
+    wakeTimersRef.current.forEach(clearTimeout);
+    if (subMinTimerRef.current) clearTimeout(subMinTimerRef.current);
+    if (subAutoTimerRef.current) clearTimeout(subAutoTimerRef.current);
+    if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
   }, []);
 
   // Live smooth 360° camera + cylindrical projection loop
@@ -654,7 +663,6 @@ export default function OrangePlanetLanding({
       const vFov = deg(64);
       const screenY = (cam.pitch / vFov) * h;
 
-      // Project crashed Time Machine + star-glint salvage at 0° N
       const dNorth = wrapRad(0 - cam.yaw);
       const northVis = Math.abs(dNorth) < hFov * 0.86;
       const cAnchor = crashAnchorRef.current;
@@ -663,7 +671,6 @@ export default function OrangePlanetLanding({
         if (northVis) cAnchor.style.transform = `translate3d(${((dNorth / hFov) * w).toFixed(1)}px, ${screenY.toFixed(1)}px, 0)`;
       }
 
-      // First-look reveal of Vael at 180° S
       const dSouth = wrapRad(Math.PI - cam.yaw);
       const absSouth = Math.abs(dSouth);
       if (!vaelRevealedRef.current && absSouth < deg(48)) {
@@ -674,7 +681,7 @@ export default function OrangePlanetLanding({
         playVaelSting();
         if (navigator.vibrate) navigator.vibrate([38, 28, 55]);
         setTimeout(() => setVaelJustRevealed(false), 750);
-        saySubtitle("Who is that?! I can't understand his language… Wait! I need a translator.", 4600);
+        saySubtitle(LANG_TEXT[lang || 'en'].vaelFirst, 4500);
       }
 
       const kAnchor = vaelAnchorRef.current;
@@ -702,7 +709,7 @@ export default function OrangePlanetLanding({
 
     rafId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(rafId);
-  }, [landed]);
+  }, [landed, lang]);
 
   const startHold = (axis, dir) => {
     heldRef.current = false;
@@ -749,6 +756,8 @@ export default function OrangePlanetLanding({
   };
   const handlePointerUp = () => { dragRef.current.active = false; };
 
+  const inFall = povPhase === 'lang_pick' || povPhase === 'grab_fall' || povPhase === 'crashing';
+
   return (
     <div
       className="fixed inset-0 z-[450] overflow-hidden select-none touch-none pointer-events-auto cursor-grab active:cursor-grabbing"
@@ -770,13 +779,17 @@ export default function OrangePlanetLanding({
           72%           { transform: scale(1.35) rotate(45deg); opacity: 1; }
           86%           { transform: scale(0.85) rotate(90deg); opacity: 0.55; }
         }
+        @keyframes fall-drift {
+          0%, 100% { transform: translate3d(-18px, -8px, 0) rotate(-14deg) scale(0.52); }
+          50%      { transform: translate3d(22px, 14px, 0) rotate(12deg) scale(0.56); }
+        }
         .op-world-paused,
         .op-world-paused * {
           animation-play-state: paused !important;
         }
       `}</style>
 
-      {/* LANDED 360° SEAMLESS ORANGE WORLD (rises slightly as hero stands up after blinking awake!) */}
+      {/* LANDED 360° SEAMLESS ORANGE WORLD */}
       <motion.div
         initial={false}
         animate={{
@@ -793,7 +806,7 @@ export default function OrangePlanetLanding({
       >
         <PlanetPanoramaCanvas theme="orange" cameraRef={cameraRef} active={landed} />
 
-        {/* 0° N: Crashed Time Machine + subtle blinking star-glints (NO labels / NO boxes!) */}
+        {/* 0° N: Crashed Time Machine + subtle blinking star-glints */}
         <div
           ref={crashAnchorRef}
           style={{ willChange: 'transform' }}
@@ -836,7 +849,6 @@ export default function OrangePlanetLanding({
             </div>
           )}
 
-          {/* Soil berm & scattered debris */}
           <svg
             viewBox="0 0 400 130"
             preserveAspectRatio="xMidYMax meet"
@@ -845,8 +857,6 @@ export default function OrangePlanetLanding({
             <path d="M42,56 Q106,36 168,58 Q224,78 292,54 Q334,40 368,58 Q386,74 352,86 Q216,112 68,84 Q34,76 42,56 Z" fill="#431407" />
             <path d="M78,56 Q128,36 178,58 Q226,76 286,54 Q314,44 334,54" fill="none" stroke="#9a3412" strokeWidth="7" strokeLinecap="round" opacity="0.72" />
             <path d="M92,62 Q146,45 198,64 Q246,80 302,58" fill="none" stroke="#2c0b04" strokeWidth="3.5" strokeLinecap="round" opacity="0.75" />
-            <path d="M126,64 L108,76 L92,78" fill="none" stroke="#1e0703" strokeWidth="1.4" opacity="0.65" />
-            <path d="M266,64 L288,78 L310,82" fill="none" stroke="#1e0703" strokeWidth="1.4" opacity="0.65" />
             <g transform="translate(86, 66) rotate(-22)">
               <circle cx="0" cy="0" r="11" fill="#6e3d24" stroke="#2c1208" strokeWidth="1.4" />
               <circle cx="0" cy="0" r="5" fill="#1d0b05" stroke="#854d2d" strokeWidth="1.5" />
@@ -857,20 +867,16 @@ export default function OrangePlanetLanding({
             </g>
             <path d="M70,71 Q86,66 102,72 L102,82 L70,82 Z" fill="#431407" />
             <path d="M258,56 C282,58 292,74 316,74 C328,74 334,68 340,70" fill="none" stroke="#3b2013" strokeWidth="3.6" strokeLinecap="round" />
-            <path d="M258,56 C282,58 292,74 316,74" fill="none" stroke="#9a3412" strokeWidth="1.2" strokeDasharray="4 4" opacity="0.7" />
             <polygon points="296,62 322,55 316,69 292,71" fill="#4e3528" stroke="#241009" strokeWidth="1.2" />
-            <circle cx="118" cy="74" r="2.2" fill="#573b2c" stroke="#1e0703" strokeWidth="0.8" />
-            <circle cx="282" cy="72" r="2.0" fill="#6e3d24" stroke="#1e0703" strokeWidth="0.8" />
           </svg>
 
-          {/* 4 Hidden Salvageable Parts: ONLY subtle blinking star-glints on the ground! ZERO text labels! */}
           {landed && encounterPhase !== 'translated' && SALVAGE_PARTS.map((part) => {
             if (collectedParts[part.id]) return null;
             return (
               <button
                 key={part.id}
                 type="button"
-                aria-label="Inspect glinting object"
+                aria-label="Inspect shining object"
                 onClick={() => collectPart(part)}
                 className={`pointer-events-auto cursor-pointer absolute ${part.posClass} z-30 w-10 h-10 flex items-center justify-center`}
               >
@@ -879,10 +885,7 @@ export default function OrangePlanetLanding({
                   className="w-6 h-6"
                   style={{ animation: `salvage-glint 2.9s ease-in-out ${part.delay} infinite` }}
                 >
-                  <path
-                    d="M14,2 L16.2,11.8 L26,14 L16.2,16.2 L14,26 L11.8,16.2 L2,14 L11.8,11.8 Z"
-                    fill="#fef08a"
-                  />
+                  <path d="M14,2 L16.2,11.8 L26,14 L16.2,16.2 L14,26 L11.8,16.2 L2,14 L11.8,11.8 Z" fill="#fef08a" />
                   <circle cx="14" cy="14" r="2.5" fill="#ffffff" />
                 </svg>
               </button>
@@ -890,7 +893,7 @@ export default function OrangePlanetLanding({
           })}
         </div>
 
-        {/* 180° S: Vael (Grounded Ember World Nomad — appears on 1st look!) */}
+        {/* 180° S: Vael (Grounded Ember World Nomad) */}
         <div
           ref={vaelAnchorRef}
           style={{ willChange: 'transform', visibility: vaelVisible ? 'visible' : 'hidden' }}
@@ -966,7 +969,6 @@ export default function OrangePlanetLanding({
               ›
             </button>
 
-            {/* Tiny unobtrusive collected-items strip (top-left) — ONLY appears AFTER user picks up at least 1 item! */}
             {collectedCount > 0 && encounterPhase !== 'translated' && encounterPhase !== 'building' && (
               <div className="fixed top-5 left-4 z-40 flex items-center gap-1.5 px-2 py-1 rounded-full bg-black/55 border border-amber-200/25 backdrop-blur-sm">
                 {SALVAGE_PARTS.filter((p) => collectedParts[p.id]).map((p) => (
@@ -978,16 +980,34 @@ export default function OrangePlanetLanding({
               </div>
             )}
 
-            {/* Cinematic Hero Subtitle Bar (bottom center) */}
+            {/* Smart Fixed-Viewport Subtitle Bar (min 3s read lock, tap to dismiss, ↺ replay!) */}
             {subtitle && encounterPhase !== 'building' && (
-              <div className="fixed bottom-16 inset-x-4 z-40 flex justify-center pointer-events-none">
-                <p className="px-4 py-2 rounded-2xl bg-black/78 border border-amber-200/25 text-amber-50 text-[12px] font-medium leading-snug text-center max-w-[360px] shadow-xl backdrop-blur-sm">
-                  {subtitle}
-                </p>
+              <div className="fixed bottom-14 inset-x-4 z-40 flex justify-center pointer-events-none">
+                <button
+                  type="button"
+                  onClick={dismissSubtitle}
+                  className="pointer-events-auto cursor-pointer px-4 py-2.5 rounded-2xl bg-black/82 border border-amber-200/30 text-amber-50 text-[12px] font-medium leading-snug text-center max-w-[360px] shadow-xl backdrop-blur-sm transition active:scale-98"
+                >
+                  <span>{subtitle}</span>
+                  {canDismissSub && (
+                    <span className="ml-2 text-[10px] font-mono text-amber-300/85 uppercase">{t.tapNext}</span>
+                  )}
+                </button>
               </div>
             )}
 
-            {/* Assemble Translator Action — appears ONLY when user has met Vael AND collected all 4 parts! */}
+            {/* Subtle tiny replay-last-line icon if user missed a subtitle */}
+            {!subtitle && lastSubtitle && encounterPhase !== 'building' && encounterPhase !== 'translated' && (
+              <button
+                type="button"
+                aria-label="Replay last subtitle"
+                onClick={() => saySubtitle(lastSubtitle, 4200)}
+                className="fixed bottom-4 right-4 z-40 w-8 h-8 rounded-full bg-black/50 hover:bg-white/12 border border-amber-200/25 text-amber-200/80 text-sm flex items-center justify-center backdrop-blur-sm cursor-pointer transition active:scale-90"
+              >
+                ↺
+              </button>
+            )}
+
             {encounterPhase === 'met_vael' && allPartsCollected && (
               <div className="fixed bottom-4 inset-x-0 z-40 flex justify-center pointer-events-none">
                 <button
@@ -995,28 +1015,24 @@ export default function OrangePlanetLanding({
                   onClick={handleBuildTranslator}
                   className="pointer-events-auto cursor-pointer px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 text-black font-black text-[11px] tracking-[0.2em] uppercase shadow-[0_0_24px_rgba(52,211,153,0.55)] transition active:scale-95 animate-pulse"
                 >
-                  Assemble Translator
+                  {t.buildBtn}
                 </button>
               </div>
             )}
 
-            {/* Hands-on 4-step Translator Crafting Graphic */}
-            {encounterPhase === 'building' && <TranslatorAssemblyOverlay step={buildStep} />}
+            {encounterPhase === 'building' && <TranslatorAssemblyOverlay step={buildStep} t={t} />}
 
-            {/* Ready Translator Signal Display (stopped cleanly here pending user's custom dialogue script!) */}
             {encounterPhase === 'translated' && (
               <div className="fixed bottom-3 inset-x-3 z-40 max-w-[370px] mx-auto rounded-2xl bg-black/84 border border-emerald-400/50 p-3 shadow-[0_0_24px_rgba(16,185,129,0.28)] backdrop-blur-sm">
                 <div className="flex items-center justify-between mb-1">
                   <span className="flex items-center gap-1.5 text-[9px] font-mono font-bold tracking-[0.2em] uppercase text-emerald-300">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    Translator Online · {facingSouth ? 'Signal Locked' : 'Turn 180° S'}
+                    {t.transHeader} · {facingSouth ? t.transLocked : t.transTurn}
                   </span>
-                  <span className="text-[8px] font-mono text-amber-200/75">MON · MIC · ANT · CHIP</span>
+                  <span className="text-[8px] font-mono text-amber-200/75 uppercase">{lang === 'tanglish' ? 'TN/EN' : 'EN'}</span>
                 </div>
                 <p className="text-[11px] font-mono text-emerald-100/95 leading-snug">
-                  {facingSouth
-                    ? 'Alien voice frequency locked. Ready for conversation.'
-                    : 'Turn toward the hooded traveler (180° S) to translate his voice.'}
+                  {facingSouth ? t.transReady : t.transHint}
                 </p>
               </div>
             )}
@@ -1024,16 +1040,12 @@ export default function OrangePlanetLanding({
         )}
       </motion.div>
 
-      {/* First-Person Free-Fall Clouds + "Oh my God something is happening here!" + Eyelid Blink Wake-Up */}
+      {/* Continuous Free-Fall Entry: Language Fade Choice -> Interactive Grab Machine -> Crash -> 3-Blink Wake-Up */}
       {showEntryFx && (
         <div className="absolute inset-0 pointer-events-none z-50 overflow-hidden">
-          {/* Free-Fall Cloud Rush (0s -> 2.4s) */}
-          {povPhase === 'falling' && (
+          {inFall && (
             <>
-              <motion.div
-                initial={{ opacity: 0.88 }}
-                animate={{ opacity: [0.88, 0.96, 0.94] }}
-                transition={{ duration: 5.3, ease: 'easeInOut' }}
+              <div
                 style={{ background: 'radial-gradient(circle at 50% 50%, #fb923c 0%, #c2410c 48%, #431407 92%)' }}
                 className="absolute inset-0"
               />
@@ -1042,11 +1054,11 @@ export default function OrangePlanetLanding({
                   key={cl.id}
                   initial={{ opacity: 0, scale: 0.35, y: 140 }}
                   animate={{
-                    opacity: [0, 0.92, 0.86, 0],
+                    opacity: [0, 0.9, 0.82, 0],
                     scale: [0.35, 1.35, 2.25, 2.9],
                     y: [140, 0, -160, -290],
                   }}
-                  transition={{ duration: 1.85, delay: cl.delay * 0.8, repeat: 2, times: [0, 0.35, 0.65, 1], ease: [0.22, 0.85, 0.32, 1] }}
+                  transition={{ duration: 1.9, delay: cl.delay * 0.7, repeat: Infinity, times: [0, 0.35, 0.65, 1], ease: [0.22, 0.85, 0.32, 1] }}
                   style={{
                     left: cl.x,
                     top: cl.y,
@@ -1066,7 +1078,7 @@ export default function OrangePlanetLanding({
                   key={st.id}
                   initial={{ y: '110vh', opacity: 0 }}
                   animate={{ y: '-35vh', opacity: [0, 0.95, 0.9, 0] }}
-                  transition={{ duration: 0.65, delay: st.delay * 0.75, repeat: 7, ease: 'easeIn' }}
+                  transition={{ duration: 0.65, delay: st.delay * 0.7, repeat: Infinity, ease: 'easeIn' }}
                   style={{
                     left: st.left,
                     height: st.height,
@@ -1077,32 +1089,87 @@ export default function OrangePlanetLanding({
                   className="absolute rounded-full"
                 />
               ))}
-              {/* Simple clear English POV subtitles fixed to screen during ~5.4s free-fall */}
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: [0, 1, 1, 0], y: 0 }}
-                transition={{ duration: 2.3, delay: 0.35, times: [0, 0.16, 0.82, 1] }}
-                className="fixed bottom-20 inset-x-6 flex justify-center z-[55]"
-              >
-                <p className="px-4 py-2 rounded-2xl bg-black/72 border border-amber-200/35 text-amber-50 text-[13px] font-semibold tracking-wide text-center shadow-xl">
-                  Oh no… we are falling into this planet!
-                </p>
-              </motion.div>
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: [0, 1, 1, 0], y: 0 }}
-                transition={{ duration: 2.2, delay: 2.95, times: [0, 0.18, 0.84, 1] }}
-                className="fixed bottom-20 inset-x-6 flex justify-center z-[55]"
-              >
-                <p className="px-4 py-2 rounded-2xl bg-black/72 border border-amber-200/35 text-amber-50 text-[13px] font-semibold tracking-wide text-center shadow-xl">
-                  Oh my God…!
-                </p>
-              </motion.div>
+
+              {/* Step 1: Story-driven Language Fade Choice right inside free-fall */}
+              {povPhase === 'lang_pick' && (
+                <div className="fixed inset-0 flex flex-col items-center justify-center px-6 z-[58] pointer-events-auto">
+                  <div className="w-full max-w-[330px] rounded-3xl bg-black/78 border border-amber-300/45 p-5 text-center shadow-[0_0_40px_rgba(0,0,0,0.75)] backdrop-blur-sm">
+                    <p className="text-[13px] font-semibold text-amber-50 leading-relaxed mb-4">
+                      {LANG_TEXT.en.langPrompt}
+                    </p>
+                    <p className="text-[11px] font-medium text-amber-200/80 leading-relaxed mb-5">
+                      {LANG_TEXT.tanglish.langPrompt}
+                    </p>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => handleChooseLanguage('en')}
+                        className="py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-black text-[12px] tracking-wider uppercase cursor-pointer transition active:scale-95"
+                      >
+                        English
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleChooseLanguage('tanglish')}
+                        className="py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-400 text-black font-black text-[12px] tracking-wider uppercase cursor-pointer transition active:scale-95"
+                      >
+                        Tanglish
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Step 2: Interactive Drifting Time Machine — tap twice to grab hold while falling! */}
+              {(povPhase === 'grab_fall' || povPhase === 'crashing') && (
+                <div className="fixed inset-0 flex flex-col items-center justify-center z-[57] pointer-events-none">
+                  <motion.button
+                    type="button"
+                    aria-label="Grab the falling Time Machine"
+                    onClick={handleGrabMachine}
+                    animate={
+                      povPhase === 'crashing'
+                        ? { scale: 0.78, y: 24, x: 0, rotate: -10 }
+                        : grabTaps === 1
+                          ? { scale: 0.66, y: 8, x: 0, rotate: -6 }
+                          : { scale: 0.52 }
+                    }
+                    transition={{ type: 'spring', stiffness: 180, damping: 16 }}
+                    style={{
+                      animation: grabTaps === 0 && povPhase === 'grab_fall' ? 'fall-drift 2.6s ease-in-out infinite' : undefined,
+                    }}
+                    className={`pointer-events-auto cursor-pointer flex items-center justify-center ${
+                      povPhase === 'grab_fall' ? 'animate-pulse' : ''
+                    }`}
+                  >
+                    <SignatureTimeMachine
+                      mode="orange"
+                      ambientTint="orange"
+                      externalScaled
+                      installedCrystals={{ hex: false, circle: false, tri: false }}
+                      clocksRunning={{ left: false, right: false, outer: false }}
+                      batteryLevel={16}
+                      powerTier="critical"
+                      timelineLabel={timelineLabel}
+                    />
+                  </motion.button>
+
+                  <div className="fixed bottom-16 inset-x-5 flex justify-center">
+                    <p className="px-4 py-2.5 rounded-2xl bg-black/78 border border-amber-300/45 text-amber-50 text-[13px] font-semibold tracking-wide text-center shadow-xl max-w-[350px]">
+                      {povPhase === 'crashing'
+                        ? t.fallImpact
+                        : grabTaps === 1
+                          ? t.fallGrab2
+                          : t.fallGrab1}
+                    </p>
+                  </div>
+                </div>
+              )}
             </>
           )}
 
-          {/* Realistic Top & Bottom Eyelid Blinking Wake-Up Sequence after THUMP impact! */}
-          {povPhase !== 'falling' && (() => {
+          {/* Slow 3-Blink Eyelid Wake-Up after THUMP impact */}
+          {!inFall && (() => {
             const lidOpen =
               povPhase === 'standing' || povPhase === 'awake'
                 ? '0%'

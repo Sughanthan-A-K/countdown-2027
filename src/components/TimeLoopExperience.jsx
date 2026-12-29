@@ -1794,7 +1794,7 @@ export default function TimeLoopExperience({
     ];
   }, [navStarted, rayVisible, rayFading, completedCount]);
 
-  // Smoothly pull the camera INTO the Orange planet RIGHT BESIDE the falling Time Machine!
+  // Exact transformOrigin:'0 0' math so the camera pulls straight INTO the Orange planet WITH the falling Time Machine!
   const cameraTarget = useMemo(() => {
     const orangeIdx = getPlanetOrderIdx('terracotta');
     const zoomIdx = enteredPlanetIdx !== null ? enteredPlanetIdx : machinePhase === 'falling' ? orangeIdx : null;
@@ -1802,13 +1802,13 @@ export default function TimeLoopExperience({
       return { scale: 1, x: 0, y: 0 };
     }
     const p = planetPoints[zoomIdx];
-    const scale = enteredPlanetIdx !== null ? PLANET_ORDER[zoomIdx].zoomScale : 2.35;
+    const scale = enteredPlanetIdx !== null ? PLANET_ORDER[zoomIdx].zoomScale : 3.4;
     const cx = galaxySize.width * 0.5;
     const cy = galaxySize.height * 0.5;
     return {
       scale,
-      x: (cx - p.x) * scale,
-      y: (cy - p.y) * scale,
+      x: cx - p.x * scale,
+      y: cy - p.y * scale,
     };
   }, [enteredPlanetIdx, machinePhase, galaxySize, planetPoints]);
 
@@ -1951,7 +1951,7 @@ export default function TimeLoopExperience({
               ease: machinePhase === 'falling' && enteredPlanetIdx === null ? [0.42, 0, 0.85, 0.65] : [0.22, 1, 0.36, 1],
             }}
             style={{
-              transformOrigin: '50% 50%',
+              transformOrigin: '0px 0px',
               willChange: 'transform',
               backfaceVisibility: 'hidden',
               visibility: galaxyOccluded ? 'hidden' : 'visible',
