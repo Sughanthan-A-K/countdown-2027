@@ -1,7 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import SignatureTimeMachine, { SHARED_TIMELINE_LABEL } from './SignatureTimeMachine';
-import GalaxySky from './GalaxySky';
+import OrangePlanetPanorama from './OrangePlanetPanorama';
+
+// Shortest signed angle difference in radians: result ∈ [-π, π]
+const wrapRad = (angle) => {
+  let a = angle % (Math.PI * 2);
+  if (a > Math.PI) a -= Math.PI * 2;
+  if (a < -Math.PI) a += Math.PI * 2;
+  return a;
+};
+
+const deg = (d) => (d * Math.PI) / 180;
+const MIN_PITCH = deg(-18);
+const MAX_PITCH = deg(36);
+const COMPASS_LABELS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
 // Atmospheric cloud bank puffs that rush outward past the camera during descent
 const ENTRY_CLOUDS = [
@@ -33,23 +46,9 @@ const CRASH_SMOKE = [
   { id: 'sm-6', left: '38%', bottom: '15vh', size: 92, dur: 7.6, delay: 4.1, dx: 12  },
 ];
 
-// Slow ambient ember specks rising softly across the rocky orange surface after touchdown
-const AMBIENT_EMBERS = Array.from({ length: 16 }, (_, i) => ({
-  id: i,
-  left: `${6 + ((i * 19.3) % 88)}%`,
-  bottom: `${8 + ((i * 13.7) % 34)}%`,
-  size: i % 4 === 0 ? 3.2 : i % 2 === 0 ? 2.2 : 1.5,
-  dur: 4.5 + (i % 5) * 1.4,
-  delay: (i * 0.45) % 4,
-}));
-
 /**
  * Crashed, Powerless Signature Time Machine resting on the Orange Planet surface.
- * Reuses the EXACT SAME SignatureTimeMachine component from Dec 31 & Galaxy:
- * - Same central body, red side lever, gears, cables, energy conduits, timeline monitor
- * - Same outer rotating clock ring & reverse-spinning clock hands
- * - ALL 3 crystal slots empty & damaged (matching the Galaxy crystal separation!)
- * - Warm orange environmental lighting & subtle resting crash tilt
+ * Reuses the EXACT SAME SignatureTimeMachine component from Dec 31 & Galaxy.
  */
 function CrashedOrangeTimeMachine({ landed, timelineLabel }) {
   const [leverPulled, setLeverPulled] = useState(false);
@@ -162,7 +161,7 @@ function CrashedOrangeTimeMachine({ landed, timelineLabel }) {
     playSound('lever');
     timersRef.current.push(setTimeout(() => setLeverPulled(false), 380));
 
-    // After 3 pulls, battery is 0% DEAD — dry mechanical clunk ONLY (no sparks, no power, no glitch!)
+    // After 2 pulls, battery is 0% DEAD — dry mechanical clunk ONLY (no sparks, no power, no glitch!)
     if (isBatteryDead) {
       if (navigator.vibrate) navigator.vibrate(14);
       timersRef.current.push(setTimeout(() => setIsAttempting(false), 480));
@@ -179,7 +178,7 @@ function CrashedOrangeTimeMachine({ landed, timelineLabel }) {
         setSparkBurst((c) => c + 1);
         setSignalGlitch(true);
         setDimFlicker(true);
-        setPullCount(nextPull); // Drains RED battery step-by-step on every pull (3rd pull hits 0%!)
+        setPullCount(nextPull);
         if (navigator.vibrate) navigator.vibrate([32, 18, 24]);
       }, 540)
     );
@@ -199,7 +198,6 @@ function CrashedOrangeTimeMachine({ landed, timelineLabel }) {
 
   return (
     <div className="relative z-20 mb-[3.5vh] sm:mb-[4.5vh] flex items-center justify-center">
-      {/* Already crashed & resting in the soil the instant the clouds part (zero pop-in / slide-up!) */}
       <SignatureTimeMachine
         mode="orange"
         ambientTint="orange"
@@ -222,7 +220,8 @@ function CrashedOrangeTimeMachine({ landed, timelineLabel }) {
 }
 
 /**
- * Stage 1 — Orange Planet (Terracotta Ember World) Cinematic Descent & Crashed Time Machine Surface
+ * Stage 1 — Orange Planet (Terracotta Ember World)
+ * Seamless 360° pure-canvas cylindrical panorama with continuous Left/Right/Up/Down arrows & drag-to-look!
  */
 export default function OrangePlanetLanding({
   onCompleteAndReturn,
@@ -231,31 +230,119 @@ export default function OrangePlanetLanding({
 }) {
   const [landed, setLanded] = useState(false);
   const [showEntryFx, setShowEntryFx] = useState(true);
-  // 360° panoramic camera: yaw in 90° steps (0=N, 1=E, 2=S, 3=W), pitch (-1=down, 0=horizon, 1=up)
-  const [yawStep, setYawStep] = useState(0);
-  const [pitchStep, setPitchStep] = useState(0);
+  const [compassText, setCompassText] = useState('N · 0°');
   const audioCtxRef = useRef(null);
 
-  const yawIndex = ((yawStep % 4) + 4) % 4;
-  const yawDeg = yawIndex * 90;
-  const compassLabel = ['N', 'E', 'S', 'W'][yawIndex];
-  const pitchOffsetY = pitchStep === 1 ? '14vh' : pitchStep === -1 ? '-10vh' : '0vh';
+  // Continuous camera state (radians) mutated in RAF for buttery 60 FPS with ZERO React re-render lag
+  const cameraRef = useRef({
+    yaw: 0,
+    pitch: 0,
+    targetYaw: 0,
+    targetPitch: 0,
+    holdDirYaw: 0,
+    holdDirPitch: 0,
+  });
 
-  const turnLeft = () => {
-    setYawStep((s) => s - 1);
-    if (navigator.vibrate) navigator.vibrate(12);
-  };
-  const turnRight = () => {
-    setYawStep((s) => s + 1);
-    if (navigator.vibrate) navigator.vibrate(12);
-  };
-  const lookUp = () => {
-    setPitchStep((p) => Math.min(1, p + 1));
+  const crashAnchorRef = useRef(null);
+  const dragRef = useRef({ active: false, lastX: 0, lastY: 0, moved: false });
+  const lastCompassRef = useRef('N · 0°');
+
+  // Smooth inertia camera loop + live cylindrical projection for the crashed Time Machine overlay at 0° (N)
+  useEffect(() => {
+    if (!landed) return undefined;
+    let rafId = 0;
+    let lastTs = performance.now();
+
+    const loop = (ts) => {
+      const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+      lastTs = ts;
+      const cam = cameraRef.current;
+
+      // Continuous rotation when holding L/R or U/D arrows
+      if (cam.holdDirYaw !== 0) {
+        cam.targetYaw += cam.holdDirYaw * deg(68) * dt;
+      }
+      if (cam.holdDirPitch !== 0) {
+        cam.targetPitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, cam.targetPitch + cam.holdDirPitch * deg(42) * dt));
+      }
+
+      // Smooth exponential damping (silky natural camera inertia)
+      const ease = 1 - Math.exp(-dt * 9.5);
+      cam.yaw += (cam.targetYaw - cam.yaw) * ease;
+      cam.pitch += (cam.targetPitch - cam.pitch) * ease;
+
+      // Project crashed Time Machine (anchored at 0° N) smoothly across the full 360° wrap
+      const anchor = crashAnchorRef.current;
+      if (anchor) {
+        const w = window.innerWidth || 390;
+        const h = window.innerHeight || 844;
+        const aspect = w / Math.max(1, h);
+        const hFov = deg(Math.min(104, Math.max(66, 62 + aspect * 24)));
+        const vFov = deg(64);
+        const dTh = wrapRad(0 - cam.yaw);
+        const screenX = (dTh / hFov) * w;
+        const screenY = (cam.pitch / vFov) * h;
+
+        const visible = Math.abs(dTh) < hFov * 0.86;
+        anchor.style.visibility = visible ? 'visible' : 'hidden';
+        if (visible) {
+          anchor.style.transform = `translate3d(${screenX.toFixed(1)}px, ${screenY.toFixed(1)}px, 0)`;
+        }
+      }
+
+      // Update compass pill text only when integer degree actually changes
+      const degNorm = Math.round(((((cam.yaw * 180) / Math.PI) % 360) + 360) % 360) % 360;
+      const dir = COMPASS_LABELS[Math.round(degNorm / 45) % 8];
+      const nextText = `${dir} · ${degNorm}°`;
+      if (nextText !== lastCompassRef.current) {
+        lastCompassRef.current = nextText;
+        setCompassText(nextText);
+      }
+
+      rafId = requestAnimationFrame(loop);
+    };
+
+    rafId = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(rafId);
+  }, [landed]);
+
+  // Tap = smooth 45° nudge; Hold = continuous silky spin
+  const nudgeYaw = (dir) => {
+    cameraRef.current.targetYaw += dir * deg(45);
     if (navigator.vibrate) navigator.vibrate(10);
   };
-  const lookDown = () => {
-    setPitchStep((p) => Math.max(-1, p - 1));
-    if (navigator.vibrate) navigator.vibrate(10);
+  const nudgePitch = (dir) => {
+    cameraRef.current.targetPitch = Math.max(
+      MIN_PITCH,
+      Math.min(MAX_PITCH, cameraRef.current.targetPitch + dir * deg(16))
+    );
+    if (navigator.vibrate) navigator.vibrate(8);
+  };
+
+  // Drag / swipe anywhere on sky or ground to look smoothly around 360°
+  const handlePointerDown = (e) => {
+    if (!landed) return;
+    if (e.target.closest('button, [role="button"]')) return;
+    dragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY, moved: false };
+  };
+  const handlePointerMove = (e) => {
+    if (!dragRef.current.active) return;
+    const dx = e.clientX - dragRef.current.lastX;
+    const dy = e.clientY - dragRef.current.lastY;
+    dragRef.current.lastX = e.clientX;
+    dragRef.current.lastY = e.clientY;
+    if (Math.abs(dx) > 1 || Math.abs(dy) > 1) dragRef.current.moved = true;
+
+    const w = Math.max(320, window.innerWidth || 390);
+    const h = Math.max(480, window.innerHeight || 844);
+    cameraRef.current.targetYaw -= (dx / w) * deg(92);
+    cameraRef.current.targetPitch = Math.max(
+      MIN_PITCH,
+      Math.min(MAX_PITCH, cameraRef.current.targetPitch + (dy / h) * deg(58))
+    );
+  };
+  const handlePointerUp = () => {
+    dragRef.current.active = false;
   };
 
   const playDescentWhoosh = () => {
@@ -311,13 +398,15 @@ export default function OrangePlanetLanding({
   }, []);
 
   return (
-    <div className="fixed inset-0 z-[450] overflow-hidden select-none touch-none pointer-events-auto">
+    <div
+      className="fixed inset-0 z-[450] overflow-hidden select-none touch-none pointer-events-auto cursor-grab active:cursor-grabbing"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      onPointerLeave={handlePointerUp}
+    >
       <style>{`
-        @keyframes op-ember {
-          0% { transform: translateY(0px) translateX(0px); opacity: 0; }
-          25% { opacity: 0.85; }
-          100% { transform: translateY(-95px) translateX(18px); opacity: 0; }
-        }
         @keyframes op-smoke {
           0%   { transform: translate3d(0, 0, 0) scale(0.55); opacity: 0; }
           20%  { opacity: 0.42; }
@@ -330,71 +419,181 @@ export default function OrangePlanetLanding({
         }
       `}</style>
 
-      {/* LANDED WORLD */}
+      {/* LANDED 360° SEAMLESS CANVAS WORLD */}
       <motion.div
         initial={false}
         animate={{
           opacity: landed ? 1 : 0,
-          y: landed ? [18, -4, 0] : 22,
-          scale: landed ? 1 : 1.05,
+          scale: landed ? 1 : 1.04,
         }}
         transition={{
           opacity: { duration: 0.55, ease: 'easeOut' },
-          y: { duration: 0.9, times: [0, 0.72, 1], ease: [0.22, 1, 0.36, 1] },
-          scale: { duration: 1.0, ease: [0.22, 1, 0.36, 1] },
+          scale: { duration: 0.9, ease: [0.22, 1, 0.36, 1] },
         }}
-        className={`absolute inset-0 flex flex-col items-center justify-end overflow-hidden ${landed ? '' : 'op-world-paused'}`}
-        style={{
-          willChange: 'transform, opacity',
-          background:
-            'radial-gradient(ellipse at 52% 48%, #16143a 0%, #070a1c 55%, #010208 100%)',
-        }}
+        className={`absolute inset-0 overflow-hidden bg-[#010208] ${landed ? '' : 'op-world-paused'}`}
       >
-        {/* Minimal subtle corner return pill + 360° compass readout & look controls */}
-        {landed && onCompleteAndReturn && (
-          <button
-            type="button"
-            onClick={onCompleteAndReturn}
-            className="fixed top-5 left-5 z-40 px-3 py-1.5 rounded-full bg-black/45 hover:bg-white/10 border border-amber-200/30 text-amber-100/80 text-[10px] font-bold tracking-[0.2em] uppercase backdrop-blur-sm cursor-pointer transition active:scale-95"
-          >
-            ‹ Galaxy
-          </button>
-        )}
+        {/* Seamless 2π-periodic 360° pure <canvas> panorama (zero seams, zero cuts!) */}
+        <OrangePlanetPanorama cameraRef={cameraRef} active={landed} />
 
+        {/* Crashed Time Machine + Crater + Debris + Smoke anchored seamlessly at 0° (N) in real cylindrical projection! */}
+        <div
+          ref={crashAnchorRef}
+          style={{ willChange: 'transform' }}
+          className="absolute inset-0 flex flex-col items-center justify-end overflow-visible pointer-events-none"
+        >
+          {/* Shallow Impact Crater Pit directly beneath the tilted machine */}
+          <div
+            className="pointer-events-none z-[15] absolute left-1/2 -translate-x-1/2 bottom-[9.5vh] w-[270px] sm:w-[320px] h-[54px] rounded-[50%]"
+            style={{
+              background:
+                'radial-gradient(ellipse at center, rgba(16,5,2,0.92) 0%, rgba(44,11,4,0.75) 54%, rgba(124,45,18,0.0) 80%)',
+              transform: 'rotate(-4deg)',
+            }}
+          />
+
+          {/* EXACT SAME Signature Time Machine — interactive lever & smoke wisps */}
+          <CrashedOrangeTimeMachine landed={landed} timelineLabel={timelineLabel} />
+
+          {/* Gentle curling smoke wisps rising from the crashed battery canister, empty slots & crater */}
+          {landed && (
+            <div className="absolute inset-0 pointer-events-none z-[22] overflow-visible">
+              {CRASH_SMOKE.map((sm) => (
+                <div
+                  key={sm.id}
+                  style={{
+                    left: sm.left,
+                    bottom: sm.bottom,
+                    width: sm.size,
+                    height: sm.size,
+                    marginLeft: -sm.size * 0.5,
+                    background:
+                      'radial-gradient(circle, rgba(168,142,126,0.34) 0%, rgba(120,82,64,0.18) 42%, rgba(44,24,18,0) 74%)',
+                    '--sm-dx': `${sm.dx}px`,
+                    animation: `op-smoke ${sm.dur}s ease-out ${sm.delay}s infinite`,
+                    willChange: 'transform, opacity',
+                  }}
+                  className="absolute rounded-full"
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Foreground crater soil lip & detached mechanical shards burying only the lower corner */}
+          <svg
+            viewBox="0 0 400 130"
+            preserveAspectRatio="xMidYMax meet"
+            className="absolute left-1/2 -translate-x-1/2 bottom-[-1vh] w-[420px] max-w-[115vw] h-[17vh] min-h-[110px] pointer-events-none z-[25]"
+          >
+            <path
+              d="M42,56 Q106,36 168,58 Q224,78 292,54 Q334,40 368,58 Q386,74 352,86 Q216,112 68,84 Q34,76 42,56 Z"
+              fill="#431407"
+            />
+            <path
+              d="M78,56 Q128,36 178,58 Q226,76 286,54 Q314,44 334,54"
+              fill="none"
+              stroke="#9a3412"
+              strokeWidth="7"
+              strokeLinecap="round"
+              opacity="0.72"
+            />
+            <path
+              d="M92,62 Q146,45 198,64 Q246,80 302,58"
+              fill="none"
+              stroke="#2c0b04"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+              opacity="0.75"
+            />
+            <path d="M126,64 L108,76 L92,78" fill="none" stroke="#1e0703" strokeWidth="1.4" opacity="0.65" />
+            <path d="M266,64 L288,78 L310,82" fill="none" stroke="#1e0703" strokeWidth="1.4" opacity="0.65" />
+            <g transform="translate(86, 66) rotate(-22)">
+              <circle cx="0" cy="0" r="11" fill="#6e3d24" stroke="#2c1208" strokeWidth="1.4" />
+              <circle cx="0" cy="0" r="5" fill="#1d0b05" stroke="#854d2d" strokeWidth="1.5" />
+              <rect x="-13" y="-2" width="4" height="4" fill="#6e3d24" />
+              <rect x="9" y="-2" width="4" height="4" fill="#6e3d24" />
+              <rect x="-2" y="-13" width="4" height="4" fill="#6e3d24" />
+              <rect x="-2" y="9" width="4" height="4" fill="#6e3d24" />
+            </g>
+            <path d="M70,71 Q86,66 102,72 L102,82 L70,82 Z" fill="#431407" />
+            <path
+              d="M258,56 C282,58 292,74 316,74 C328,74 334,68 340,70"
+              fill="none"
+              stroke="#3b2013"
+              strokeWidth="3.6"
+              strokeLinecap="round"
+            />
+            <path
+              d="M258,56 C282,58 292,74 316,74"
+              fill="none"
+              stroke="#9a3412"
+              strokeWidth="1.2"
+              strokeDasharray="4 4"
+              opacity="0.7"
+            />
+            <polygon
+              points="296,62 322,55 316,69 292,71"
+              fill="#4e3528"
+              stroke="#241009"
+              strokeWidth="1.2"
+            />
+            <line x1="298" y1="64" x2="314" y2="59" stroke="#9a5b32" strokeWidth="1" opacity="0.55" />
+            <circle cx="118" cy="74" r="2.2" fill="#573b2c" stroke="#1e0703" strokeWidth="0.8" />
+            <circle cx="282" cy="72" r="2.0" fill="#6e3d24" stroke="#1e0703" strokeWidth="0.8" />
+          </svg>
+        </div>
+
+        {/* Fixed HUD: Back to Galaxy, live 360° compass, Up/Down tilt, Left/Right continuous turn arrows */}
         {landed && (
           <>
-            {/* Compact Compass Angle Pill (top center) */}
-            <div className="fixed top-5 left-1/2 -translate-x-1/2 z-40 px-3 py-1 rounded-full bg-black/45 border border-amber-200/25 text-amber-100/80 text-[10px] font-mono font-bold tracking-[0.2em] uppercase backdrop-blur-sm pointer-events-none">
-              {compassLabel} · {yawDeg}°
+            {onCompleteAndReturn && (
+              <button
+                type="button"
+                onClick={onCompleteAndReturn}
+                className="fixed top-5 left-5 z-40 px-3 py-1.5 rounded-full bg-black/45 hover:bg-white/10 border border-amber-200/30 text-amber-100/80 text-[10px] font-bold tracking-[0.2em] uppercase backdrop-blur-sm cursor-pointer transition active:scale-95"
+              >
+                ‹ Galaxy
+              </button>
+            )}
+
+            <div className="fixed top-5 left-1/2 -translate-x-1/2 z-40 px-3 py-1 rounded-full bg-black/45 border border-amber-200/25 text-amber-100/85 text-[10px] font-mono font-bold tracking-[0.18em] uppercase backdrop-blur-sm pointer-events-none">
+              {compassText}
             </div>
 
-            {/* Up / Down vertical pitch arrows (top right) */}
             <div className="fixed top-5 right-5 z-40 flex flex-col gap-1.5">
               <button
                 type="button"
                 aria-label="Look up"
-                onClick={lookUp}
-                disabled={pitchStep >= 1}
-                className="w-8 h-8 rounded-full bg-black/45 hover:bg-white/10 disabled:opacity-30 border border-amber-200/30 text-amber-100/90 text-sm font-bold flex items-center justify-center backdrop-blur-sm cursor-pointer transition active:scale-90"
+                onClick={() => nudgePitch(1)}
+                onPointerDown={() => { cameraRef.current.holdDirPitch = 1; }}
+                onPointerUp={() => { cameraRef.current.holdDirPitch = 0; }}
+                onPointerLeave={() => { cameraRef.current.holdDirPitch = 0; }}
+                onPointerCancel={() => { cameraRef.current.holdDirPitch = 0; }}
+                className="w-8 h-8 rounded-full bg-black/45 hover:bg-white/12 border border-amber-200/30 text-amber-100/90 text-sm font-bold flex items-center justify-center backdrop-blur-sm cursor-pointer transition active:scale-90"
               >
                 ⌃
               </button>
               <button
                 type="button"
                 aria-label="Look down"
-                onClick={lookDown}
-                disabled={pitchStep <= -1}
-                className="w-8 h-8 rounded-full bg-black/45 hover:bg-white/10 disabled:opacity-30 border border-amber-200/30 text-amber-100/90 text-sm font-bold flex items-center justify-center backdrop-blur-sm cursor-pointer transition active:scale-90"
+                onClick={() => nudgePitch(-1)}
+                onPointerDown={() => { cameraRef.current.holdDirPitch = -1; }}
+                onPointerUp={() => { cameraRef.current.holdDirPitch = 0; }}
+                onPointerLeave={() => { cameraRef.current.holdDirPitch = 0; }}
+                onPointerCancel={() => { cameraRef.current.holdDirPitch = 0; }}
+                className="w-8 h-8 rounded-full bg-black/45 hover:bg-white/12 border border-amber-200/30 text-amber-100/90 text-sm font-bold flex items-center justify-center backdrop-blur-sm cursor-pointer transition active:scale-90"
               >
                 ⌄
               </button>
             </div>
 
-            {/* Left / Right 360° panoramic turn arrows */}
             <button
               type="button"
               aria-label="Turn left"
-              onClick={turnLeft}
+              onClick={() => nudgeYaw(-1)}
+              onPointerDown={() => { cameraRef.current.holdDirYaw = -1; }}
+              onPointerUp={() => { cameraRef.current.holdDirYaw = 0; }}
+              onPointerLeave={() => { cameraRef.current.holdDirYaw = 0; }}
+              onPointerCancel={() => { cameraRef.current.holdDirYaw = 0; }}
               className="fixed left-3 top-1/2 -translate-y-1/2 z-40 w-10 h-10 rounded-full bg-black/40 hover:bg-white/12 border border-amber-200/30 text-amber-100/90 text-xl font-bold flex items-center justify-center backdrop-blur-sm cursor-pointer transition active:scale-90"
             >
               ‹
@@ -402,342 +601,17 @@ export default function OrangePlanetLanding({
             <button
               type="button"
               aria-label="Turn right"
-              onClick={turnRight}
+              onClick={() => nudgeYaw(1)}
+              onPointerDown={() => { cameraRef.current.holdDirYaw = 1; }}
+              onPointerUp={() => { cameraRef.current.holdDirYaw = 0; }}
+              onPointerLeave={() => { cameraRef.current.holdDirYaw = 0; }}
+              onPointerCancel={() => { cameraRef.current.holdDirYaw = 0; }}
               className="fixed right-3 top-1/2 -translate-y-1/2 z-40 w-10 h-10 rounded-full bg-black/40 hover:bg-white/12 border border-amber-200/30 text-amber-100/90 text-xl font-bold flex items-center justify-center backdrop-blur-sm cursor-pointer transition active:scale-90"
             >
               ›
             </button>
           </>
         )}
-
-        {/* Vertical pitch tilt wrapper (Look Up = show more sky/planets, Look Down = show more crater/ground) */}
-        <div
-          className="absolute inset-0 transition-transform duration-500 ease-out"
-          style={{ transform: `translate3d(0, ${pitchOffsetY}, 0)`, willChange: 'transform' }}
-        >
-        {/* 360° Sky & Distant Planets Container (seamless 4-panel horizontal wrap via pure GPU translate3d) */}
-        <div
-          className="absolute inset-0 pointer-events-none overflow-hidden"
-          style={{ contain: 'layout style paint' }}
-        >
-          <GalaxySky paused={!landed} />
-
-          <div
-            className="absolute inset-0 flex w-[400vw] transition-transform duration-700 ease-out"
-            style={{ transform: `translate3d(-${yawIndex * 100}vw, 0, 0)`, willChange: 'transform' }}
-          >
-            {/* 0° (N): Front sky — exact 5 distant planets above the crashed Time Machine */}
-            <div className="relative w-screen h-full shrink-0">
-
-          {/* Distant sky planets stay rock-steady when viewed from the Orange Planet surface */}
-          {/* Planet 6: Ultra-Far Pale Blue Dot (Earth / Home) */}
-          <div
-            className="absolute left-[46%] top-[16%] w-[18px] h-[18px] rounded-full opacity-90"
-            style={{
-              background: 'radial-gradient(circle at 30% 30%, #e0f2fe 0%, #38bdf8 48%, #0c4a6e 88%, #020617 100%)',
-              boxShadow: '0 0 12px rgba(125,211,252,0.55)',
-            }}
-          />
-
-          {/* Planet 5: Far Ruby-Gold Ringed Dwarf */}
-          <div
-            style={{ transform: 'rotate(12deg)' }}
-            className="absolute left-[11%] top-[12%] w-[72px] h-[58px] flex items-center justify-center opacity-92"
-          >
-            <div
-              className="absolute z-0 w-[68px] h-[16px] rounded-[50%] border-[2.5px] border-rose-200/45"
-              style={{ transform: 'rotate(20deg)', boxShadow: '0 0 8px rgba(251,113,133,0.3)' }}
-            />
-            <div
-              className="relative z-10 w-[30px] h-[30px] rounded-full"
-              style={{
-                background: 'radial-gradient(circle at 32% 28%, #fecdd3 0%, #e11d48 45%, #4c0519 88%)',
-                boxShadow: '0 0 16px rgba(244,63,94,0.38), inset -5px -6px 10px rgba(0,0,0,0.75)',
-              }}
-            />
-            <div
-              className="absolute z-20 w-[68px] h-[16px] rounded-[50%] border-b-[2.5px] border-l-[2px] border-r-[2px] border-rose-100/75 border-t-transparent"
-              style={{ transform: 'rotate(20deg)', filter: 'drop-shadow(0 0 4px rgba(251,113,133,0.4))' }}
-            />
-          </div>
-
-          {/* Planet 3: Vivid Amethyst-Violet Ice Giant */}
-          <div
-            className="absolute left-[6%] sm:left-[12%] top-[36%] w-[68px] sm:w-[82px] h-[68px] sm:h-[82px] rounded-full overflow-hidden"
-            style={{
-              background: 'radial-gradient(circle at 28% 26%, #f5d0fe 0%, #a855f7 32%, #4c1d95 68%, #0f0722 95%)',
-              boxShadow: '0 0 28px rgba(192,132,252,0.42), inset -12px -12px 22px rgba(0,0,0,0.82)',
-            }}
-          >
-            <div className="absolute inset-x-[-10%] top-[36%] h-3 bg-fuchsia-200/20 blur-[2.5px] rotate-[10deg]" />
-            <div className="absolute inset-x-[-10%] top-[62%] h-2.5 bg-purple-100/18 blur-[2px] rotate-[10deg]" />
-          </div>
-
-          {/* Planet 2: Radiant Emerald-Turquoise & Azure Ocean World */}
-          <div
-            className="absolute right-[8%] sm:right-[14%] top-[48%] w-[68px] sm:w-[84px] h-[68px] sm:h-[84px] rounded-full overflow-hidden"
-            style={{
-              background: 'radial-gradient(circle at 30% 28%, #a7f3d0 0%, #14b8a6 30%, #0369a1 64%, #082f49 92%)',
-              boxShadow: '0 0 34px rgba(45,212,191,0.45), inset -14px -15px 26px rgba(0,0,0,0.80)',
-            }}
-          >
-            <div className="absolute left-[14%] top-[24%] w-10 h-3 rounded-full bg-white/30 blur-[2.5px] -rotate-[12deg]" />
-            <div className="absolute right-[10%] top-[54%] w-12 h-3.5 rounded-full bg-cyan-100/25 blur-[3px] rotate-[8deg]" />
-          </div>
-
-          {/* Planet 1: Golden Honey Saturn-Style Double-Ringed Gas Giant */}
-          <div
-            style={{ transform: 'rotate(-14deg)' }}
-            className="absolute right-[-4%] sm:right-[6%] top-[9%] sm:top-[11%] w-[210px] sm:w-[255px] h-[210px] sm:h-[255px] flex items-center justify-center"
-          >
-            <div
-              className="absolute w-[250px] sm:w-[310px] h-[62px] sm:h-[76px] rounded-[50%] border-[10px] border-amber-100/32"
-              style={{ transform: 'rotate(-16deg)', boxShadow: '0 0 24px rgba(251,191,36,0.22)' }}
-            />
-            <div
-              className="absolute w-[215px] sm:w-[266px] h-[48px] sm:h-[58px] rounded-[50%] border-[4px] border-orange-200/30"
-              style={{ transform: 'rotate(-16deg)' }}
-            />
-            <div
-              className="relative w-[124px] sm:w-[154px] h-[124px] sm:h-[154px] rounded-full overflow-hidden"
-              style={{
-                background:
-                  'radial-gradient(circle at 28% 26%, #fef9c3 0%, #f59e0b 28%, #b45309 58%, #451a03 86%, #120602 100%)',
-                boxShadow:
-                  '0 0 46px rgba(251,191,36,0.38), inset -20px -22px 36px rgba(0,0,0,0.82), inset 8px 6px 20px rgba(254,249,199,0.5)',
-              }}
-            >
-              <div className="absolute inset-x-[-20%] top-[24%] h-4 bg-amber-100/24 blur-[2px] -rotate-[7deg]" />
-              <div className="absolute inset-x-[-20%] top-[46%] h-6 bg-orange-950/32 blur-[3px] -rotate-[7deg]" />
-              <div className="absolute inset-x-[-20%] top-[68%] h-3.5 bg-yellow-100/20 blur-[2px] -rotate-[7deg]" />
-            </div>
-            <div
-              className="absolute w-[250px] sm:w-[310px] h-[62px] sm:h-[76px] rounded-[50%] border-b-[11px] border-l-[6px] border-r-[6px] border-amber-100/48 border-t-transparent"
-              style={{ transform: 'rotate(-16deg)' }}
-            />
-          </div>
-            </div>
-
-            {/* 90° (E): Twin Canyon Ridges & Distant Amber Mesas */}
-            <div className="relative w-screen h-full shrink-0">
-              <div
-                className="absolute right-[18%] top-[18%] w-[44px] h-[44px] rounded-full opacity-75"
-                style={{
-                  background: 'radial-gradient(circle at 35% 32%, #fed7aa 0%, #ea580c 52%, #431407 95%)',
-                  boxShadow: '0 0 24px rgba(251,146,60,0.35)',
-                }}
-              />
-              <svg viewBox="0 0 400 220" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 w-full h-[46%]">
-                <path d="M0,120 L58,64 L96,64 L132,108 L188,108 L224,46 L278,46 L318,96 L360,84 L400,118 L400,220 L0,220 Z" fill="#5c1f0c" />
-                <path d="M0,152 Q72,118 156,144 T306,128 T400,148 L400,220 L0,220 Z" fill="#7c2d12" />
-                <path d="M0,174 Q94,154 206,178 T400,164 L400,220 L0,220 Z" fill="#431407" />
-              </svg>
-            </div>
-
-            {/* 180° (S): Vast Ember Plains & Glowing Basalt Fissures */}
-            <div className="relative w-screen h-full shrink-0">
-              <div
-                className="absolute left-[24%] top-[24%] w-[26px] h-[26px] rounded-full opacity-70"
-                style={{
-                  background: 'radial-gradient(circle at 30% 30%, #e0e7ff 0%, #6366f1 55%, #1e1b4b 95%)',
-                  boxShadow: '0 0 18px rgba(129,140,248,0.4)',
-                }}
-              />
-              <svg viewBox="0 0 400 220" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 w-full h-[40%]">
-                <path d="M0,96 Q110,82 210,94 T400,88 L400,220 L0,220 Z" fill="#6b240e" />
-                <path d="M0,126 Q90,112 190,128 T400,118 L400,220 L0,220 Z" fill="#4a1808" />
-                <path d="M88,162 L134,174 L168,168 M248,154 L292,166 L326,158" fill="none" stroke="#f97316" strokeWidth="1.6" opacity="0.45" />
-                <path d="M0,180 Q130,170 260,184 T400,176 L400,220 L0,220 Z" fill="#2c0b04" />
-              </svg>
-            </div>
-
-            {/* 270° (W): Ancient Rock Arch & Low Golden Horizon */}
-            <div className="relative w-screen h-full shrink-0">
-              <div
-                className="absolute left-[14%] bottom-[34%] w-[72vw] h-[22vh] rounded-full opacity-60"
-                style={{
-                  background: 'radial-gradient(ellipse at center, rgba(251,191,36,0.28) 0%, rgba(234,88,12,0.16) 48%, transparent 78%)',
-                }}
-              />
-              <svg viewBox="0 0 400 220" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 w-full h-[46%]">
-                <path d="M0,128 Q90,104 162,122 L196,62 Q242,26 292,62 L322,118 Q364,108 400,122 L400,220 L0,220 Z" fill="#5c1f0c" />
-                <path d="M206,120 Q242,68 280,120 Z" fill="#16143a" opacity="0.88" />
-                <path d="M0,154 Q88,136 188,156 T400,144 L400,220 L0,220 Z" fill="#7c2d12" />
-                <path d="M0,178 Q120,164 252,182 T400,172 L400,220 L0,220 Z" fill="#431407" />
-              </svg>
-            </div>
-          </div>
-
-          {/* Soft Warm Orange Atmospheric Horizon Haze */}
-          <div
-            className="absolute inset-x-0 bottom-[26%] h-[28%]"
-            style={{
-              background:
-                'linear-gradient(180deg, rgba(234,88,12,0) 0%, rgba(194,65,12,0.28) 52%, rgba(234,88,12,0.58) 100%)',
-            }}
-          />
-        </div>
-
-        {/* Crashed Time Machine + Crater + Debris sits at 0° (N) and slides cleanly away when turning to 90°/180°/270° */}
-        <div
-          className="relative w-full h-full flex flex-col items-center justify-end transition-transform duration-700 ease-out"
-          style={{
-            transform: `translate3d(-${yawIndex * 100}vw, 0, 0)`,
-            willChange: 'transform',
-          }}
-        >
-
-        {/* Back Orange Planet Rocky Dunes (behind the crashed machine) */}
-        <svg
-          viewBox="0 0 400 220"
-          preserveAspectRatio="none"
-          className="absolute inset-x-0 bottom-0 w-full h-[38%] pointer-events-none z-10"
-        >
-          <path d="M0,74 Q65,40 135,66 T275,52 T400,70 L400,220 L0,220 Z" fill="#7c2d12" />
-          <path d="M0,106 Q85,76 175,100 T335,86 T400,102 L400,220 L0,220 Z" fill="#9a3412" />
-          <ellipse cx="78" cy="176" rx="28" ry="7" fill="#2c0b04" opacity="0.45" />
-          <ellipse cx="322" cy="166" rx="34" ry="8" fill="#2c0b04" opacity="0.42" />
-        </svg>
-
-        {/* Shallow Impact Crater Pit directly beneath the tilted machine */}
-        <div
-          className="pointer-events-none z-[15] absolute left-1/2 -translate-x-1/2 bottom-[9.5vh] w-[270px] sm:w-[320px] h-[54px] rounded-[50%]"
-          style={{
-            background:
-              'radial-gradient(ellipse at center, rgba(16,5,2,0.92) 0%, rgba(44,11,4,0.75) 54%, rgba(124,45,18,0.0) 80%)',
-            transform: 'rotate(-4deg)',
-          }}
-        />
-
-        {/* Slow Rising Ambient Terracotta Dust/Ember Specks (mounted strictly after clouds part!) */}
-        {landed && (
-        <div className="absolute inset-0 pointer-events-none z-10 overflow-hidden">
-          {AMBIENT_EMBERS.map((e) => (
-            <div
-              key={e.id}
-              style={{
-                left: e.left,
-                bottom: e.bottom,
-                width: e.size,
-                height: e.size,
-                backgroundColor: '#fdba74',
-                boxShadow: '0 0 6px #f97316',
-                animation: `op-ember ${e.dur}s ease-out ${e.delay}s infinite`,
-                willChange: 'transform, opacity',
-              }}
-              className="absolute rounded-full"
-            />
-          ))}
-        </div>
-        )}
-
-        {/* EXACT SAME Signature Time Machine — ALREADY resting buried in crater when clouds clear! */}
-        <CrashedOrangeTimeMachine landed={landed} timelineLabel={timelineLabel} />
-
-        {/* Gentle curling smoke wisps rising from the crashed battery canister, empty slots & crater (mounted strictly after clouds part!) */}
-        {landed && (
-        <div className="absolute inset-0 pointer-events-none z-[22] overflow-hidden">
-          {CRASH_SMOKE.map((sm) => (
-            <div
-              key={sm.id}
-              style={{
-                left: sm.left,
-                bottom: sm.bottom,
-                width: sm.size,
-                height: sm.size,
-                marginLeft: -sm.size * 0.5,
-                background:
-                  'radial-gradient(circle, rgba(168,142,126,0.34) 0%, rgba(120,82,64,0.18) 42%, rgba(44,24,18,0) 74%)',
-                '--sm-dx': `${sm.dx}px`,
-                animation: `op-smoke ${sm.dur}s ease-out ${sm.delay}s infinite`,
-                willChange: 'transform, opacity',
-              }}
-              className="absolute rounded-full"
-            />
-          ))}
-        </div>
-        )}
-
-        {/* Foreground Soil Berm, Shallow Crater Rim & Scattered Detached Mechanical Debris
-            Overlaps the bottom tilted edge of the machine so it looks genuinely partially buried in the soil! */}
-        <svg
-          viewBox="0 0 400 130"
-          preserveAspectRatio="xMidYMax slice"
-          className="absolute inset-x-0 bottom-0 w-full h-[18.5vh] min-h-[120px] pointer-events-none z-[25]"
-        >
-          {/* Foreground dark soil ridge burying the lower tilted corner of the machine */}
-          <path
-            d="M0,48 Q58,34 114,50 Q162,64 210,60 Q258,56 308,42 Q356,30 400,44 L400,130 L0,130 Z"
-            fill="#431407"
-          />
-          {/* Displaced shallow crater dirt rim around landing spot */}
-          <path
-            d="M78,56 Q128,36 178,58 Q226,76 286,54 Q314,44 334,54"
-            fill="none"
-            stroke="#9a3412"
-            strokeWidth="7"
-            strokeLinecap="round"
-            opacity="0.72"
-          />
-          <path
-            d="M92,62 Q146,45 198,64 Q246,80 302,58"
-            fill="none"
-            stroke="#2c0b04"
-            strokeWidth="3.5"
-            strokeLinecap="round"
-            opacity="0.75"
-          />
-          {/* Subtle hairline ground cracks radiating from impact */}
-          <path d="M126,64 L108,76 L92,78" fill="none" stroke="#1e0703" strokeWidth="1.4" opacity="0.65" />
-          <path d="M266,64 L288,78 L310,82" fill="none" stroke="#1e0703" strokeWidth="1.4" opacity="0.65" />
-          <path d="M204,70 L212,86 L202,98" fill="none" stroke="#1e0703" strokeWidth="1.2" opacity="0.55" />
-
-          {/* Detached small gear half-buried left of the crater */}
-          <g transform="translate(86, 66) rotate(-22)">
-            <circle cx="0" cy="0" r="11" fill="#6e3d24" stroke="#2c1208" strokeWidth="1.4" />
-            <circle cx="0" cy="0" r="5" fill="#1d0b05" stroke="#854d2d" strokeWidth="1.5" />
-            <rect x="-13" y="-2" width="4" height="4" fill="#6e3d24" />
-            <rect x="9" y="-2" width="4" height="4" fill="#6e3d24" />
-            <rect x="-2" y="-13" width="4" height="4" fill="#6e3d24" />
-            <rect x="-2" y="9" width="4" height="4" fill="#6e3d24" />
-          </g>
-          {/* Re-cover bottom edge of fallen gear with soil lip so it looks half-sunk */}
-          <path d="M70,71 Q86,66 102,72 L102,82 L70,82 Z" fill="#431407" />
-
-          {/* Detached bent copper cable snaking out from right lower side */}
-          <path
-            d="M258,56 C282,58 292,74 316,74 C328,74 334,68 340,70"
-            fill="none"
-            stroke="#3b2013"
-            strokeWidth="3.6"
-            strokeLinecap="round"
-          />
-          <path
-            d="M258,56 C282,58 292,74 316,74"
-            fill="none"
-            stroke="#9a3412"
-            strokeWidth="1.2"
-            strokeDasharray="4 4"
-            opacity="0.7"
-          />
-
-          {/* Detached small metallic armor shard resting right of crater */}
-          <polygon
-            points="296,62 322,55 316,69 292,71"
-            fill="#4e3528"
-            stroke="#241009"
-            strokeWidth="1.2"
-          />
-          <line x1="298" y1="64" x2="314" y2="59" stroke="#9a5b32" strokeWidth="1" opacity="0.55" />
-
-          {/* Two tiny bolts/rivet shards */}
-          <circle cx="118" cy="74" r="2.2" fill="#573b2c" stroke="#1e0703" strokeWidth="0.8" />
-          <circle cx="282" cy="72" r="2.0" fill="#6e3d24" stroke="#1e0703" strokeWidth="0.8" />
-          <ellipse cx="148" cy="84" rx="18" ry="4" fill="#240903" opacity="0.52" />
-          <ellipse cx="272" cy="88" rx="22" ry="4.5" fill="#240903" opacity="0.45" />
-        </svg>
-        </div>
-        </div>
       </motion.div>
 
       {/* Atmospheric Cloud-Plunge Entry FX */}
