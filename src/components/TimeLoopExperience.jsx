@@ -939,11 +939,11 @@ export default function TimeLoopExperience({
     return { id, sx, sy, ex, ey, rotTo: gentleRotDeg, color, glow };
   };
 
-  // ONE Silky Automatic Galaxy Sequence (ZERO zoom until ALL 3 crystals leave & gravity subtitle finishes!):
-  // 1) Stays centered at full scale while dying flash fades & cosmic 4B card drifts slowly away
-  // 2) Pulls smoothly BACK to center so ALL 6 planets are clearly visible
-  // 3) Saturn, Ocean & Violet pull out all 3 crystals one-by-one while hero speaks with ~3s gaps
-  // 4) Machine dies completely -> final gravity subtitle -> ONLY THEN zooms & falls into bottom-left Orange Planet!
+  // ONE Silky Automatic Galaxy Sequence:
+  // 1) Stays centered briefly while dying flash fades & cosmic 4B card drifts slowly away
+  // 2) Very slowly recedes backward, drifting slightly LEFT (-26px) & mildly DOWN (+22px)
+  // 3) WHILE receding backward, all 3 crystals pull out one-by-one toward Saturn, Ocean & Violet!
+  // 4) Once ALL 3 crystals leave -> machine tilts over (loses balance) & falls straight into Orange Planet!
   const startCrashSequence = (delayOffsetMs = 0) => {
     clearCrashTimers();
     const q = (ms, fn) => {
@@ -955,18 +955,18 @@ export default function TimeLoopExperience({
       const br = box ? box.getBoundingClientRect() : null;
       const w = galaxySizeRef.current.width || br?.width || window.innerWidth || 390;
       const h = galaxySizeRef.current.height || br?.height || window.innerHeight || 844;
-      const gScale = (tmScalesRef.current.galaxy || 0.58) * 0.92;
+      const gScale = (tmScalesRef.current.galaxy || 0.58) * 0.84;
       const orangeIdx = getPlanetOrderIdx('terracotta');
       const orangePt = planetPointsRef.current[orangeIdx] || { x: w * 0.08, y: h * 0.94 };
       return {
         orangeIdx,
         flight: {
-          x: [0, orangePt.x - w * 0.5],
-          y: [0, orangePt.y - h * 0.5],
+          x: [-36, orangePt.x - w * 0.5],
+          y: [34, orangePt.y - h * 0.5],
           scale: [gScale, 0.06],
-          rotate: [0, -34],
-          rotateY: [0, -24],
-          rotateX: [0, 14],
+          rotate: [-18, -38],
+          rotateY: [-10, -24],
+          rotateX: [6, 14],
         },
       };
     };
@@ -997,32 +997,28 @@ export default function TimeLoopExperience({
     q(2680, () => setGalaxyFlash(0.12));
     q(2920, () => setGalaxyFlash(0));
 
-    // Step 1: Natural subtitles while centered (2.8–3.0s pacing, ZERO zoom!)
+    // Step 1: First realization while 4B card drifts away
     q(900,  () => setGalaxySub('Wait… 4 Billion Years Ago?!'));
-    q(3800, () => setGalaxySub('What is happening? How did I end up here…?'));
 
-    // Step 2: Machine smoothly pulls back to center -> ALL 6 planets become clearly visible!
-    q(6500, () => setMachinePhase('receding'));
-    q(6800, () => setGalaxySub('Is that a whole galaxy around me…?'));
-
-    // Step 3: Soft power flicker & loss of stability while centered
-    q(9700, () => {
-      setGalaxySub('Wait… why is this machine losing power?');
-      setMachineFlicker(true);
-      playPowerDownHum();
+    // Step 2: Begin VERY slow backward recede (slightly LEFT & ~22px DOWN!) right after the card moves off
+    q(3400, () => {
+      setMachinePhase('receding');
+      setGalaxySub('What is happening? Why are we drifting back…?');
     });
-    q(9900,  () => setMachineFlicker(false));
-    q(10450, () => { setMachineFlicker(true); setMachinePower('weak'); });
-    q(10650, () => setMachineFlicker(false));
 
-    // Step 4: Crystal 1 (Hex) -> Saturn (Yellow Ring)
-    q(12600, () => {
-      setMachinePhase('separating');
+    // Soft power flicker during the slow backward drift
+    q(5400, () => { setMachineFlicker(true); playPowerDownHum(); });
+    q(5600, () => setMachineFlicker(false));
+    q(6050, () => { setMachineFlicker(true); setMachinePower('weak'); });
+    q(6250, () => setMachineFlicker(false));
+
+    // Step 3 (WHILE STILL RECEDING BACKWARD): Crystal 1 (Hex) -> Saturn (Yellow Ring)
+    q(6500, () => {
       setAttractingPlanetId('saturn');
       setGalaxySub('What are those glowing crystals…?');
     });
-    q(13250, () => { setChargingCrystal('hex'); playCosmicChime(293.66, 0.9, 0.028); });
-    q(13850, () => {
+    q(7150, () => { setChargingCrystal('hex'); playCosmicChime(293.66, 0.9, 0.028); });
+    q(7750, () => {
       const fl = buildCrystalFlight('hex', 'saturn', -68, 28, '#fbbf24', 'rgba(251,191,36,0.72)');
       setInstalledCrystals((p) => ({ ...p, hex: false }));
       setChargingCrystal(null);
@@ -1030,15 +1026,15 @@ export default function TimeLoopExperience({
       setFlyingCrystals((prev) => [...prev, fl]);
       playCrystalDetach(523.25);
     });
-    q(15200, () => setAttractingPlanetId(null));
+    q(9100, () => setAttractingPlanetId(null));
 
-    // Step 5: Crystal 2 (Circle) -> Ocean (Green/Teal)
-    q(15700, () => {
+    // Step 4 (WHILE STILL RECEDING BACKWARD): Crystal 2 (Circle) -> Ocean (Green/Teal)
+    q(9600, () => {
       setAttractingPlanetId('ocean');
       setGalaxySub('Hey! They’re flying straight into those planets!');
     });
-    q(16350, () => { setChargingCrystal('circle'); playCosmicChime(261.63, 0.9, 0.028); });
-    q(16950, () => {
+    q(10250, () => { setChargingCrystal('circle'); playCosmicChime(261.63, 0.9, 0.028); });
+    q(10850, () => {
       const fl = buildCrystalFlight('circle', 'ocean', 2, -24, '#2dd4bf', 'rgba(45,212,191,0.72)');
       setInstalledCrystals((p) => ({ ...p, circle: false }));
       setChargingCrystal(null);
@@ -1046,15 +1042,15 @@ export default function TimeLoopExperience({
       setFlyingCrystals((prev) => [...prev, fl]);
       playCrystalDetach(440);
     });
-    q(18300, () => setAttractingPlanetId(null));
+    q(12200, () => setAttractingPlanetId(null));
 
-    // Step 6: Crystal 3 (Tri) -> Violet
-    q(18800, () => {
+    // Step 5 (WHILE STILL RECEDING BACKWARD): Crystal 3 (Tri) -> Violet
+    q(12700, () => {
       setAttractingPlanetId('violet');
       setGalaxySub('No, no! All three crystals are leaving…!');
     });
-    q(19450, () => { setChargingCrystal('tri'); playCosmicChime(220.0, 0.9, 0.028); });
-    q(20050, () => {
+    q(13350, () => { setChargingCrystal('tri'); playCosmicChime(220.0, 0.9, 0.028); });
+    q(13950, () => {
       const fl = buildCrystalFlight('tri', 'violet', 72, 30, '#c084fc', 'rgba(192,132,252,0.74)');
       setInstalledCrystals({ hex: false, circle: false, tri: false });
       setChargingCrystal(null);
@@ -1063,38 +1059,30 @@ export default function TimeLoopExperience({
       setFlyingCrystals((prev) => [...prev, fl]);
       playCrystalDetach(392);
     });
-    q(21400, () => {
-      setAttractingPlanetId(null);
-      setFlyingCrystals([]);
-    });
 
-    // Step 7: Machine completely dead (still centered, NO zoom yet!)
-    q(21800, () => {
+    // Step 6: ALL 3 crystals gone -> IMMEDIATELY tilts over (loses balance) & powers off!
+    q(14600, () => {
+      setAttractingPlanetId('terracotta');
+      setFlyingCrystals([]);
       setMachinePhase('powerless');
       setMachinePower('off');
       setMachineFlicker(true);
       playPowerDownHum();
-      setGalaxySub('Oh my God… the machine isn’t working at all!');
+      setGalaxySub('Whoa—it’s tilting! That orange planet’s gravity is pulling me down!!');
     });
-    q(22020, () => setMachineFlicker(false));
+    q(14820, () => setMachineFlicker(false));
 
-    // Step 8: Orange planet gravity starts pulling -> final subtitle!
-    q(24800, () => {
-      setAttractingPlanetId('terracotta');
-      setGalaxySub('Whoa! That orange planet’s gravity is pulling me down!!');
-    });
-
-    // Step 9: ONLY NOW zoom & fall smoothly into the bottom-left Orange Planet!
-    q(27400, () => {
+    // Step 7: Immediately after tilting, plunge straight into the bottom-left Orange Planet!
+    q(15700, () => {
       const fresh = computeOrangeFlight();
       setContinuousFlight(fresh.flight);
       setFlightReady(true);
       setMachinePhase('falling');
     });
 
-    q(32200, () => setGalaxySub(''));
-    q(33200, () => setOrangeEntryFlash(true));
-    q(33900, () => {
+    q(20400, () => setGalaxySub(''));
+    q(21500, () => setOrangeEntryFlash(true));
+    q(22200, () => {
       const orangeIdx = getPlanetOrderIdx('terracotta');
       setMachinePhase('crashed');
       setAttractingPlanetId(null);
@@ -1792,15 +1780,25 @@ export default function TimeLoopExperience({
                             rotateX: 0,
                             opacity: 1,
                           }
-                        : {
-                            x: 0,
-                            y: 0,
-                            scale: tmScales.galaxy * 0.92,
-                            rotate: 0,
-                            rotateY: 0,
-                            rotateX: 0,
-                            opacity: 1,
-                          }
+                        : machinePhase === 'powerless'
+                          ? {
+                              x: -36,
+                              y: 34,
+                              scale: tmScales.galaxy * 0.84,
+                              rotate: -18,
+                              rotateY: -10,
+                              rotateX: 6,
+                              opacity: 1,
+                            }
+                          : {
+                              x: -26,
+                              y: 22,
+                              scale: tmScales.galaxy * 0.88,
+                              rotate: -2,
+                              rotateY: 0,
+                              rotateX: 0,
+                              opacity: 1,
+                            }
                   }
                   transition={
                     flightReady
@@ -1811,7 +1809,9 @@ export default function TimeLoopExperience({
                         }
                       : machinePhase === 'arriving'
                         ? { duration: 0 }
-                        : { duration: 3.4, ease: [0.22, 1, 0.36, 1] }
+                        : machinePhase === 'powerless'
+                          ? { duration: 1.05, ease: [0.35, 0, 0.7, 1] }
+                          : { duration: 11.4, ease: [0.18, 0.08, 0.35, 1] }
                   }
                   style={{ transformStyle: 'preserve-3d', willChange: 'transform, opacity' }}
                   className="flex items-center justify-center pointer-events-none"
