@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import SignatureTimeMachine, { SHARED_TIMELINE_LABEL } from './SignatureTimeMachine';
 import PlanetPanoramaCanvas from './PlanetPanoramaCanvas';
 import EmberGuideEntity from './EmberGuideEntity';
+import { setSpaceAmbience } from '../utils/spaceSoundEngine';
 
 const wrapRad = (angle) => {
   let a = angle % (Math.PI * 2);
@@ -611,6 +612,7 @@ export default function OrangePlanetLanding({
         cameraRef.current.pitch = deg(36);
         cameraRef.current.targetPitch = deg(36);
         setLanded(true);
+        setSpaceAmbience('orange'); // Crossfade from Galaxy drone -> dusty alien desert wind!
         if (onLanded) onLanded();
         playImpactThump();
         if (navigator.vibrate) navigator.vibrate([95, 50, 60]);

@@ -11,6 +11,14 @@ import SignatureTimeMachine, {
   CrystalTriIcon,
 } from './SignatureTimeMachine';
 import { addDays, formatDate, getDaysRemaining } from '../utils/date';
+import {
+  unlockSpaceAudio,
+  playCardSnap,
+  playClockTick,
+  playThunderFlash,
+  playMachineSpinUp,
+  setSpaceAmbience,
+} from '../utils/spaceSoundEngine';
 
 const PRELOAD_IMAGES = [
   '/Christmas/christmas_tree.png',
@@ -1162,6 +1170,8 @@ export default function TimeLoopExperience({
 
     // Shift + N Direct Galaxy jump: start at FULL Dec 31 scale & run entire automatic arc!
     if (initialStage === 'galaxy') {
+      unlockSpaceAudio();
+      setSpaceAmbience('galaxy');
       deckStopRef.current = true;
       if (deckTimerRef.current) { clearTimeout(deckTimerRef.current); deckTimerRef.current = null; }
       setReverseSub(null);
@@ -1274,7 +1284,10 @@ export default function TimeLoopExperience({
 
     // 0.0s -> 1.6s: ONLY Dec 31 card (NO Time Machine yet!).
     // Initial bright thunder flash lights up BEHIND the Dec 31 card -> first subtitle!
+    unlockSpaceAudio();
+    setSpaceAmbience('off');
     playGlitchDisturbance();
+    playThunderFlash(false);
     setShowBackdropMachine(false);
     setTmClockSpeed(0);
     setTmLeverDown(true);
@@ -1288,6 +1301,7 @@ export default function TimeLoopExperience({
       setShowBackdropMachine(true);
       setTmClockSpeed(0);
       setLightningOn(true);
+      playThunderFlash(false);
     });
     schedule(1960, () => setLightningOn(false));
     // Subtitle +0.5s AFTER the Time Machine visibly reveals behind the card!
@@ -1299,11 +1313,16 @@ export default function TimeLoopExperience({
       setIntroPhase('activate');
       setTmClockSpeed(0.25);
       setLightningOn(true);
+      playThunderFlash(false);
       playMachineActivate();
+      playMachineSpinUp();
     });
     schedule(2900, () => setLightningOn(false));
     schedule(3450, () => setTmClockSpeed(0.85));
-    schedule(3850, () => setLightningOn(true));
+    schedule(3850, () => {
+      setLightningOn(true);
+      playThunderFlash(false);
+    });
     schedule(4080, () => {
       setLightningOn(false);
       setReverseSub({ en: "Wait… it's going backwards!", ta: 'Wait… reverse-la pogudhu!' });
@@ -1322,6 +1341,7 @@ export default function TimeLoopExperience({
         eraTickRef.current += 1;
         const next = makeNextCard(nextIdx, eraIdRef.current, eraTickRef.current);
         setCards((prev) => [...prev.slice(-2), next]);
+        playCardSnap(Math.min(1, nextIdx / 60));
         spawnNextCard(false);
       }, delay);
     };
@@ -1359,7 +1379,10 @@ export default function TimeLoopExperience({
     // 7 background thunder flashes spread evenly throughout the card refill
     const thunderPulses = [5800, 7400, 9200, 11100, 13000, 14800, 15950];
     thunderPulses.forEach((ms) => {
-      schedule(ms, () => setLightningOn(true));
+      schedule(ms, () => {
+        setLightningOn(true);
+        playThunderFlash(false);
+      });
       schedule(ms + 210, () => setLightningOn(false));
     });
 
@@ -1373,6 +1396,8 @@ export default function TimeLoopExperience({
     // Final bright thunder flash -> LONGER 3.6s FULL BLACK SCREEN -> crisp Galaxy flow!
     schedule(16450, () => {
       setLightningOn(true);
+      playThunderFlash(true);
+      setTmClockSpeed(0);
       deckStopRef.current = true;
       if (deckTimerRef.current) {
         clearTimeout(deckTimerRef.current);
@@ -1389,6 +1414,7 @@ export default function TimeLoopExperience({
     schedule(20450, () => {
       setBlackoutOhNo(false);
       setGalaxyCutReady(true);
+      setSpaceAmbience('galaxy');
       setEraId('cosmos');
       setFlightReady(false);
       setMachinePhase('arriving');
@@ -1455,8 +1481,19 @@ export default function TimeLoopExperience({
         rayFadeTimerRef.current = null;
       }
       clearCrashTimers();
+      setSpaceAmbience('off');
     };
   }, [active, initialStage, stageJumpNonce]);
+
+  // Precision mechanical clockwork tick synced live to Time Machine clockSpeed during intro
+  useEffect(() => {
+    if (!active || galaxyCutReady || !showBackdropMachine || tmClockSpeed <= 0 || blinkCut) return undefined;
+    const intervalMs = Math.max(115, Math.round(720 / Math.max(0.25, tmClockSpeed * 2.1)));
+    const id = setInterval(() => {
+      if (!document.hidden) playClockTick(tmClockSpeed);
+    }, intervalMs);
+    return () => clearInterval(id);
+  }, [active, galaxyCutReady, showBackdropMachine, tmClockSpeed, blinkCut]);
 
   // Dev Toolbox (Shift + N) 1-click jump straight to any planet's crashed/glow state
   useEffect(() => {
