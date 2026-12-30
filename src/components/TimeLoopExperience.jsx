@@ -1011,16 +1011,19 @@ export default function TimeLoopExperience({
     q(2680, () => setGalaxyFlash(0.12));
     q(2920, () => setGalaxyFlash(0));
 
-    // Story-driven bilingual subtitles synced strictly AFTER each visual event (~+0.5s)
-    q(650,   () => setGalaxySub({ en: 'Four billion years ago?!', ta: 'Four billion years ago-va?!' }));
-    q(3750,  () => setGalaxySub(null));
-    q(3950,  () => setGalaxySub({ en: 'Am I in a galaxy… Oh my God!', ta: 'Naan oru galaxy-la irukkena?!' }));
+    // Exact story lines 9 -> 17 in verbatim order, synced strictly AFTER visible crystal/gravity events!
+    q(550,   () => setGalaxySub({ en: 'Oh no! What is this? Four billion years ago?!', ta: 'Oh no! Idhu enna? Four billion years ago-va?!' }));
+    q(3100,  () => setGalaxySub({ en: 'Where am I now? Am I in a galaxy?', ta: 'Naan ippo enga irukken? Oru galaxy-la irukkena?' }));
+    q(5100,  () => setGalaxySub({ en: 'Galaxy… Oh my God!', ta: 'Galaxy… Oh my God!' }));
 
     // Soft power flicker while already smoothly curving backward
     q(5300, () => { setMachineFlicker(true); playPowerDownHum(); });
     q(5500, () => setMachineFlicker(false));
     q(5950, () => { setMachineFlicker(true); setMachinePower('weak'); });
     q(6150, () => setMachineFlicker(false));
+
+    // Line 12: right as the machine pulls back showing its crystals
+    q(6350, () => setGalaxySub({ en: 'There are so many crystals inside this machine!', ta: 'Indha machine ulla neraiya crystals irukke!' }));
 
     // Crystal 1 (Hex) -> Saturn (mid-curve, ~u=0.35!)
     q(6500, () => {
@@ -1035,8 +1038,8 @@ export default function TimeLoopExperience({
       setFlyingCrystals((prev) => [...prev, fl]);
       playCrystalDetach(523.25);
     });
-    // Subtitle +0.5s AFTER Hex crystal visibly launches toward Saturn!
-    q(8250, () => setGalaxySub({ en: 'Wait—crystals are flying away!', ta: 'Wait—crystals veliya parakkudhu!' }));
+    // Line 13: +0.5s AFTER Hex crystal visibly launches toward Saturn!
+    q(8250, () => setGalaxySub({ en: 'What?! Those crystals are flying away!', ta: 'Ennadhu?! Andha crystals parandhu pogudhu!' }));
     q(8950, () => setAttractingPlanetId(null));
 
     // Crystal 2 (Circle) -> Ocean (mid-curve, ~u=0.49!)
@@ -1052,8 +1055,9 @@ export default function TimeLoopExperience({
       setFlyingCrystals((prev) => [...prev, fl]);
       playCrystalDetach(440);
     });
-    // Subtitle +0.5s AFTER Circle crystal visibly flies off!
-    q(11100, () => setGalaxySub({ en: 'Where are they all going?', ta: 'Avai ellam enga pogudhu?' }));
+    // Line 14 (+0.5s after Circle leaves) & Line 15
+    q(11100, () => setGalaxySub({ en: 'Where did they all go?', ta: 'Avai ellam enga poiduchu?' }));
+    q(12600, () => setGalaxySub({ en: "What's happening here?", ta: 'Inga enna nadakkudhu?' }));
     q(11800, () => setAttractingPlanetId(null));
 
     // Crystal 3 (Tri) -> Violet (mid-curve, ~u=0.62!)
@@ -1070,8 +1074,8 @@ export default function TimeLoopExperience({
       setFlyingCrystals((prev) => [...prev, fl]);
       playCrystalDetach(392);
     });
-    // Subtitle +0.5s AFTER all 3 crystals are visibly gone!
-    q(13950, () => setGalaxySub({ en: 'All the crystals are gone!', ta: 'Ella crystals-um poiduchu!' }));
+    // Line 16: +0.5s AFTER all 3 crystals are visibly gone!
+    q(13950, () => setGalaxySub({ en: 'Oh no! All the crystals are gone!', ta: 'Oh no! Ella crystals-um poiduchu!' }));
 
     // All 3 crystals gone -> power dies & camera seamlessly zooms along the EXACT SAME curve into Orange gravity!
     q(14300, () => {
@@ -1083,7 +1087,8 @@ export default function TimeLoopExperience({
       setMachinePhase('falling'); // ONLY triggers camera zoom; machine keeps moving on its unbroken curve!
     });
     q(14520, () => setMachineFlicker(false));
-    q(16150, () => setGalaxySub({ en: "This planet's gravity is pulling us in!", ta: 'Indha planet gravity nammala ilukkudhu!' }));
+    // Line 17: during visible gravity pull into Orange planet!
+    q(16050, () => setGalaxySub({ en: 'Oh my God! Something… the gravity of this planet is pulling us in!', ta: 'Oh my God! Edho… indha planet gravity nammala ilukkudhu!' }));
 
     q(19600, () => setGalaxySub(null));
     q(20300, () => setOrangeEntryFlash(true));
@@ -1304,7 +1309,7 @@ export default function TimeLoopExperience({
       playThunderFlash(false);
     });
     schedule(1960, () => setLightningOn(false));
-    // Subtitle +0.5s AFTER the Time Machine visibly reveals behind the card!
+    // Line 2 (+0.5s AFTER Time Machine visibly reveals behind the card!)
     schedule(2100, () => setReverseSub({ en: 'What is this machine?', ta: 'Idhu enna machine?' }));
 
     // 2.6s -> 5.0s: Third background flash snaps lever UP and clocks gradually ramp SLOW -> FASTER!
@@ -1319,15 +1324,16 @@ export default function TimeLoopExperience({
     });
     schedule(2900, () => setLightningOn(false));
     schedule(3450, () => setTmClockSpeed(0.85));
+    // Line 3: as clocks begin ramping up
+    schedule(3650, () => setReverseSub({ en: "What… what's going on here?", ta: 'Enna… inga enna nadakkudhu?' }));
     schedule(3850, () => {
       setLightningOn(true);
       playThunderFlash(false);
     });
-    schedule(4080, () => {
-      setLightningOn(false);
-      setReverseSub({ en: "Wait… it's going backwards!", ta: 'Wait… reverse-la pogudhu!' });
-    });
+    schedule(4080, () => setLightningOn(false));
     schedule(4350, () => setTmClockSpeed(1.8));
+    // Line 4: clocks visibly spinning backwards
+    schedule(5350, () => setReverseSub({ en: "Wait… it's going backwards!", ta: 'Wait… idhu reverse-la pogudhu!' }));
 
     // 5.0s -> 16.5s: Very very fast clocks + slow-to-fast card refill + earthquake shake + panic subtitles!
     const LAUNCH_DELAY_MS = 5000;
@@ -1353,10 +1359,11 @@ export default function TimeLoopExperience({
       spawnNextCard(true);
     });
 
-    // Story-driven panic subtitles paced cleanly to the refill
-    schedule(6600,  () => setReverseSub({ en: 'Is this… time travel?', ta: 'Idhu… time travel-aa?' }));
-    schedule(9900,  () => setReverseSub({ en: "No, no! This shouldn't happen!", ta: 'Vendaam! Idhu nadakka koodaadhu!' }));
-    schedule(13200, () => setReverseSub({ en: 'No, no… hold on!', ta: 'Vendaam… pidichuko!' }));
+    // Exact lines 5 -> 8 in verbatim order across the card refill
+    schedule(7400,  () => setReverseSub({ en: 'Is this… time travel?', ta: 'Idhu… time travel-aa?' }));
+    schedule(9600,  () => setReverseSub({ en: 'Oh, oh no!', ta: 'Oh, oh no!' }));
+    schedule(11700, () => setReverseSub({ en: "No, no, no! This shouldn't be happening!", ta: 'Vendaam, vendaam! Idhu nadakka koodaadhu!' }));
+    schedule(14200, () => setReverseSub({ en: 'No, no… hold on!', ta: 'Vendaam… pidichuko!' }));
 
     // Smooth era progression across the 11.5s refill
     const FAST_ERAS = [
@@ -2446,15 +2453,15 @@ export default function TimeLoopExperience({
         </div>
       )}
 
-      {/* Live Reverse Time Travel Subtitle (English + Tanglish) */}
+      {/* Live Reverse Time Travel Subtitle (English + Tanglish — EXACT SAME font size!) */}
       {!galaxyCutReady && reverseSub && (
         <div className="fixed bottom-12 inset-x-5 z-[435] flex justify-center pointer-events-none">
-          <div className="px-4 py-2 rounded-2xl bg-black/82 border border-amber-200/35 text-center shadow-xl max-w-[350px] backdrop-blur-sm">
+          <div className="px-4 py-2.5 rounded-2xl bg-black/82 border border-amber-200/35 text-center shadow-xl max-w-[360px] backdrop-blur-sm">
             <p className="text-amber-50 text-[13px] font-semibold tracking-wide leading-snug">
               {reverseSub.en}
             </p>
             {reverseSub.ta && (
-              <p className="text-amber-200/85 text-[11.5px] font-medium tracking-wide leading-snug mt-0.5">
+              <p className="text-amber-200/90 text-[13px] font-semibold tracking-wide leading-snug mt-1">
                 {reverseSub.ta}
               </p>
             )}
@@ -2462,15 +2469,15 @@ export default function TimeLoopExperience({
         </div>
       )}
 
-      {/* Live Galaxy Hero Subtitle (English + Tanglish, outside galaxyBoxRef so contain/shake never affects it!) */}
+      {/* Live Galaxy Hero Subtitle (English + Tanglish — EXACT SAME font size, outside galaxyBoxRef!) */}
       {galaxyCutReady && galaxySub && enteredPlanetIdx === null && (
         <div className="fixed bottom-12 inset-x-5 z-[435] flex justify-center pointer-events-none">
-          <div className="px-4 py-2 rounded-2xl bg-black/82 border border-indigo-200/35 text-center shadow-xl max-w-[350px] backdrop-blur-sm">
+          <div className="px-4 py-2.5 rounded-2xl bg-black/82 border border-indigo-200/35 text-center shadow-xl max-w-[360px] backdrop-blur-sm">
             <p className="text-amber-50 text-[13px] font-semibold tracking-wide leading-snug">
               {galaxySub.en}
             </p>
             {galaxySub.ta && (
-              <p className="text-indigo-200/90 text-[11.5px] font-medium tracking-wide leading-snug mt-0.5">
+              <p className="text-indigo-200/95 text-[13px] font-semibold tracking-wide leading-snug mt-1">
                 {galaxySub.ta}
               </p>
             )}
