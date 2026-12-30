@@ -355,8 +355,11 @@ function CrashedOrangeTimeMachine({ landed, timelineLabel, onBodyTap, onLeverPul
         setSignalGlitch(true);
         setDimFlicker(true);
         setPullCount(nextPull);
-        if (onLeverPullResult) onLeverPullResult(nextPull);
         if (navigator.vibrate) navigator.vibrate([32, 18, 24]);
+        // Show hero reaction ~0.48s AFTER the battery drop visibly appears!
+        if (onLeverPullResult) {
+          timersRef.current.push(setTimeout(() => onLeverPullResult(nextPull), 480));
+        }
       }, 540)
     );
     timersRef.current.push(
@@ -451,6 +454,8 @@ export default function OrangePlanetLanding({
   const lastCompassRef = useRef('N · 0°');
   const dragRef = useRef({ active: false, lastX: 0, lastY: 0 });
   const wakeTimersRef = useRef([]);
+  // Smooth ~5s human get-up camera animation (starts lying flat at 36° looking UP -> slowly rises to 0° horizon!)
+  const riseAnimRef = useRef({ active: false, startTs: 0, dur: 4.8 });
 
   const cameraRef = useRef({
     yaw: 0,
@@ -611,16 +616,24 @@ export default function OrangePlanetLanding({
         if (navigator.vibrate) navigator.vibrate([95, 50, 60]);
       });
       at(5100, () => setPovPhase('blink1'));
-      at(5550, () => setPovPhase('blink1_close'));
-      at(6150, () => setPovPhase('blink2'));
-      at(6600, () => setPovPhase('blink2_close'));
-      at(7150, () => setPovPhase('standing'));
-      at(8300, () => {
+      at(5600, () => setPovPhase('blink1_close'));
+      at(6250, () => setPovPhase('blink2'));
+      at(6750, () => setPovPhase('blink2_close'));
+      at(7350, () => {
+        setPovPhase('standing');
+        riseAnimRef.current = { active: true, startTs: performance.now(), dur: 4.8 };
+      });
+      // Finish slowly rising (~4.8s later) -> subtle pause -> wake subtitle (+0.5s after standing straight!)
+      at(12150, () => {
+        riseAnimRef.current.active = false;
+        cameraRef.current.yaw = 0;
+        cameraRef.current.targetYaw = 0;
+        cameraRef.current.pitch = 0;
         cameraRef.current.targetPitch = 0;
         setPovPhase('awake');
         setShowEntryFx(false);
-        saySubtitle([dict.wake1, dict.wake2, dict.wake3]);
       });
+      at(12650, () => saySubtitle([dict.wake1, dict.wake2, dict.wake3]));
     }
   };
 
@@ -684,15 +697,28 @@ export default function OrangePlanetLanding({
       const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
       lastTs = ts;
       const cam = cameraRef.current;
+      const rise = riseAnimRef.current;
 
-      if (cam.holdDirYaw !== 0) cam.targetYaw += cam.holdDirYaw * deg(68) * dt;
-      if (cam.holdDirPitch !== 0) {
-        cam.targetPitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, cam.targetPitch + cam.holdDirPitch * deg(42) * dt));
+      if (rise.active) {
+        const u = Math.min(1, Math.max(0, (ts - rise.startTs) / (rise.dur * 1000)));
+        // Natural groggy human get-up curve: slow push up from ground -> subtle pause -> steady eye level
+        const smooth = u * u * (3 - 2 * u);
+        const wobble = Math.sin(u * Math.PI * 2) * (1 - u) * deg(3.5);
+        cam.pitch = deg(36) * (1 - smooth);
+        cam.targetPitch = cam.pitch;
+        cam.yaw = wobble;
+        cam.targetYaw = wobble;
+        if (u >= 1) rise.active = false;
+      } else {
+        if (cam.holdDirYaw !== 0) cam.targetYaw += cam.holdDirYaw * deg(68) * dt;
+        if (cam.holdDirPitch !== 0) {
+          cam.targetPitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, cam.targetPitch + cam.holdDirPitch * deg(42) * dt));
+        }
+
+        const ease = 1 - Math.exp(-dt * 9.5);
+        cam.yaw += (cam.targetYaw - cam.yaw) * ease;
+        cam.pitch += (cam.targetPitch - cam.pitch) * ease;
       }
-
-      const ease = 1 - Math.exp(-dt * 9.5);
-      cam.yaw += (cam.targetYaw - cam.yaw) * ease;
-      cam.pitch += (cam.targetPitch - cam.pitch) * ease;
 
       const w = window.innerWidth || 390;
       const h = window.innerHeight || 844;
@@ -718,7 +744,10 @@ export default function OrangePlanetLanding({
         playVaelSting();
         if (navigator.vibrate) navigator.vibrate([38, 28, 55]);
         setTimeout(() => setVaelJustRevealed(false), 750);
-        saySubtitle(LANG_TEXT[lang || 'en'].vaelFirst, 4500);
+        // Subtitle +0.5s AFTER Vael visibly materializes!
+        wakeTimersRef.current.push(setTimeout(() => {
+          saySubtitle(LANG_TEXT[lang || 'en'].vaelFirst, 4500);
+        }, 500));
       }
 
       const kAnchor = vaelAnchorRef.current;
@@ -841,13 +870,13 @@ export default function OrangePlanetLanding({
         initial={false}
         animate={{
           opacity: landed ? 1 : 0,
-          y: povPhase === 'standing' || povPhase === 'awake' ? 0 : 28,
-          scale: povPhase === 'awake' ? 1 : 1.05,
+          y: povPhase === 'standing' || povPhase === 'awake' ? 0 : 42,
+          scale: povPhase === 'standing' || povPhase === 'awake' ? 1 : 1.07,
         }}
         transition={{
           opacity: { duration: 0.2 },
-          y: { duration: 1.05, ease: [0.22, 1, 0.36, 1] },
-          scale: { duration: 1.05, ease: [0.22, 1, 0.36, 1] },
+          y: { duration: 4.8, ease: [0.22, 0.72, 0.28, 1] },
+          scale: { duration: 4.8, ease: [0.22, 0.72, 0.28, 1] },
         }}
         className={`absolute inset-0 overflow-hidden bg-[#010208] ${landed ? '' : 'op-world-paused'}`}
       >
@@ -1267,13 +1296,13 @@ export default function OrangePlanetLanding({
                 <motion.div
                   initial={{ height: '52%' }}
                   animate={{ height: lidOpen }}
-                  transition={{ duration: povPhase === 'standing' ? 0.62 : 0.34, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: povPhase === 'standing' ? 1.1 : 0.38, ease: [0.22, 1, 0.36, 1] }}
                   className="fixed top-0 inset-x-0 bg-black z-[56]"
                 />
                 <motion.div
                   initial={{ height: '52%' }}
                   animate={{ height: lidOpen }}
-                  transition={{ duration: povPhase === 'standing' ? 0.62 : 0.34, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: povPhase === 'standing' ? 1.1 : 0.38, ease: [0.22, 1, 0.36, 1] }}
                   className="fixed bottom-0 inset-x-0 bg-black z-[56]"
                 />
               </>
