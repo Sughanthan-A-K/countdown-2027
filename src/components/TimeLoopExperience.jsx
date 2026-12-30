@@ -580,8 +580,9 @@ export default function TimeLoopExperience({
 }) {
   const [eraId, setEraId] = useState('present');
   const [cards, setCards] = useState(() => [makeNextCard(0, 'present', 0)]);
-  const [reverseSub, setReverseSub] = useState('');
-  const [galaxySub, setGalaxySub] = useState(''); // Live Galaxy hero subtitle (2.6-3s gap per line!)
+  const [reverseSub, setReverseSub] = useState(null); // null | { en, ta }
+  const [galaxySub, setGalaxySub] = useState(null);   // null | { en, ta }
+  const [blackoutOhNo, setBlackoutOhNo] = useState(false); // Shows "Oh No" right on the final black screen before 4B card!
   const [galaxyFlash, setGalaxyFlash] = useState(0); // Soft dying flash pulses behind the Time Machine on Galaxy open
   const [blinkCut, setBlinkCut] = useState(false); // rapid blink-to-black handoff straight into Galaxy!
   const [lightningOn, setLightningOn] = useState(false); // electric arc storm crackling around the Time Machine!
@@ -989,7 +990,7 @@ export default function TimeLoopExperience({
     setFlyingCrystals([]);
     setOrangeEntryFlash(false);
     setGalaxyShake(false);
-    setGalaxySub('');
+    setGalaxySub(null);
     setGalaxyFlash(0);
 
     // Gentle dying background flashes on arrival (light -> lighter -> faint -> OFF)
@@ -1003,8 +1004,8 @@ export default function TimeLoopExperience({
     q(2920, () => setGalaxyFlash(0));
 
     // Subtitles paced naturally (~2.8–3.0s each) throughout the unbroken zero-G curve
-    q(900,  () => setGalaxySub('Wait… 4 Billion Years Ago?!'));
-    q(3700, () => setGalaxySub('What is happening? We’re drifting backwards…'));
+    q(900,  () => setGalaxySub({ en: 'Wait… 4 Billion Years Ago?!', ta: 'Ennadhu… 4 Billion Years Ago-va?!' }));
+    q(3700, () => setGalaxySub({ en: 'What is happening? We’re drifting backwards…', ta: 'Enna aagudhu? Namma pinnaadi poitu irukkom…' }));
 
     // Soft power flicker while already smoothly curving backward
     q(5300, () => { setMachineFlicker(true); playPowerDownHum(); });
@@ -1015,7 +1016,7 @@ export default function TimeLoopExperience({
     // Crystal 1 (Hex) -> Saturn (mid-curve, ~u=0.35!)
     q(6500, () => {
       setAttractingPlanetId('saturn');
-      setGalaxySub('What are those glowing crystals…?');
+      setGalaxySub({ en: 'What are those glowing crystals…?', ta: 'Andha jolikura crystals ellam enna…?' });
     });
     q(7150, () => { setChargingCrystal('hex'); playCosmicChime(293.66, 0.9, 0.028); });
     q(7750, () => {
@@ -1031,7 +1032,7 @@ export default function TimeLoopExperience({
     // Crystal 2 (Circle) -> Ocean (mid-curve, ~u=0.49!)
     q(9400, () => {
       setAttractingPlanetId('ocean');
-      setGalaxySub('Hey! They’re flying straight into those planets!');
+      setGalaxySub({ en: 'Hey! They’re flying straight into those planets!', ta: 'Hey! Avai ellam andha grahangalukku pogudhu!' });
     });
     q(10000, () => { setChargingCrystal('circle'); playCosmicChime(261.63, 0.9, 0.028); });
     q(10600, () => {
@@ -1047,7 +1048,7 @@ export default function TimeLoopExperience({
     // Crystal 3 (Tri) -> Violet (mid-curve, ~u=0.62!)
     q(12250, () => {
       setAttractingPlanetId('violet');
-      setGalaxySub('No, no! All three crystals are leaving…!');
+      setGalaxySub({ en: 'No, no! All three crystals are leaving…!', ta: 'Ayyo! Moonu crystal-um veliya pogudhu…!' });
     });
     q(12850, () => { setChargingCrystal('tri'); playCosmicChime(220.0, 0.9, 0.028); });
     q(13450, () => {
@@ -1068,18 +1069,18 @@ export default function TimeLoopExperience({
       setMachineFlicker(true);
       playPowerDownHum();
       setMachinePhase('falling'); // ONLY triggers camera zoom; machine keeps moving on its unbroken curve!
-      setGalaxySub('Whoa—that orange planet’s gravity is pulling us in!!');
+      setGalaxySub({ en: 'Whoa—that orange planet’s gravity is pulling us in!!', ta: 'Ayyo—andha orange planet gravity nammala ilukkudhu!!' });
     });
     q(14520, () => setMachineFlicker(false));
 
-    q(19400, () => setGalaxySub(''));
+    q(19400, () => setGalaxySub(null));
     q(20300, () => setOrangeEntryFlash(true));
     q(21000, () => {
       setMachinePhase('crashed');
       setAttractingPlanetId(null);
       setFlyingCrystals([]);
       setOrangeEntryFlash(false);
-      setGalaxySub('');
+      setGalaxySub(null);
       setActivePlanetIdx(0);
       setCompletedCount(0);
       setEnteredPlanetIdx(orangeIdx); // AUTOMATIC free-fall INTO the Orange planet WITH the Time Machine!
@@ -1159,8 +1160,9 @@ export default function TimeLoopExperience({
     if (initialStage === 'galaxy') {
       deckStopRef.current = true;
       if (deckTimerRef.current) { clearTimeout(deckTimerRef.current); deckTimerRef.current = null; }
-      setReverseSub('');
-      setGalaxySub('');
+      setReverseSub(null);
+      setGalaxySub(null);
+      setBlackoutOhNo(false);
       setGalaxyFlash(0);
       setFloating4BCard('gone');
       setBlinkCut(false);
@@ -1196,8 +1198,9 @@ export default function TimeLoopExperience({
     deckStopRef.current = false;
     setEraId('present');
     setCards([makeNextCard(0, 'present', 0)]);
-    setReverseSub(''); // No subtitle right away — let the backlight reveal speak first!
-    setGalaxySub('');
+    setReverseSub(null); // No subtitle right away — let the backlight reveal speak first!
+    setGalaxySub(null);
+    setBlackoutOhNo(false);
     setGalaxyFlash(0);
     setBlinkCut(false);
     setLightningOn(false);
@@ -1273,7 +1276,7 @@ export default function TimeLoopExperience({
     setTmLeverDown(true);
     setLightningOn(true);
     if (navigator.vibrate) navigator.vibrate([16, 22]);
-    schedule(120, () => setReverseSub('What is happening here?'));
+    schedule(120, () => setReverseSub({ en: 'What is happening here?', ta: 'Inga enna nadakkudhu?' }));
     schedule(380, () => setLightningOn(false));
 
     // 1.6s -> 2.6s: Second background flash reveals the Time Machine behind the card — ALL clocks completely STILL (0) for 1 full second!
@@ -1292,7 +1295,7 @@ export default function TimeLoopExperience({
       setLightningOn(true);
       playMachineActivate();
     });
-    schedule(2800, () => setReverseSub('What is happening here? Nothing makes sense…'));
+    schedule(2800, () => setReverseSub({ en: 'What is happening here? Nothing makes sense…', ta: 'Enna aagudhu inga? Onnume puriyala…' }));
     schedule(2900, () => setLightningOn(false));
     schedule(3450, () => setTmClockSpeed(0.85));
     schedule(3850, () => setLightningOn(true));
@@ -1322,11 +1325,11 @@ export default function TimeLoopExperience({
       spawnNextCard(true);
     });
 
-    // Natural panic hero subtitles as cards accelerate
-    schedule(5400,  () => setReverseSub('No, no, no… something is happening!'));
-    schedule(8400,  () => setReverseSub('Why are the cards going backwards?!'));
-    schedule(11500, () => setReverseSub('No, no, no!'));
-    schedule(14300, () => setReverseSub('Oh my God… hold on!'));
+    // Natural panic hero subtitles as cards accelerate (English + Tanglish)
+    schedule(5400,  () => setReverseSub({ en: 'No, no, no… something is happening!', ta: 'Ayyo, ayyo… edho nadakkudhu!' }));
+    schedule(8400,  () => setReverseSub({ en: 'Why are the cards going backwards?!', ta: 'Indha cards ellam yen reverse-la pogudhu?!' }));
+    schedule(11500, () => setReverseSub({ en: 'No, no, no!', ta: 'Vendaam, vendaam!' }));
+    schedule(14300, () => setReverseSub({ en: 'Oh my God… hold on!', ta: 'Ayyo kadavule… pidichuko!' }));
 
     // Smooth era progression across the 11.5s refill
     const FAST_ERAS = [
@@ -1368,13 +1371,15 @@ export default function TimeLoopExperience({
         clearTimeout(deckTimerRef.current);
         deckTimerRef.current = null;
       }
-      setReverseSub('');
+      setReverseSub(null);
     });
     schedule(16850, () => {
       setLightningOn(false);
       setBlinkCut(true);
     });
+    schedule(17450, () => setBlackoutOhNo(true));
     schedule(20450, () => {
+      setBlackoutOhNo(false);
       setGalaxyCutReady(true);
       setEraId('cosmos');
       setFlightReady(false);
@@ -1382,7 +1387,7 @@ export default function TimeLoopExperience({
       setInstalledCrystals({ hex: true, circle: true, tri: true });
       setMachinePower('full');
       setFloating4BCard('idle');
-      setGalaxySub('');
+      setGalaxySub(null);
       setGalaxyFlash(0);
       setBlinkCut(false);
     });
@@ -1453,7 +1458,9 @@ export default function TimeLoopExperience({
     clearCrashTimers();
     const targetIdx = Math.max(0, Math.min(PLANET_ORDER.length - 1, devPlanetJump.idx));
     deckStopRef.current = true;
-    setReverseSub('');
+    setReverseSub(null);
+    setGalaxySub(null);
+    setBlackoutOhNo(false);
     setBlinkCut(false);
     setEraId('cosmos');
     setGalaxyCutReady(true);
@@ -2394,27 +2401,52 @@ export default function TimeLoopExperience({
         </div>
       )}
 
-      {/* Live Reverse Time Travel Subtitle (fixed cleanly over the bottom of the screen) */}
+      {/* Live Reverse Time Travel Subtitle (English + Tanglish) */}
       {!galaxyCutReady && reverseSub && (
         <div className="fixed bottom-12 inset-x-5 z-[435] flex justify-center pointer-events-none">
-          <p className="px-4 py-2 rounded-2xl bg-black/82 border border-amber-200/35 text-amber-50 text-[13px] font-semibold tracking-wide text-center shadow-xl max-w-[350px] backdrop-blur-sm">
-            {reverseSub}
-          </p>
+          <div className="px-4 py-2 rounded-2xl bg-black/82 border border-amber-200/35 text-center shadow-xl max-w-[350px] backdrop-blur-sm">
+            <p className="text-amber-50 text-[13px] font-semibold tracking-wide leading-snug">
+              {reverseSub.en}
+            </p>
+            {reverseSub.ta && (
+              <p className="text-amber-200/85 text-[11.5px] font-medium tracking-wide leading-snug mt-0.5">
+                {reverseSub.ta}
+              </p>
+            )}
+          </div>
         </div>
       )}
 
-      {/* Live Galaxy Hero Subtitle (outside galaxyBoxRef so contain/shake never affects it!) */}
+      {/* Live Galaxy Hero Subtitle (English + Tanglish, outside galaxyBoxRef so contain/shake never affects it!) */}
       {galaxyCutReady && galaxySub && enteredPlanetIdx === null && (
         <div className="fixed bottom-12 inset-x-5 z-[435] flex justify-center pointer-events-none">
-          <p className="px-4 py-2 rounded-2xl bg-black/82 border border-indigo-200/35 text-amber-50 text-[13px] font-semibold tracking-wide text-center shadow-xl max-w-[350px] backdrop-blur-sm">
-            {galaxySub}
-          </p>
+          <div className="px-4 py-2 rounded-2xl bg-black/82 border border-indigo-200/35 text-center shadow-xl max-w-[350px] backdrop-blur-sm">
+            <p className="text-amber-50 text-[13px] font-semibold tracking-wide leading-snug">
+              {galaxySub.en}
+            </p>
+            {galaxySub.ta && (
+              <p className="text-indigo-200/90 text-[11.5px] font-medium tracking-wide leading-snug mt-0.5">
+                {galaxySub.ta}
+              </p>
+            )}
+          </div>
         </div>
       )}
 
-      {/* Rapid Blink-to-Black Cut straight into Galaxy (replaces heavy crossing transition cards!) */}
+      {/* Rapid Blink-to-Black Cut straight into Galaxy */}
       {blinkCut && (
-        <div className="fixed inset-0 z-[445] bg-black pointer-events-none" />
+        <div className="fixed inset-0 z-[445] bg-black pointer-events-none flex items-center justify-center">
+          {blackoutOhNo && (
+            <motion.p
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.45, ease: 'easeOut' }}
+              className="text-amber-50 text-2xl sm:text-3xl font-bold tracking-[0.14em] text-center drop-shadow-[0_0_24px_rgba(251,191,36,0.35)]"
+            >
+              Oh No
+            </motion.p>
+          )}
+        </div>
       )}
     </motion.div>
   );
