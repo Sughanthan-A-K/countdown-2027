@@ -468,6 +468,10 @@ export default function OrangePlanetLanding({
   const SUB_LOCK_MS = 2500;
   const subShownAtRef = useRef(0);
 
+  useEffect(() => {
+    subShownAtRef.current = performance.now();
+  }, []);
+
   const saySubtitle = (lines) => {
     const arr = Array.isArray(lines) ? lines.filter(Boolean) : [lines];
     if (!arr.length) return;
@@ -544,6 +548,13 @@ export default function OrangePlanetLanding({
   const [langSubStep, setLangSubStep] = useState(0); // 0: "My mind is glitching…" -> 1: "Which language?" + buttons
   const [fallSubText, setFallSubText] = useState('');
   const [fallReadyToGrab, setFallReadyToGrab] = useState(false);
+
+  const advanceLangSub = () => {
+    if (povPhase !== 'lang_pick' || langSubStep !== 0) return;
+    if (performance.now() - subShownAtRef.current < 1500) return;
+    subShownAtRef.current = performance.now();
+    setLangSubStep(1);
+  };
 
   const handleChooseLanguage = (choice) => {
     if (performance.now() - subShownAtRef.current < 800) return;
@@ -1164,66 +1175,79 @@ export default function OrangePlanetLanding({
 
               {/* Step 1: Calm user-paced fading memory/language subtitle -> English / Tanglish choice */}
               {povPhase === 'lang_pick' && (
-                <div className="fixed bottom-12 inset-x-5 flex flex-col items-center gap-3 z-[58] pointer-events-auto">
-                  {langSubStep === 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (performance.now() - subShownAtRef.current < 1500) return;
-                        subShownAtRef.current = performance.now();
-                        setLangSubStep(1);
-                      }}
-                      className="w-full max-w-[350px] rounded-3xl bg-black/84 border border-amber-300/45 p-4 text-center shadow-[0_0_40px_rgba(0,0,0,0.82)] backdrop-blur-sm cursor-pointer transition active:scale-98"
-                    >
-                      <p className="text-[13px] font-semibold text-amber-50 leading-relaxed">
-                        My mind is glitching… I am forgetting who I am!
-                        <span className="block text-[11px] font-medium text-amber-200/85 mt-1">
-                          En mind glitch aaguthu… naan yaarune marakkuthu!
-                        </span>
-                      </p>
-                    </button>
-                  ) : (
-                    <div className="w-full max-w-[350px] rounded-3xl bg-black/84 border border-amber-300/45 p-4 text-center shadow-[0_0_40px_rgba(0,0,0,0.82)] backdrop-blur-sm">
-                      <p className="text-[12.5px] font-semibold text-amber-50 leading-relaxed mb-1">
-                        I am forgetting my language… which one should I remember?
-                      </p>
-                      <p className="text-[11px] font-medium text-amber-200/85 leading-relaxed mb-3.5">
-                        En language-eh marakkuthu… etha naan nyabagam vachikalaam?
-                      </p>
-                      <div className="grid grid-cols-2 gap-2.5">
-                        <button
-                          type="button"
-                          onClick={() => handleChooseLanguage('en')}
-                          className="py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-black text-[12px] tracking-wider uppercase cursor-pointer transition active:scale-95"
-                        >
-                          English
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleChooseLanguage('tanglish')}
-                          className="py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-400 text-black font-black text-[12px] tracking-wider uppercase cursor-pointer transition active:scale-95"
-                        >
-                          Tanglish
-                        </button>
-                      </div>
-                    </div>
+                <>
+                  {/* Tapping ANYWHERE on the screen (or directly on the subtitle) advances to the next subtitle! */}
+                  {langSubStep === 0 && (
+                    <div
+                      onClick={advanceLangSub}
+                      className="fixed inset-0 z-[56] pointer-events-auto cursor-pointer"
+                    />
                   )}
-                </div>
+                  <div className="fixed bottom-12 inset-x-5 flex flex-col items-center gap-3 z-[58] pointer-events-auto">
+                    {langSubStep === 0 ? (
+                      <button
+                        type="button"
+                        onClick={advanceLangSub}
+                        className="w-full max-w-[350px] rounded-3xl bg-black/84 border border-amber-300/45 p-4 text-center shadow-[0_0_40px_rgba(0,0,0,0.82)] backdrop-blur-sm cursor-pointer transition active:scale-98"
+                      >
+                        <p className="text-[13px] font-semibold text-amber-50 leading-relaxed">
+                          My mind is glitching… I am forgetting who I am!
+                          <span className="block text-[11px] font-medium text-amber-200/85 mt-1">
+                            En mind glitch aaguthu… naan yaarune marakkuthu!
+                          </span>
+                        </p>
+                      </button>
+                    ) : (
+                      <div className="w-full max-w-[350px] rounded-3xl bg-black/84 border border-amber-300/45 p-4 text-center shadow-[0_0_40px_rgba(0,0,0,0.82)] backdrop-blur-sm">
+                        <p className="text-[12.5px] font-semibold text-amber-50 leading-relaxed mb-1">
+                          I am forgetting my language… which one should I remember?
+                        </p>
+                        <p className="text-[11px] font-medium text-amber-200/85 leading-relaxed mb-3.5">
+                          En language-eh marakkuthu… etha naan nyabagam vachikalaam?
+                        </p>
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => handleChooseLanguage('en')}
+                            className="py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-black text-[12px] tracking-wider uppercase cursor-pointer transition active:scale-95"
+                          >
+                            English
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleChooseLanguage('tanglish')}
+                            className="py-2.5 rounded-2xl bg-orange-500 hover:bg-orange-400 text-black font-black text-[12px] tracking-wider uppercase cursor-pointer transition active:scale-95"
+                          >
+                            Tanglish
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </>
               )}
 
-              {/* Step 2: Calm natural Grab-the-Machine subtitle */}
+              {/* Step 2: Calm natural Grab-the-Machine subtitle (screen tap OR subtitle tap both advance!) */}
               {(povPhase === 'grab_fall' || povPhase === 'crashing') && (
-                <div className="fixed bottom-16 inset-x-5 flex justify-center z-[58]">
-                  <button
-                    type="button"
-                    onClick={handleAdvanceFallSub}
-                    className={`px-4 py-2.5 rounded-2xl bg-black/82 border border-amber-300/45 text-amber-50 text-[13px] font-semibold tracking-wide text-center shadow-xl max-w-[350px] ${
-                      povPhase === 'grab_fall' && !fallReadyToGrab ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
-                    }`}
-                  >
-                    {fallSubText || t.fallIntro}
-                  </button>
-                </div>
+                <>
+                  {povPhase === 'grab_fall' && !fallReadyToGrab && (
+                    <div
+                      onClick={handleAdvanceFallSub}
+                      className="fixed inset-0 z-[56] pointer-events-auto cursor-pointer"
+                    />
+                  )}
+                  <div className="fixed bottom-16 inset-x-5 flex justify-center z-[58]">
+                    <button
+                      type="button"
+                      onClick={handleAdvanceFallSub}
+                      className={`px-4 py-2.5 rounded-2xl bg-black/82 border border-amber-300/45 text-amber-50 text-[13px] font-semibold tracking-wide text-center shadow-xl max-w-[350px] ${
+                        povPhase === 'grab_fall' && !fallReadyToGrab ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
+                      }`}
+                    >
+                      {fallSubText || t.fallIntro}
+                    </button>
+                  </div>
+                </>
               )}
             </>
           )}

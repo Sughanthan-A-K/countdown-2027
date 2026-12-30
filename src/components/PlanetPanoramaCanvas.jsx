@@ -149,28 +149,45 @@ export default function PlanetPanoramaCanvas({ theme = 'orange', cameraRef, acti
     const starPal = ['#ffffff', '#e0f2fe', '#fef3c7', '#fde68a', '#ddd6fe', '#ffffff'];
 
     const stars = [];
-    for (let i = 0; i < 165; i++) {
+    for (let i = 0; i < 225; i++) {
       const r = rng();
       const size = r > 0.94 ? 2.5 : r > 0.78 ? 1.8 : r > 0.45 ? 1.25 : 0.85;
       stars.push({
         th: rng() * Math.PI * 2,
-        el: deg(-2 + rng() * 76),
+        el: deg(-2 + rng() * 90),
         r: size * 0.5,
         glow: size >= 1.8,
         color: starPal[Math.floor(rng() * starPal.length)],
         dur: 2.4 + rng() * 4.2,
         phase: rng() * Math.PI * 2,
-        minOp: 0.2 + rng() * 0.22,
-        maxOp: 0.72 + rng() * 0.28,
+        minOp: 0.22 + rng() * 0.22,
+        maxOp: 0.74 + rng() * 0.26,
       });
     }
 
-    for (let i = 0; i < 70; i++) {
+    // Extra crisp overhead / zenith stars so looking straight UP to the top of the sky stays richly populated!
+    for (let i = 0; i < 95; i++) {
+      const r = rng();
+      const size = r > 0.92 ? 2.3 : r > 0.72 ? 1.6 : 1.05;
+      stars.push({
+        th: rng() * Math.PI * 2,
+        el: deg(56 + rng() * 32),
+        r: size * 0.5,
+        glow: size >= 1.6,
+        color: starPal[Math.floor(rng() * starPal.length)],
+        dur: 2.2 + rng() * 3.8,
+        phase: rng() * Math.PI * 2,
+        minOp: 0.26 + rng() * 0.22,
+        maxOp: 0.82 + rng() * 0.18,
+      });
+    }
+
+    for (let i = 0; i < 82; i++) {
       const u = rng();
       const spread = (rng() + rng() + rng() - 1.5) * 0.22;
       const th = wrapRad(deg(-42 + u * 115) + spread * 0.9);
-      const el = deg(10 + u * 50) + spread * 0.55;
-      if (el < deg(0) || el > deg(74)) continue;
+      const el = deg(10 + u * 72) + spread * 0.55;
+      if (el < deg(0) || el > deg(86)) continue;
       stars.push({
         th,
         el,
@@ -227,6 +244,26 @@ export default function PlanetPanoramaCanvas({ theme = 'orange', cameraRef, acti
     let lastAmbientDraw = 0;
     let lastYaw = 999;
     let lastPitch = 999;
+
+    // Occasional natural falling/shooting stars across the sky (including overhead zenith!)
+    const shootingStars = [];
+    let nextMeteorAt = performance.now() / 1000 + 2.2;
+    const spawnMeteor = (nowSec, camYaw) => {
+      const dir = Math.random() > 0.5 ? 1 : -1;
+      const startTh = wrapRad(camYaw + (Math.random() - 0.5) * deg(110));
+      const startEl = deg(30 + Math.random() * 50); // spans mid-sky all the way to zenith!
+      const lenTh = deg(18 + Math.random() * 16) * dir;
+      const lenEl = -deg(10 + Math.random() * 12);
+      shootingStars.push({
+        startTh,
+        startEl,
+        lenTh,
+        lenEl,
+        born: nowSec,
+        dur: 0.72 + Math.random() * 0.4,
+        tint: Math.random() > 0.35 ? '224,242,254' : '254,243,199',
+      });
+    };
 
     const resize = () => {
       const rect = canvas.parentElement?.getBoundingClientRect();
@@ -427,6 +464,44 @@ export default function PlanetPanoramaCanvas({ theme = 'orange', cameraRef, acti
       }
       ctx.globalAlpha = 1;
 
+      // Occasional natural falling / shooting stars (visible overhead & horizon!)
+      if (active && nowSec >= nextMeteorAt && shootingStars.length < 2) {
+        spawnMeteor(nowSec, camYaw);
+        nextMeteorAt = nowSec + 2.8 + Math.random() * 3.8;
+      }
+      for (let i = shootingStars.length - 1; i >= 0; i--) {
+        const m = shootingStars[i];
+        const age = (nowSec - m.born) / m.dur;
+        if (age >= 1) {
+          shootingStars.splice(i, 1);
+          continue;
+        }
+        const headT = age;
+        const tailT = Math.max(0, age - 0.36);
+        const hPt = project(m.startTh + m.lenTh * headT, m.startEl + m.lenEl * headT, camYaw, camPitch, hFov, vFov, horizonY);
+        const tPt = project(m.startTh + m.lenTh * tailT, m.startEl + m.lenEl * tailT, camYaw, camPitch, hFov, vFov, horizonY);
+        if (!hPt || !tPt || hPt.y > horizonY + 8) continue;
+        const fade = age < 0.16 ? age / 0.16 : age > 0.72 ? (1 - age) / 0.28 : 1;
+        const mg = ctx.createLinearGradient(tPt.x, tPt.y, hPt.x, hPt.y);
+        mg.addColorStop(0, `rgba(${m.tint}, 0)`);
+        mg.addColorStop(0.7, `rgba(${m.tint}, ${(0.45 * fade).toFixed(3)})`);
+        mg.addColorStop(1, `rgba(255, 255, 255, ${(0.95 * fade).toFixed(3)})`);
+        ctx.strokeStyle = mg;
+        ctx.lineWidth = 1.65;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(tPt.x, tPt.y);
+        ctx.lineTo(hPt.x, hPt.y);
+        ctx.stroke();
+
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(hPt.x, hPt.y, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
       // EXACT 5 other Galaxy planets spread cleanly around the 360° sky! (ZERO extra planets!)
       for (let i = 0; i < skyPlanets.length; i++) {
         const p = skyPlanets[i];
@@ -601,7 +676,8 @@ export default function PlanetPanoramaCanvas({ theme = 'orange', cameraRef, acti
       if (!document.hidden) {
         const cam = cameraRef.current;
         const moved = Math.abs(cam.yaw - lastYaw) > 0.0004 || Math.abs(cam.pitch - lastPitch) > 0.0004;
-        if (moved || ts - lastAmbientDraw >= 50) {
+        const cadence = shootingStars.length > 0 ? 30 : 50;
+        if (moved || ts - lastAmbientDraw >= cadence) {
           if (!moved) lastAmbientDraw = ts;
           drawFrame(ts / 1000);
         }
