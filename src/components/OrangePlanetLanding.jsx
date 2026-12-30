@@ -767,7 +767,7 @@ export default function OrangePlanetLanding({
 
     if (next === 1) {
       setFallSubText(dict.fallGrab2a);
-      wakeTimersRef.current.push(setTimeout(() => setFallSubText(dict.fallGrab2b), 1400));
+      wakeTimersRef.current.push(setTimeout(() => setFallSubText(dict.fallGrab2b), 2200));
       return;
     }
 
@@ -775,9 +775,9 @@ export default function OrangePlanetLanding({
       setPovPhase('crashing');
       setFallSubText(dict.fallGotIt);
       const at = (ms, fn) => wakeTimersRef.current.push(setTimeout(fn, ms));
-      at(1050, () => setFallSubText(dict.fallCrash));
+      at(1600, () => setFallSubText(dict.fallCrash));
 
-      at(2100, () => {
+      at(3400, () => {
         setPovPhase('impact');
         cameraRef.current.pitch = deg(36);
         cameraRef.current.targetPitch = deg(36);
@@ -787,16 +787,16 @@ export default function OrangePlanetLanding({
         playImpactThump();
         if (navigator.vibrate) navigator.vibrate([95, 50, 60]);
       });
-      at(5100, () => setPovPhase('blink1'));
-      at(5600, () => setPovPhase('blink1_close'));
-      at(6250, () => setPovPhase('blink2'));
-      at(6750, () => setPovPhase('blink2_close'));
-      at(7350, () => {
+      at(6400, () => setPovPhase('blink1'));
+      at(6900, () => setPovPhase('blink1_close'));
+      at(7550, () => setPovPhase('blink2'));
+      at(8050, () => setPovPhase('blink2_close'));
+      at(8650, () => {
         setPovPhase('standing');
         riseAnimRef.current = { active: true, startTs: performance.now(), dur: 4.8 };
       });
       // Finish slowly rising (~4.8s later) -> subtle pause -> wake subtitles (31–34)!
-      at(12150, () => {
+      at(13450, () => {
         riseAnimRef.current.active = false;
         cameraRef.current.yaw = 0;
         cameraRef.current.targetYaw = 0;
@@ -805,7 +805,7 @@ export default function OrangePlanetLanding({
         setPovPhase('awake');
         setShowEntryFx(false);
       });
-      at(12650, () => saySubtitle(dict.wakeLines));
+      at(13950, () => saySubtitle(dict.wakeLines));
     }
   };
 
