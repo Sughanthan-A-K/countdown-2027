@@ -16,73 +16,73 @@ const MIN_PITCH = deg(-18);
 const MAX_PITCH = deg(52);
 const COMPASS_LABELS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
-// Full bilingual script — simple basic English & natural Tanglish (key sci-fi words stay English!)
+// Full bilingual script — trimmed to the exact needed story beats in natural EN & Tanglish!
 const LANG_TEXT = {
   en: {
-    fallIntro: 'The Time Machine is glitching away! If I lose it, I can never go home…',
-    fallGrab1: 'I need to grab it before it disappears!',
-    fallGrab2: 'It is coming closer… hold on a little more!',
-    fallImpact: 'Got it! Oh my God… we are going to crash!',
-    wake1: 'What happened here?',
-    wake2: 'How did I land on this planet? What is this place?',
-    wake3: 'Is that… my Time Machine? Let me check it.',
-    machineTap: 'My Time Machine is broken… wait, something is shining on the ground.',
-    lever1: 'Battery is really low… only 8% left!',
-    lever2: '0%… it is dead. Oh no… how do I get home now?',
-    lever3: 'No power left. Let me look around this place…',
-    pickDisplay: 'What is shining here? A broken Monitor. Let me keep it.',
-    pickMic: 'A small Mic. It might help hear things later.',
-    pickAntenna: 'A small Antenna. Let me keep it safely.',
-    pickChip: 'A tiny Chip from the Time Machine. I might need this.',
-    allPartsNoVael: 'I got 4 parts from the Time Machine. They might help later.',
-    allPartsWithVael: 'I have all 4 parts! Let me make a Translator.',
-    vaelFirst: 'Who is that?! I cannot understand him… I need a Translator.',
-    vaelNeedParts: 'I cannot understand him… Let me find parts to make a Translator.',
-    vaelHaveParts: 'Wait… I can make a Translator with these parts!',
-    buildBtn: 'Assemble Translator',
-    build1: 'Putting in the Chip…',
-    build2: 'Adding the Monitor…',
-    build3: 'Connecting the Mic…',
-    build4: 'Locking the Antenna signal!',
-    buildDone: 'Translator is ready! Monitor, Mic, Antenna & Chip are connected.',
-    transHeader: 'Translator Online',
-    transLocked: 'Signal Locked',
+    fallIntro: 'I need that Time Machine to get back home!',
+    fallGrab1: "I've got to grab it, no matter what!",
+    fallGrab2: 'Bring it a little closer… hold it tight!',
+    fallImpact: "Got it! Oh my God… we're going to crash!",
+    wake1: 'Oh my God! Where am I? What planet is this?',
+    wake2: "I don't know how this Time Machine got here…",
+    wake3: 'Let me check it.',
+    machineTap: "The Time Machine is broken! Battery is at 16%… let's try turning it on.",
+    lever1: 'Oh shit! Only 8% left! One more try will hit zero.',
+    lever2: "Oh no! It's zero now… how am I going to escape?",
+    lever3: "All the power is gone. Let's look around this planet.",
+    pickDisplay: "A broken Monitor. Let's keep it.",
+    pickMic: 'A small Mic. Might be useful!',
+    pickAntenna: "An Antenna! Let's keep it safe.",
+    pickChip: 'A Chip! It can work as the motherboard.',
+    allPartsNoVael: 'Mic, Antenna, Chip & Monitor—we can build something with these!',
+    allPartsWithVael: 'With these four parts, I can build a Translator!',
+    vaelFirst: "Oh no! Who is that?! I can't understand what you're saying!",
+    vaelNeedParts: 'Wait… maybe I can build a small Translator from the broken parts.',
+    vaelHaveParts: "Let's build a Translator and translate his language!",
+    buildBtn: 'Build Translator',
+    build1: 'Connecting the Chip as motherboard…',
+    build2: 'Wiring the Monitor to the Chip…',
+    build3: 'Attaching the Mic…',
+    build4: 'Locking & adjusting the Antenna signal!',
+    buildDone: "The Translator is ready! Let's test it!",
+    transHeader: 'Translator Status',
+    transLocked: 'Signal Received!',
     transTurn: 'Turn 180° S',
-    transReady: 'Alien voice locked. Ready to talk.',
-    transHint: 'Turn to the hooded traveler (180° S) to translate.',
+    transReady: "Signal received! Oh, it's displaying the translation!",
+    transHint: 'Turn to him (180° S) to receive & tune the signal.',
   },
   tanglish: {
-    fallIntro: 'Time Machine glitch aagi maraiyuthu! Itha miss panna veetuku poga mudiyathu…',
-    fallGrab1: 'Maranjudurathukku munnadi atha kattiya pidikkanum!',
-    fallGrab2: 'Kitta varuthu… innum konjam tight-aa pidichikalaam!',
-    fallImpact: 'Pidichiten! Oh my God… crash aaga poguthu!',
-    wake1: 'Inga enna nadanthuchu?',
-    wake2: 'Naan eppadi intha planet-ku vanthen? Ithu enna edam?',
-    wake3: 'Athu… ennoda Time Machine-aa? Check panni paapom.',
-    machineTap: 'Ennoda Time Machine odanju pochu… wait, keela etho minnuthe!',
-    lever1: 'Battery romba low-aa irukku… 8% thaan irukku!',
-    lever2: '0%… dead aayiduchu. Oh no… naan eppadi veetuku poven?',
-    lever3: 'Power-eh illa. Intha edatha suthi paapom…',
-    pickDisplay: 'Inga enna minnuthe? Oru odanja Monitor. Eduthu vachikalaam.',
-    pickMic: 'Oru chinna Mic. Sound kekka help pannalaam.',
-    pickAntenna: 'Oru chinna Antenna. Safe-aa eduthu vachikalaam.',
-    pickChip: 'Time Machine-la iruntha chinna Chip. Theva padalaam.',
-    allPartsNoVael: 'Time Machine-la irunthu 4 parts eduthen. Aproma use aagalaam.',
-    allPartsWithVael: '4 parts-um kedachiduchu! Ippo Translator ready pannalaam.',
-    vaelFirst: 'Athu yaaru?! Avan pesurathu puriyala… enakku Translator venum.',
-    vaelNeedParts: 'Avan pesurathu puriyala… Translator panna parts thedi edukanum.',
-    vaelHaveParts: 'Wait… intha parts vachi Translator ready pannalaam!',
-    buildBtn: 'Translator Ready Pannu',
-    build1: 'Chip-ah fix panrom…',
-    build2: 'Monitor-ah connect panrom…',
-    build3: 'Mic-ah attach panrom…',
-    build4: 'Antenna Signal lock aaguthu!',
-    buildDone: 'Translator ready! Monitor, Mic, Antenna & Chip connect aayiduchu.',
-    transHeader: 'Translator Online',
-    transLocked: 'Signal Locked',
-    transTurn: '180° S Thirumbunga',
-    transReady: 'Alien voice lock aayiduchu. Pesa ready.',
-    transHint: 'Translate panna antha traveler (180° S) pakkam thirumbunga.',
+    fallIntro: 'Veetuku poga enakku andha Time Machine venum!',
+    fallGrab1: 'Eppadiyaachum adha pidikkanum!',
+    fallGrab2: 'Innum konjam kitta… tight-aa pidichuko!',
+    fallImpact: 'Pidichiten! Oh my God… crash aaga porom!',
+    wake1: 'Oh my God! Naan enga irukken? Idhu enna planet?',
+    wake2: 'Indha Time Machine inga eppadi vandhuchune theriyala…',
+    wake3: 'Check panni paapom.',
+    machineTap: 'Time Machine odanju pochu! Battery 16% thaan… on panni paapom.',
+    lever1: 'Oh shit! 8% thaan irukku! Innum oru try-la zero aayidum.',
+    lever2: 'Oh no! Zero aayiduchu… eppadi thappikka porom?',
+    lever3: 'Power ellam poiduchu. Indha planet-a suthi paapom.',
+    pickDisplay: 'Oru odanja Monitor. Eduthu vachikalaam.',
+    pickMic: 'Oru chinna Mic. Use aagalaam!',
+    pickAntenna: 'Oru Antenna! Safe-aa vachikalaam.',
+    pickChip: 'Oru Chip! Idha motherboard-aa use pannalaam.',
+    allPartsNoVael: 'Mic, Antenna, Chip & Monitor—idha vachi edhaachum build pannalaam!',
+    allPartsWithVael: 'Indha naalu parts vachi oru Translator build pannalaam!',
+    vaelFirst: 'Oh no! Adhu yaaru?! Nee solradhu enakku puriyala!',
+    vaelNeedParts: 'Wait… andha broken parts vachi oru chinna Translator pannalaam.',
+    vaelHaveParts: 'Oru Translator build panni avan language-a translate pannalaam!',
+    buildBtn: 'Translator Build Pannu',
+    build1: 'Chip-a motherboard-aa fix panrom…',
+    build2: 'Monitor-a Chip-oda connect panrom…',
+    build3: 'Mic-a attach panrom…',
+    build4: 'Antenna signal-a lock panni adjust panrom!',
+    buildDone: 'Translator ready! Ippo test panni paapom!',
+    transHeader: 'Translator Status',
+    transLocked: 'Signal Received!',
+    transTurn: '180° S Thirumbu',
+    transReady: 'Signal received! Oh, translation correct-aa kaatudhu!',
+    transHint: 'Signal receive & tune panna avan pakkam (180° S) thirumbu.',
   },
 };
 
@@ -1191,19 +1191,19 @@ export default function OrangePlanetLanding({
                         className="w-full max-w-[350px] rounded-3xl bg-black/84 border border-amber-300/45 p-4 text-center shadow-[0_0_40px_rgba(0,0,0,0.82)] backdrop-blur-sm cursor-pointer transition active:scale-98"
                       >
                         <p className="text-[13px] font-semibold text-amber-50 leading-relaxed">
-                          My mind is glitching… I am forgetting who I am!
+                          Oh no! Everything is glitching… I'm starting to forget who I am!
                           <span className="block text-[11px] font-medium text-amber-200/85 mt-1">
-                            En mind glitch aaguthu… naan yaarune marakkuthu!
+                            Oh no! Ellame glitch aagudhu… naan yaarune marakkudhu!
                           </span>
                         </p>
                       </button>
                     ) : (
                       <div className="w-full max-w-[350px] rounded-3xl bg-black/84 border border-amber-300/45 p-4 text-center shadow-[0_0_40px_rgba(0,0,0,0.82)] backdrop-blur-sm">
                         <p className="text-[12.5px] font-semibold text-amber-50 leading-relaxed mb-1">
-                          I am forgetting my language… which one should I remember?
+                          I'm even forgetting my language! Which one should I keep?
                         </p>
                         <p className="text-[11px] font-medium text-amber-200/85 leading-relaxed mb-3.5">
-                          En language-eh marakkuthu… etha naan nyabagam vachikalaam?
+                          En language-eh marakkudhu! Edha nyabagam vachikalaam?
                         </p>
                         <div className="grid grid-cols-2 gap-2.5">
                           <button
