@@ -1489,20 +1489,20 @@ export default function TimeLoopExperience({
     };
   }, [active, initialStage, stageJumpNonce]);
 
-  // Automatic Hero Voice Dubbing for English lines across Intro, Blackout & Galaxy
+  // Automatic Hero Voice Dubbing — plays natural Tanglish (ta-IN-ValluvarNeural) right from the start!
   useEffect(() => {
-    if (!active || galaxyCutReady || !reverseSub?.en) return;
-    speakHeroLine(reverseSub.en);
+    if (!active || galaxyCutReady || !reverseSub?.ta) return;
+    speakHeroLine(reverseSub.ta);
   }, [active, galaxyCutReady, reverseSub]);
 
   useEffect(() => {
     if (!active || !blackoutOhNo) return;
-    speakHeroLine('Oh no', { emotion: 'whisper' });
+    speakHeroLine('Oh no', { clipId: 'tn_blackout_oh_no', emotion: 'whisper' });
   }, [active, blackoutOhNo]);
 
   useEffect(() => {
-    if (!active || !galaxyCutReady || enteredPlanetIdx !== null || !galaxySub?.en) return;
-    speakHeroLine(galaxySub.en);
+    if (!active || !galaxyCutReady || enteredPlanetIdx !== null || !galaxySub?.ta) return;
+    speakHeroLine(galaxySub.ta);
   }, [active, galaxyCutReady, enteredPlanetIdx, galaxySub]);
 
   // Precision mechanical clockwork tick synced live to Time Machine clockSpeed during intro

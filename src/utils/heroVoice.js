@@ -65,6 +65,23 @@ const CLIP_MAP = {
   [normalize("The Translator is ready! Let's test it!")]: 'op_build_done',
 
   // --- Tanglish (ta-IN-ValluvarNeural natural Tamil + English tech words!) ---
+  [normalize('Inga enna nadakkudhu?')]: 'tn_intro_01',
+  [normalize('Idhu enna machine?')]: 'tn_intro_02',
+  [normalize('Wait… reverse-la pogudhu!')]: 'tn_intro_03',
+  [normalize('Idhu… time travel-aa?')]: 'tn_intro_04',
+  [normalize('Vendaam! Idhu nadakka koodaadhu!')]: 'tn_intro_05',
+  [normalize('Vendaam… pidichuko!')]: 'tn_intro_06',
+
+  [normalize('Four billion years ago-va?!')]: 'tn_galaxy_01',
+  [normalize('Naan oru galaxy-la irukkena?!')]: 'tn_galaxy_02',
+  [normalize('Wait—crystals veliya parakkudhu!')]: 'tn_galaxy_03',
+  [normalize('Avai ellam enga pogudhu?')]: 'tn_galaxy_04',
+  [normalize('Ella crystals-um poiduchu!')]: 'tn_galaxy_05',
+  [normalize('Indha planet gravity nammala ilukkudhu!')]: 'tn_galaxy_06',
+
+  [normalize('Oh no! Ellame glitch aagudhu… naan yaarune marakkudhu!')]: 'tn_op_lang_01',
+  [normalize('En language-eh marakkudhu! Edha nyabagam vachikalaam?')]: 'tn_op_lang_02',
+
   [normalize('Veetuku poga enakku andha Time Machine venum!')]: 'tn_op_fall_intro',
   [normalize('Eppadiyaachum adha pidikkanum!')]: 'tn_op_fall_grab1',
   [normalize('Innum konjam kitta… tight-aa pidichuko!')]: 'tn_op_fall_grab2',
@@ -112,15 +129,15 @@ export function unlockHeroVoice() {
   unlocked = true;
   // Preload opening Intro + Galaxy clips so playback starts with ZERO delay!
   const preloadIds = [
-    'intro_01',
-    'intro_02',
-    'intro_03',
-    'intro_04',
-    'intro_05',
-    'intro_06',
-    'blackout_oh_no',
-    'galaxy_01',
-    'galaxy_02',
+    'tn_intro_01',
+    'tn_intro_02',
+    'tn_intro_03',
+    'tn_intro_04',
+    'tn_intro_05',
+    'tn_intro_06',
+    'tn_blackout_oh_no',
+    'tn_galaxy_01',
+    'tn_galaxy_02',
   ];
   preloadIds.forEach((id) => {
     try {
