@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Star, PartyPopper, Volume2, VolumeX } from 'lucide-react';
+import { Share2, Volume2, VolumeX } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import GoldenKey from './GoldenKey';
 
@@ -550,6 +550,8 @@ export default function Dec31FinalEnding({
   const [ambienceMuted, setAmbienceMuted] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   const [shareStarReady, setShareStarReady] = useState(false);
+  const [isShareSpinning, setIsShareSpinning] = useState(false);
+  const shareTimerRef = useRef(null);
 
   // Interactive Key Angle Tuner (Shortcut: Shift + K — tune Insert & Turn poses, Preview live, Copy JSON!)
   const [showKeyTuner, setShowKeyTuner] = useState(false);
@@ -724,15 +726,31 @@ export default function Dec31FinalEnding({
     return () => stopGoldenAmbience();
   }, [isOpen, stage, ambienceMuted]);
 
-  // Delay showing the corner Share Star ~2.2s after the golden 2027 card reveals (matching all special cards!)
+  // Delay showing the corner Share emblem ~2.2s after the golden 2027 card reveals (matching all special cards!)
   useEffect(() => {
     if (!isOpen || stage !== 'card') {
       setShareStarReady(false);
+      setIsShareSpinning(false);
+      if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
       return undefined;
     }
     const t = setTimeout(() => setShareStarReady(true), 2200);
-    return () => clearTimeout(t);
+    return () => {
+      clearTimeout(t);
+      if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
+    };
   }, [isOpen, stage]);
+
+  const handleShareButtonTap = () => {
+    if (isShareSpinning) return;
+    setIsShareSpinning(true);
+    playKeyInsertClick();
+    if (navigator.vibrate) navigator.vibrate([18, 12]);
+    shareTimerRef.current = setTimeout(() => {
+      setIsShareSpinning(false);
+      handleShareFinale();
+    }, 950);
+  };
 
   const handleShareFinale = async () => {
     const shareText = 'Happy New Year 2027! I completed the 100 Days Countdown 2027 calendar!';
@@ -1887,113 +1905,94 @@ export default function Dec31FinalEnding({
                         className="pointer-events-none absolute inset-y-0 w-24 z-10"
                       />
 
-                      {/* Natural slowly-rotating vector stars twinkling in a seamless loop (NO emojis!) */}
+                      {/* Clean, balanced symmetrical vector sparkles (inspired by original b66cc7f card — zero clutter!) */}
                       {[
-                        { l: '12%', t: '14%', s: 13, dur: 6.5, delay: 0 },
-                        { l: '18%', t: '40%', s: 10, dur: 7.4, delay: 0.9 },
-                        { l: '80%', t: '44%', s: 12, dur: 6.8, delay: 0.4 },
-                        { l: '12%', t: '72%', s: 11, dur: 7.8, delay: 1.3 },
-                        { l: '84%', t: '70%', s: 10, dur: 6.2, delay: 0.7 },
-                        { l: '30%', t: '86%', s: 9, dur: 8.2, delay: 1.6 },
-                        { l: '70%', t: '86%', s: 11, dur: 7.0, delay: 0.2 },
-                        { l: '48%', t: '11%', s: 9, dur: 7.6, delay: 1.1 },
+                        { pos: 'top-8 left-6', s: 16, dur: 9, delay: 0 },
+                        { pos: 'top-28 right-6', s: 11, dur: 11, delay: 0.8 },
+                        { pos: 'bottom-16 left-7', s: 13, dur: 10, delay: 0.4 },
+                        { pos: 'bottom-16 right-7', s: 15, dur: 8.5, delay: 1.2 },
                       ].map((st, idx) => (
                         <motion.span
                           key={idx}
                           style={{
-                            left: st.l,
-                            top: st.t,
-                            filter: 'drop-shadow(0 0 6px rgba(255,255,255,0.9)) drop-shadow(0 0 10px rgba(255,215,0,0.75))',
+                            filter: 'drop-shadow(0 0 6px rgba(255,252,230,0.9)) drop-shadow(0 1px 4px rgba(120,53,15,0.28))',
                           }}
                           animate={{
-                            rotate: 360,
-                            opacity: [0.35, 1, 0.35],
-                            scale: [0.85, 1.15, 0.85],
+                            rotate: idx % 2 === 0 ? 360 : -360,
+                            opacity: [0.45, 0.98, 0.45],
+                            scale: [0.9, 1.12, 0.9],
                           }}
                           transition={{
                             rotate: { repeat: Infinity, duration: st.dur, ease: 'linear' },
-                            opacity: { repeat: Infinity, duration: st.dur * 0.45, delay: st.delay, ease: 'easeInOut' },
-                            scale: { repeat: Infinity, duration: st.dur * 0.45, delay: st.delay, ease: 'easeInOut' },
+                            opacity: { repeat: Infinity, duration: 3.2, delay: st.delay, ease: 'easeInOut' },
+                            scale: { repeat: Infinity, duration: 3.2, delay: st.delay, ease: 'easeInOut' },
                           }}
-                          className="pointer-events-none absolute z-10 inline-flex"
+                          className={`pointer-events-none absolute ${st.pos} z-10 inline-flex`}
                         >
-                          <RotatingStarSVG size={st.s} color="#fffbe6" />
+                          <RotatingStarSVG size={st.s} color="#fffdf2" />
                         </motion.span>
                       ))}
 
-                      <div className="flex flex-col items-center gap-1 w-full mt-4 z-20">
-                        <h1 className="text-2xl sm:text-3xl font-black leading-none text-[#2c1503] drop-shadow-[0_1px_0_rgba(255,255,255,0.45)]">
+                      <div className="flex flex-col items-center gap-1 w-full mt-5 z-20">
+                        <h1 className="text-2xl sm:text-3xl font-black leading-none tracking-tight text-[#2c1503] drop-shadow-[0_1px_0_rgba(255,255,255,0.5)]">
                           CONGRATS!
                         </h1>
-                        <p className="font-bold text-[9px] sm:text-[10px] uppercase tracking-[0.2em] mt-1 text-[#4f2806]">
+                        <p className="font-bold text-[9px] sm:text-[10px] uppercase tracking-[0.22em] mt-1 text-[#4f2806]">
                           You successfully reached
                         </p>
                       </div>
 
-                      {/* Special Corner SHARE Star — reveals ~2.2s AFTER card! Stands still (no rotation) with unique faceted royal jewel design */}
+                      {/* Signature Corner Golden Seal Share Button — reveals ~2.2s after card; spins tightly like Dec 17 Doomsday before triggering share! */}
                       <AnimatePresence>
                         {shareStarReady && (
                           <motion.button
                             type="button"
-                            initial={{ opacity: 0, scale: 0.4 }}
+                            initial={{ opacity: 0, scale: 0.55 }}
                             animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.4 }}
-                            transition={{ duration: 0.55, ease: [0.22, 0.85, 0.32, 1] }}
+                            exit={{ opacity: 0, scale: 0.55 }}
+                            transition={{ duration: 0.5, ease: [0.22, 0.85, 0.32, 1] }}
                             onPointerDown={(e) => e.stopPropagation()}
                             onPointerUp={(e) => e.stopPropagation()}
                             onClick={(e) => {
                               e.stopPropagation();
-                              handleShareFinale();
+                              handleShareButtonTap();
                             }}
                             aria-label="Share New Year 2027 card"
-                            className="absolute top-3.5 right-3.5 z-50 w-11 h-11 flex items-center justify-center cursor-pointer focus:outline-none touch-manipulation"
+                            className="absolute top-3.5 right-3.5 z-50 w-10 h-10 flex items-center justify-center cursor-pointer focus:outline-none touch-manipulation active:scale-95 transition-transform"
                           >
-                            {/* Soft radiant breathing aura (NO spinning!) */}
+                            {/* Subtle dashed beacon halo ring while idle (matches CalendarPage.jsx special cards) */}
+                            {!isShareSpinning && (
+                              <motion.span
+                                className="absolute -inset-0.5 rounded-full border border-dashed border-[#3b1d04]/55"
+                                animate={{ scale: [0.95, 1.24, 0.95], opacity: [0.75, 0.25, 0.75] }}
+                                transition={{ repeat: Infinity, duration: 2.3, ease: 'easeInOut' }}
+                              />
+                            )}
+                            {/* Tight dual spinning rings on tap BEFORE triggering share */}
+                            {isShareSpinning && (
+                              <>
+                                <motion.span
+                                  initial={{ rotate: 0, opacity: 0 }}
+                                  animate={{ rotate: 720, opacity: [0, 1, 0.9, 0] }}
+                                  transition={{ duration: 0.95, ease: 'easeInOut' }}
+                                  className="absolute -inset-0.5 rounded-full border-2 border-dashed border-[#2c1503]/90"
+                                />
+                                <motion.span
+                                  initial={{ rotate: 0, opacity: 0 }}
+                                  animate={{ rotate: -720, opacity: [0, 0.95, 0.8, 0] }}
+                                  transition={{ duration: 0.95, ease: 'easeInOut' }}
+                                  className="absolute -inset-1.5 rounded-full border border-[#fffdf0]"
+                                />
+                              </>
+                            )}
+                            {/* Clean obsidian-and-gold Share2 seal */}
                             <motion.span
-                              className="absolute inset-0.5 rounded-full"
-                              animate={{ scale: [0.85, 1.28, 0.85], opacity: [0.4, 0.85, 0.4] }}
-                              transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}
-                              style={{
-                                background: 'radial-gradient(circle, rgba(255,255,255,0.8) 0%, rgba(254,240,138,0.35) 55%, transparent 100%)',
-                              }}
-                            />
-                            {/* Unique faceted 8-point royal diamond compass jewel */}
-                            <svg
-                              width="28"
-                              height="28"
-                              viewBox="0 0 32 32"
-                              className="relative block"
-                              style={{
-                                filter: 'drop-shadow(0 0 6px rgba(255,255,255,1)) drop-shadow(0 2px 6px rgba(120,53,15,0.55))',
-                              }}
+                              animate={isShareSpinning ? { rotate: 360, scale: [1, 1.15, 1] } : { rotate: 0, scale: 1 }}
+                              transition={{ duration: 0.95, ease: 'easeInOut' }}
+                              className="relative w-8 h-8 rounded-full bg-[#1b1003]/92 border border-[#fff3a1]/85 shadow-[0_3px_10px_rgba(44,21,3,0.45),0_0_12px_rgba(255,235,120,0.45)] flex items-center justify-center"
                             >
-                              <defs>
-                                <linearGradient id="d31ShareJewel" x1="0%" y1="0%" x2="100%" y2="100%">
-                                  <stop offset="0%" stopColor="#ffffff" />
-                                  <stop offset="48%" stopColor="#fff3b0" />
-                                  <stop offset="100%" stopColor="#f59e0b" />
-                                </linearGradient>
-                              </defs>
-                              {/* Secondary diagonal crown rays */}
-                              <path
-                                d="M16 4 L18.2 13.8 L28 16 L18.2 18.2 L16 28 L13.8 18.2 L4 16 L13.8 13.8 Z"
-                                fill="url(#d31ShareJewel)"
-                                stroke="#6b3e0a"
-                                strokeWidth="0.9"
-                                opacity="0.65"
-                                transform="rotate(45 16 16) scale(0.76)"
-                                style={{ transformOrigin: '16px 16px' }}
-                              />
-                              {/* Primary sharp compass diamond star */}
-                              <path
-                                d="M16 1 L19.2 12.8 L31 16 L19.2 19.2 L16 31 L12.8 19.2 L1 16 L12.8 12.8 Z"
-                                fill="url(#d31ShareJewel)"
-                                stroke="#5c3306"
-                                strokeWidth="1"
-                              />
-                              {/* Inner white specular core */}
-                              <circle cx="16" cy="16" r="2.8" fill="#ffffff" />
-                            </svg>
+                              <Share2 size={14} className="text-[#fff3a1] -ml-0.5" strokeWidth={2.4} />
+                            </motion.span>
                           </motion.button>
                         )}
                       </AnimatePresence>
@@ -2006,18 +2005,28 @@ export default function Dec31FinalEnding({
 
                       <motion.div
                         className="flex flex-col items-center justify-center w-full my-auto z-20"
-                        animate={{ scale: [1, 1.05, 1] }}
-                        transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
+                        animate={{ scale: [1, 1.045, 1] }}
+                        transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}
                       >
-                        <h1 className="text-[2.5rem] sm:text-[3rem] font-black leading-[1] tracking-tighter text-[#261202] drop-shadow-[0_1px_0_rgba(255,255,255,0.45)]">
+                        <h1 className="text-[2.5rem] sm:text-[3rem] font-black leading-[1] tracking-tighter text-[#261202] drop-shadow-[0_1px_0_rgba(255,255,255,0.5)]">
                           HAPPY<br />NEW YEAR
                         </h1>
-                        <span className="text-4xl sm:text-5xl font-black text-[#fffbe6] mt-2 tracking-widest drop-shadow-[0_3px_10px_rgba(69,26,3,0.65)]">
+                        <span
+                          className="text-4xl sm:text-5xl font-black text-[#fffbe6] mt-2 tracking-[0.14em] pl-[0.14em]"
+                          style={{
+                            textShadow:
+                              '0 3px 12px rgba(69,26,3,0.68), 0 0 22px rgba(255,248,196,0.55)',
+                          }}
+                        >
                           2027
                         </span>
                       </motion.div>
 
-                      <div className="mb-4 z-20" />
+                      <div className="flex items-center justify-center gap-2 mb-5 z-20 opacity-55">
+                        <span className="h-px w-8 bg-[#3b1d04]" />
+                        <span className="w-1.5 h-1.5 rotate-45 bg-[#3b1d04]" />
+                        <span className="h-px w-8 bg-[#3b1d04]" />
+                      </div>
                     </div>
                   </div>
 
@@ -2056,25 +2065,28 @@ export default function Dec31FinalEnding({
                         className="pointer-events-none absolute inset-y-0 w-24 z-10"
                       />
                       {[
-                        { l: '14%', t: '16%', s: 5, d: '0.2s', dur: '2.4s' },
-                        { l: '86%', t: '20%', s: 4, d: '0.9s', dur: '2.7s' },
-                        { l: '12%', t: '76%', s: 5, d: '1.4s', dur: '2.3s' },
-                        { l: '88%', t: '78%', s: 4, d: '0.5s', dur: '2.6s' },
-                        { l: '52%', t: '88%', s: 4, d: '1.7s', dur: '2.5s' },
-                      ].map((gl, idx) => (
-                        <span
+                        { pos: 'top-7 left-7', s: 12, dur: 9.5, delay: 0.2 },
+                        { pos: 'bottom-7 right-7', s: 12, dur: 9.5, delay: 1.0 },
+                      ].map((st, idx) => (
+                        <motion.span
                           key={idx}
                           style={{
-                            left: gl.l,
-                            top: gl.t,
-                            width: gl.s,
-                            height: gl.s,
-                            background: 'radial-gradient(circle, #ffffff 0%, #fef08a 55%, transparent 100%)',
-                            boxShadow: '0 0 10px rgba(255,255,255,0.95), 0 0 18px rgba(255,215,0,0.85)',
-                            animation: `d31-sparkle ${gl.dur} ease-in-out ${gl.d} infinite`,
+                            filter: 'drop-shadow(0 0 6px rgba(255,252,230,0.88)) drop-shadow(0 1px 4px rgba(120,53,15,0.28))',
                           }}
-                          className="pointer-events-none absolute rounded-full z-10"
-                        />
+                          animate={{
+                            rotate: idx % 2 === 0 ? 360 : -360,
+                            opacity: [0.4, 0.92, 0.4],
+                            scale: [0.9, 1.1, 0.9],
+                          }}
+                          transition={{
+                            rotate: { repeat: Infinity, duration: st.dur, ease: 'linear' },
+                            opacity: { repeat: Infinity, duration: 3.4, delay: st.delay, ease: 'easeInOut' },
+                            scale: { repeat: Infinity, duration: 3.4, delay: st.delay, ease: 'easeInOut' },
+                          }}
+                          className={`pointer-events-none absolute ${st.pos} z-10 inline-flex`}
+                        >
+                          <RotatingStarSVG size={st.s} color="#fffdf2" />
+                        </motion.span>
                       ))}
 
                       <span className="text-[10.5px] font-black tracking-[0.28em] uppercase text-[#452205] mt-2 z-10">
