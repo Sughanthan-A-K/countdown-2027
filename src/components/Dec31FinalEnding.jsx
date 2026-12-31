@@ -1951,15 +1951,15 @@ export default function Dec31FinalEnding({
                         </p>
                       </div>
 
-                      {/* UNIQUE Corner Miniature Golden Vault Key Share Emblem — matches the exact Door + Gandhi Key story! Reveals ~2.2s after card; spins tightly before sharing */}
+                      {/* Pure Glowing Gold Share Icon ONLY (no circle, no outline ring!) — reveals 4.5s after card */}
                       <AnimatePresence>
                         {shareStarReady && (
                           <motion.button
                             type="button"
-                            initial={{ opacity: 0, scale: 0.5 }}
+                            initial={{ opacity: 0, scale: 0.55 }}
                             animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.5 }}
-                            transition={{ duration: 0.55, ease: [0.22, 0.85, 0.32, 1] }}
+                            exit={{ opacity: 0, scale: 0.55 }}
+                            transition={{ duration: 0.5, ease: [0.22, 0.85, 0.32, 1] }}
                             onPointerDown={(e) => e.stopPropagation()}
                             onPointerUp={(e) => e.stopPropagation()}
                             onClick={(e) => {
@@ -1967,40 +1967,26 @@ export default function Dec31FinalEnding({
                               handleShareButtonTap();
                             }}
                             aria-label="Share New Year 2027 card"
-                            className="absolute top-3 right-3 z-50 w-11 h-11 flex items-center justify-center cursor-pointer focus:outline-none touch-manipulation active:scale-95 transition-transform"
+                            className="absolute top-4 right-4 z-50 w-9 h-9 flex items-center justify-center cursor-pointer focus:outline-none touch-manipulation active:scale-90 transition-transform"
                           >
-                            {/* Soft radiant dashed gold beacon halo while idle */}
-                            {!isShareSpinning && (
-                              <motion.span
-                                className="absolute inset-0 rounded-full border border-dashed border-[#3b1d04]/60"
-                                animate={{ scale: [0.92, 1.24, 0.92], opacity: [0.8, 0.25, 0.8] }}
-                                transition={{ repeat: Infinity, duration: 2.3, ease: 'easeInOut' }}
-                              />
-                            )}
-                            {/* Tight dual spinning rings on tap BEFORE triggering share (matching Dec 17 Doomsday feel) */}
-                            {isShareSpinning && (
-                              <>
-                                <motion.span
-                                  initial={{ rotate: 0, opacity: 0 }}
-                                  animate={{ rotate: 720, opacity: [0, 1, 0.9, 0] }}
-                                  transition={{ duration: 0.95, ease: 'easeInOut' }}
-                                  className="absolute inset-0 rounded-full border-2 border-dashed border-[#2c1503]/90"
-                                />
-                                <motion.span
-                                  initial={{ rotate: 0, opacity: 0 }}
-                                  animate={{ rotate: -720, opacity: [0, 0.95, 0.8, 0] }}
-                                  transition={{ duration: 0.95, ease: 'easeInOut' }}
-                                  className="absolute -inset-1 rounded-full border border-[#fffdf0]"
-                                />
-                              </>
-                            )}
-                            {/* Gleaming solid 24K Gold circular Paper-Plane Share icon */}
                             <motion.span
-                              animate={isShareSpinning ? { rotate: 360, scale: [1, 1.15, 1] } : { rotate: 0, scale: 1 }}
-                              transition={{ duration: 0.95, ease: 'easeInOut' }}
-                              className="relative w-8 h-8 rounded-full bg-gradient-to-br from-[#fff7c2] via-[#f5c43a] to-[#c98b09] border border-[#fffdf0] shadow-[0_3px_12px_rgba(120,58,4,0.45),0_0_14px_rgba(255,228,100,0.85)] flex items-center justify-center"
+                              animate={
+                                isShareSpinning
+                                  ? { rotate: 360, scale: [1, 1.25, 1] }
+                                  : { scale: [1, 1.08, 1] }
+                              }
+                              transition={
+                                isShareSpinning
+                                  ? { duration: 0.95, ease: 'easeInOut' }
+                                  : { repeat: Infinity, duration: 2.6, ease: 'easeInOut' }
+                              }
+                              style={{
+                                filter:
+                                  'drop-shadow(0 0 8px rgba(255,253,230,0.95)) drop-shadow(0 2px 5px rgba(92,42,2,0.5))',
+                              }}
+                              className="inline-flex items-center justify-center"
                             >
-                              <Send size={13} className="text-[#3b1d04] -ml-0.5 mt-0.5" strokeWidth={2.4} />
+                              <Send size={19} className="text-[#fff9d6]" fill="rgba(255,245,180,0.35)" strokeWidth={2.2} />
                             </motion.span>
                           </motion.button>
                         )}
