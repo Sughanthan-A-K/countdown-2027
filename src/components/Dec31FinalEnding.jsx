@@ -522,6 +522,11 @@ export default function Dec31FinalEnding({
               0%, 100% { transform: scale(0.7); opacity: 0.2; }
               50%      { transform: scale(1.3) translate3d(0, -8px, 0); opacity: 0.95; }
             }
+            @keyframes d31-gold-foil-sheen {
+              0%   { transform: translateX(-140%) skewX(-22deg); }
+              45%  { transform: translateX(220%) skewX(-22deg); }
+              100% { transform: translateX(220%) skewX(-22deg); }
+            }
             @keyframes d31-ember-rise {
               0%   { transform: translate3d(0, 0, 0) scale(0.6); opacity: 0; }
               20%  { opacity: 0.9; }
@@ -971,50 +976,47 @@ export default function Dec31FinalEnding({
                         <polygon points="40,73 43,67 40,64 37,67" fill="#fef08a" />
                         <polygon points="7,40 13,37 16,40 13,43" fill="#fef08a" />
                         <polygon points="73,40 67,37 64,40 67,43" fill="#fef08a" />
-                        {/* Rotating inner keyhole cylinder — turns RIGHT 90deg clockwise in lockstep with the key! */}
-                        <motion.g
-                          animate={{ rotate: isKeyTurnedRight ? 90 : 0 }}
-                          transition={{ duration: 0.62, ease: [0.32, 0.08, 0.25, 1] }}
-                          style={{ transformOrigin: '40px 40px' }}
-                        >
-                          <circle cx="40" cy="40" r="18" fill="#070507" stroke="url(#d31RingGold)" strokeWidth="2.2" />
-                          <circle cx="40" cy="35" r="4.8" fill="#fde047" style={{ filter: 'drop-shadow(0 0 6px #f59e0b)' }} />
-                          <polygon points="37,38.5 43,38.5 44.5,51 35.5,51" fill="#fde047" style={{ filter: 'drop-shadow(0 0 6px #f59e0b)' }} />
-                        </motion.g>
+                        {/* STILL keyhole cylinder — NEVER rotates sideways; only the key turns cleanly inside it! */}
+                        <circle cx="40" cy="40" r="18" fill="#070507" stroke="url(#d31RingGold)" strokeWidth="2.2" />
+                        <circle cx="40" cy="35" r="4.8" fill="#fde047" style={{ filter: 'drop-shadow(0 0 6px #f59e0b)' }} />
+                        <polygon points="37,38.5 43,38.5 44.5,51 35.5,51" fill="#fde047" style={{ filter: 'drop-shadow(0 0 6px #f59e0b)' }} />
                       </svg>
                     </motion.div>
                   )}
                 </motion.div>
 
-                {/* Summoned Golden Key: flies in from OFF-SCREEN -> inserts INTO keyhole (clipped!) -> turns RIGHT 90deg -> "THADAK!" */}
+                {/* Summoned Golden Key: flies in from OFF-SCREEN -> slides straight INTO the STILL keyhole -> turns cleanly around the exact shaft socket! */}
                 {showKey && (
                   <motion.div
-                    initial={{ x: '48vw', y: '56vh', scale: 1.45, rotate: -18, opacity: 0.2 }}
+                    initial={{ x: '48vw', y: '56vh', scale: 1.4, rotate: -14, opacity: 0.2 }}
                     animate={
                       stage === 'key_fly'
-                        ? { x: 0, y: 0, scale: 0.96, rotate: 45, opacity: 1 }
+                        ? { x: 0, y: -12, scale: 0.92, rotate: 45, opacity: 1 }
                         : stage === 'key_insert'
-                        ? { x: 0, y: 12, scale: 0.68, rotate: 45, opacity: 1 }
+                        ? { x: 0, y: 0, scale: 0.72, rotate: 45, opacity: 1 }
                         : stage === 'key_turn'
-                        ? { x: 0, y: 12, scale: 0.68, rotate: 135, opacity: 1 }
-                        : { x: 0, y: 12, scale: 0.64, rotate: 135, opacity: 1 }
+                        ? { x: 0, y: 0, scale: 0.72, rotate: 135, opacity: 1 }
+                        : { x: 0, y: 0, scale: 0.68, rotate: 135, opacity: 1 }
                     }
                     transition={
                       stage === 'key_fly'
                         ? { duration: 0.8, ease: [0.22, 0.85, 0.32, 1] }
                         : stage === 'key_insert'
-                        ? { duration: 0.32, ease: [0.35, 0.05, 0.25, 1] }
+                        ? { duration: 0.34, ease: [0.35, 0.05, 0.25, 1] }
                         : stage === 'key_turn'
                         ? { duration: 0.62, ease: [0.32, 0.08, 0.25, 1] }
                         : { duration: 0.18, ease: 'easeOut' }
                     }
-                    className="pointer-events-none absolute left-1/2 top-[53.7%] -translate-x-1/2 -translate-y-1/2 z-40"
+                    className="pointer-events-none absolute left-1/2 top-[53.7%] z-40"
                     style={{
-                      transformOrigin: '50% 50%',
+                      // Exact SVG coordinate (50, 58) after rotate(-45 50 50) -> (55.66%, 55.66%) stays locked dead-center in the STILL keyhole!
+                      marginLeft: '-50px',
+                      marginTop: '-50px',
+                      transformOrigin: '55.66% 55.66%',
                       filter:
                         stage === 'key_thadak'
-                          ? 'drop-shadow(0 0 26px rgba(254,240,138,0.98))'
-                          : 'drop-shadow(0 6px 18px rgba(0,0,0,0.75)) drop-shadow(0 0 14px rgba(251,191,36,0.75))',
+                          ? 'drop-shadow(0 0 24px rgba(254,240,138,0.95))'
+                          : 'drop-shadow(0 6px 16px rgba(0,0,0,0.72)) drop-shadow(0 0 12px rgba(251,191,36,0.68))',
                     }}
                   >
                     <GoldenKey size={90} isInserted={isKeyInserted} />
@@ -1163,109 +1165,138 @@ export default function Dec31FinalEnding({
                   style={{ transformStyle: 'preserve-3d', willChange: 'transform' }}
                   className="relative w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px]"
                 >
-                  {/* ===== FRONT FACE: EXACT ORIGINAL CalendarPage.jsx HAPPY NEW YEAR 2027 CARD ===== */}
+                  {/* ===== FRONT FACE: LUXURY GOLDEN FOIL HAPPY NEW YEAR 2027 CARD ===== */}
                   <div
                     style={{ backfaceVisibility: 'hidden' }}
                     className="absolute inset-0"
                   >
-                    {/* Original Top Binder Rings */}
-                    <div className={`absolute -top-3 left-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 z-10 ${cardBg} ${cardBorder}`} />
-                    <div className={`absolute -top-3 right-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 z-10 ${cardBg} ${cardBorder}`} />
+                    {/* Golden Top Binder Rings */}
+                    <div
+                      style={{ background: 'linear-gradient(180deg, #fef08a 0%, #d9971f 100%)' }}
+                      className="absolute -top-3 left-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-amber-950/75 z-10"
+                    />
+                    <div
+                      style={{ background: 'linear-gradient(180deg, #fef08a 0%, #d9971f 100%)' }}
+                      className="absolute -top-3 right-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-amber-950/75 z-10"
+                    />
 
                     <div
-                      className={`w-full h-full rounded-3xl border-2 shadow-[0_24px_65px_rgba(0,0,0,0.65)] flex flex-col items-center justify-between relative z-20 p-6 text-center overflow-hidden ${cardBg} ${cardBorder}`}
+                      style={{
+                        background:
+                          'linear-gradient(148deg, #fff6c2 0%, #f5c953 24%, #d6931b 52%, #f9df86 78%, #b9770e 100%)',
+                        boxShadow:
+                          '0 0 52px rgba(251,191,36,0.48), 0 26px 64px rgba(0,0,0,0.68), inset 0 1px 0 rgba(255,255,255,0.75)',
+                      }}
+                      className="w-full h-full rounded-3xl border-2 border-amber-100/85 flex flex-col items-center justify-between relative z-20 p-6 text-center overflow-hidden"
                     >
-                      <motion.div className="absolute top-8 left-6 text-yellow-400" animate={{ opacity: [0.2, 1, 0.2], scale: [0.8, 1.2, 0.8], rotate: [0, 90, 180] }} transition={{ repeat: Infinity, duration: 2, ease: 'linear' }}>
+                      {/* Brushed gold inner engraved border */}
+                      <div className="pointer-events-none absolute inset-2.5 rounded-2xl border border-amber-950/28" />
+
+                      {/* Sweeping luxury gold foil sheen */}
+                      <div
+                        style={{
+                          animation: 'd31-gold-foil-sheen 4.4s ease-in-out infinite',
+                          background:
+                            'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.45) 50%, transparent 100%)',
+                        }}
+                        className="pointer-events-none absolute inset-y-0 w-24 z-10"
+                      />
+
+                      <motion.div className="absolute top-8 left-6 text-amber-950/75" animate={{ opacity: [0.35, 1, 0.35], scale: [0.85, 1.2, 0.85], rotate: [0, 90, 180] }} transition={{ repeat: Infinity, duration: 2, ease: 'linear' }}>
                         <Sparkles size={24} />
                       </motion.div>
-                      <motion.div className="absolute top-16 right-8 text-yellow-500" animate={{ opacity: [1, 0.2, 1], scale: [1.2, 0.8, 1.2], rotate: [0, -90, -180] }} transition={{ repeat: Infinity, duration: 3, ease: 'linear' }}>
+                      <motion.div className="absolute top-16 right-8 text-amber-950/70" animate={{ opacity: [1, 0.3, 1], scale: [1.15, 0.85, 1.15], rotate: [0, -90, -180] }} transition={{ repeat: Infinity, duration: 3, ease: 'linear' }}>
                         <Star size={20} fill="currentColor" />
                       </motion.div>
-                      <motion.div className="absolute bottom-24 left-8 text-yellow-500" animate={{ opacity: [0.5, 1, 0.5], scale: [1, 1.3, 1], rotate: [0, 45, 90] }} transition={{ repeat: Infinity, duration: 2.5, ease: 'linear' }}>
+                      <motion.div className="absolute bottom-24 left-8 text-amber-950/70" animate={{ opacity: [0.5, 1, 0.5], scale: [1, 1.3, 1], rotate: [0, 45, 90] }} transition={{ repeat: Infinity, duration: 2.5, ease: 'linear' }}>
                         <Star size={16} fill="currentColor" />
                       </motion.div>
-                      <motion.div className="absolute bottom-32 right-6 text-yellow-400" animate={{ opacity: [0.2, 1, 0.2], scale: [0.9, 1.4, 0.9], rotate: [0, -45, -90] }} transition={{ repeat: Infinity, duration: 1.8, ease: 'linear' }}>
+                      <motion.div className="absolute bottom-32 right-6 text-amber-950/75" animate={{ opacity: [0.35, 1, 0.35], scale: [0.9, 1.35, 0.9], rotate: [0, -45, -90] }} transition={{ repeat: Infinity, duration: 1.8, ease: 'linear' }}>
                         <Sparkles size={28} />
                       </motion.div>
 
-                      <div className="flex flex-col items-center gap-1 w-full mt-4 z-10">
-                        <h1 className={`text-2xl sm:text-3xl font-black leading-none ${textPrimary}`}>
+                      <div className="flex flex-col items-center gap-1 w-full mt-4 z-20">
+                        <h1 className="text-2xl sm:text-3xl font-black leading-none text-[#2c1503] drop-shadow-[0_1px_0_rgba(255,255,255,0.45)]">
                           CONGRATS!
                         </h1>
-                        <p className={`font-bold text-[9px] sm:text-[10px] uppercase tracking-[0.2em] mt-1 ${textSecondary}`}>
+                        <p className="font-bold text-[9px] sm:text-[10px] uppercase tracking-[0.2em] mt-1 text-[#4f2806]">
                           You successfully reached
                         </p>
                       </div>
 
                       <motion.div
-                        className="flex flex-col items-center justify-center w-full my-auto z-10"
+                        className="flex flex-col items-center justify-center w-full my-auto z-20"
                         animate={{ scale: [1, 1.05, 1] }}
                         transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
                       >
-                        <h1 className={`text-[2.5rem] sm:text-[3rem] font-black leading-[1] tracking-tighter ${textPrimary}`}>
+                        <h1 className="text-[2.5rem] sm:text-[3rem] font-black leading-[1] tracking-tighter text-[#261202] drop-shadow-[0_1px_0_rgba(255,255,255,0.45)]">
                           HAPPY<br />NEW YEAR
                         </h1>
-                        <motion.span
-                          className="text-4xl sm:text-5xl font-black text-yellow-500 mt-2 tracking-widest drop-shadow-md"
-                          animate={{ color: ['#eab308', '#f59e0b', '#eab308'] }}
-                          transition={{ repeat: Infinity, duration: 2 }}
-                        >
+                        <span className="text-4xl sm:text-5xl font-black text-[#fffbe6] mt-2 tracking-widest drop-shadow-[0_3px_10px_rgba(69,26,3,0.65)]">
                           2027
-                        </motion.span>
+                        </span>
                       </motion.div>
 
                       <motion.div
-                        className={`mb-2 px-6 py-3 rounded-full flex items-center gap-2 shadow-lg z-10 ${pillBg}`}
+                        className="mb-2 px-6 py-3 rounded-full flex items-center gap-2 shadow-lg z-20 bg-[#1f1204] border border-amber-200/60"
                         animate={{ y: [0, -5, 0] }}
                         transition={{ repeat: Infinity, duration: 1.5, ease: 'easeInOut' }}
                       >
-                        <PartyPopper size={16} className={isDarkMode ? 'text-neutral-900' : 'text-yellow-400'} />
-                        <span className={`text-[10px] sm:text-xs font-bold tracking-[0.2em] uppercase ${pillText}`}>
+                        <PartyPopper size={16} className="text-amber-300" />
+                        <span className="text-[10px] sm:text-xs font-bold tracking-[0.2em] uppercase text-amber-100">
                           Journey Complete
                         </span>
                       </motion.div>
                     </div>
                   </div>
 
-                  {/* ===== BACK FACE: FINAL HEARTFELT MESSAGE ("You are the final touch.") ===== */}
+                  {/* ===== BACK FACE: GOLDEN NEW YEAR 2027 BLESSING CARD (JANUARY 1, 2027!) ===== */}
                   <div
                     style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
                     className="absolute inset-0"
                   >
-                    <div className="absolute -top-3 left-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-amber-300/70 bg-[#140e1f] z-10" />
-                    <div className="absolute -top-3 right-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-amber-300/70 bg-[#140e1f] z-10" />
+                    <div
+                      style={{ background: 'linear-gradient(180deg, #fef08a 0%, #d9971f 100%)' }}
+                      className="absolute -top-3 left-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-amber-950/75 z-10"
+                    />
+                    <div
+                      style={{ background: 'linear-gradient(180deg, #fef08a 0%, #d9971f 100%)' }}
+                      className="absolute -top-3 right-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-amber-950/75 z-10"
+                    />
 
                     <div
                       style={{
                         background:
-                          'linear-gradient(165deg, #271a0d 0%, #110c1a 58%, #07050c 100%)',
+                          'linear-gradient(158deg, #f8da7c 0%, #cf8f1c 38%, #f5c953 72%, #b06f0b 100%)',
+                        boxShadow:
+                          '0 0 52px rgba(251,191,36,0.45), 0 26px 64px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.65)',
                       }}
-                      className="w-full h-full rounded-3xl border-2 border-amber-300/65 shadow-[0_24px_65px_rgba(0,0,0,0.75)] flex flex-col items-center justify-between p-7 text-center relative z-20"
+                      className="w-full h-full rounded-3xl border-2 border-amber-100/85 flex flex-col items-center justify-between p-7 text-center relative z-20 overflow-hidden"
                     >
-                      <span className="text-[10px] font-bold tracking-[0.28em] uppercase text-amber-300/85 mt-2">
-                        December 31, 2026
+                      <div className="pointer-events-none absolute inset-2.5 rounded-2xl border border-amber-950/30" />
+
+                      <span className="text-[10.5px] font-black tracking-[0.28em] uppercase text-[#452205] mt-2 z-10">
+                        January 1, 2027
                       </span>
 
-                      <div className="flex flex-col items-center">
-                        <h2 className="text-2xl font-black tracking-tight text-amber-100">
-                          Thank You for 100 Days
+                      <div className="flex flex-col items-center z-10">
+                        <h2 className="text-2xl font-black tracking-tight text-[#261202] drop-shadow-[0_1px_0_rgba(255,255,255,0.4)]">
+                          Happy New Year 2027
                         </h2>
-                        <p className="mt-4 text-[13.5px] font-medium text-amber-50/90 leading-relaxed">
-                          Every single card you tore brought us to this moment. Thank you for completing this 100 Days Calendar.
+                        <p className="mt-4 text-[13px] font-semibold text-[#381b04] leading-relaxed">
+                          100 days complete! Wishing you endless joy, prosperity, and everything good in 2027.
                         </p>
-                        {isTanglish && (
-                          <p className="mt-2.5 text-[12.5px] font-medium text-amber-200/85 leading-relaxed">
-                            100 days calendar-a mudichadhuku romba nandri! Puthiya nambikkaiyoda 2027-la kalakkunga.
-                          </p>
-                        )}
-                        <div className="my-5 h-px w-16 bg-amber-300/50" />
-                        <p className="text-lg font-black tracking-wide text-amber-300 drop-shadow-[0_0_16px_rgba(251,191,36,0.45)]">
+                        <p className="mt-3 text-[12.5px] font-bold text-[#2b1402] leading-relaxed">
+                          100 days calendar-a mudichadhuku romba nandri! 2027-a sandhoshama kondadunga. Ungalukku ella valamum serndhu, nalladhe nadakka ennoda manamarndha vaazhthukkal!
+                        </p>
+                        <div className="my-5 h-px w-16 bg-amber-950/40" />
+                        <p className="text-[16.5px] font-black tracking-wide text-[#fffbe6] drop-shadow-[0_2px_8px_rgba(69,26,3,0.7)]">
                           You are the final touch.
                         </p>
                       </div>
 
-                      <span className="text-[9.5px] font-bold tracking-[0.24em] uppercase text-amber-200/60">
-                        Happy New Year 2027
+                      <span className="text-[9.5px] font-extrabold tracking-[0.24em] uppercase text-[#452205] z-10">
+                        Welcome 2027
                       </span>
                     </div>
                   </div>

@@ -535,7 +535,21 @@ function App() {
   const [timeLoopInitialStage, setTimeLoopInitialStage] = useState('rewind'); // 'rewind' | 'galaxy'
   const [timeLoopJumpNonce, setTimeLoopJumpNonce] = useState(0);
   const [timeLoopDevPlanet, setTimeLoopDevPlanet] = useState(null); // null | { idx: 0..5, nonce }
-  const isDec31FinishedNormal = tutorialState === -1 && !isDevMode && getDaysRemaining(calendarDate) <= 0;
+  // True ONLY if the user ALREADY tore Dec 31 in a previous session (so refreshing skips straight to the golden disco finale).
+  // NEVER turns true mid-session while tearing Dec 31 — otherwise the New Year card would flash behind the tearing card!
+  const [alreadyCompletedOnLoad] = useState(() => {
+    try {
+      const isDev = localStorage.getItem('isDevMode') === 'true';
+      if (isDev) return false;
+      const saved = localStorage.getItem('lastTornDate');
+      if (!saved) return false;
+      const d = normalizeDate(new Date(parseInt(saved, 10)));
+      return getDaysRemaining(d) <= 0;
+    } catch {
+      return false;
+    }
+  });
+  const isDec31FinishedNormal = !isDevMode && alreadyCompletedOnLoad;
   const forceDec16Dark = isDec16Card || doomsdayMediaPhase === 'video';
   const effectiveDarkMode = isSharedCardView 
     ? (sharedCardData?.type === 'diwali' ? isDarkMode : false) 
@@ -1343,11 +1357,12 @@ function App() {
       if (!isDevMode) {
         localStorage.setItem('lastTornDate', nextDate.getTime().toString());
       }
-      // Wait 1 frame so CalendarPage commits exitX/exitY/exitRotate before unmount -> falls smoothly downward!
+      // Wait 1 frame so CalendarPage commits exitX/exitY/exitRotate before unmount -> falls smoothly downward into pure black!
       setTimeout(() => {
         setDec31TornAway(true);
         setCalendarDate(nextDate);
       }, 20);
+      // Show ONLY pure black + Golden Door after card falls away (New Year card stays strictly behind the unlocked door!)
       setTimeout(() => setShowDec31Ending(true), 460);
       return true;
     }
