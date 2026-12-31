@@ -29,6 +29,22 @@ function App() {
     }
   })();
 
+  const DEC_31_2026_TIME = new Date(2026, 11, 31).getTime();
+  const isDec31DoorUnlocked = () => {
+    try {
+      return localStorage.getItem('dec31DoorUnlocked_2026') === 'true';
+    } catch {
+      return false;
+    }
+  };
+  const clampToDec31IfLocked = (dateObj, isDev = false) => {
+    if (isDev) return dateObj;
+    if (!isDec31DoorUnlocked() && dateObj.getTime() > DEC_31_2026_TIME) {
+      return new Date(2026, 11, 31);
+    }
+    return dateObj;
+  };
+
   const [actualToday, setActualToday] = useState(() => normalizeDate(new Date()));
   const [calendarDate, setCalendarDate] = useState(() => {
     const isDone = localStorage.getItem('onboardingDone');
@@ -51,12 +67,12 @@ function App() {
       if (doomsdayDone && parsed.getTime() < dec17Time) {
         return new Date(2026, 11, 17);
       }
-      return parsed;
+      return clampToDec31IfLocked(parsed, false);
     }
     if (doomsdayDone && !isDev) {
-      return new Date(2026, 11, 17);
+      return clampToDec31IfLocked(new Date(2026, 11, 17), false);
     }
-    return today;
+    return clampToDec31IfLocked(today, isDev);
   });
 
   const [hasGandhiKey, setHasGandhiKey] = useState(() => localStorage.getItem('hasGandhiKey') === 'true');
@@ -544,16 +560,13 @@ function App() {
   const [timeLoopInitialStage, setTimeLoopInitialStage] = useState('rewind'); // 'rewind' | 'galaxy'
   const [timeLoopJumpNonce, setTimeLoopJumpNonce] = useState(0);
   const [timeLoopDevPlanet, setTimeLoopDevPlanet] = useState(null); // null | { idx: 0..5, nonce }
-  // True ONLY if the user ALREADY tore Dec 31 in a previous session (so refreshing skips straight to the golden disco finale).
-  // NEVER turns true mid-session while tearing Dec 31 — otherwise the New Year card would flash behind the tearing card!
+  // True ONLY if the user ACTUALLY unlocked the Golden Door (using the key if they have it!) in a previous session.
+  // Refreshing BEFORE unlocking the door ALWAYS returns to Dec 31 so they must unlock the door first!
   const [alreadyCompletedOnLoad] = useState(() => {
     try {
       const isDev = localStorage.getItem('isDevMode') === 'true';
       if (isDev) return false;
-      const saved = localStorage.getItem('lastTornDate');
-      if (!saved) return false;
-      const d = normalizeDate(new Date(parseInt(saved, 10)));
-      return getDaysRemaining(d) <= 0;
+      return localStorage.getItem('dec31DoorUnlocked_2026') === 'true';
     } catch {
       return false;
     }
@@ -977,9 +990,9 @@ function App() {
       
       const stored = localStorage.getItem('lastTornDate');
       if (stored) {
-         setCalendarDate(new Date(parseInt(stored, 10)));
+         setCalendarDate(clampToDec31IfLocked(normalizeDate(new Date(parseInt(stored, 10))), false));
       } else {
-         setCalendarDate(normalizeDate(new Date()));
+         setCalendarDate(clampToDec31IfLocked(normalizeDate(new Date()), false));
       }
 
       if (navigator.vibrate) navigator.vibrate([200]);
@@ -1263,7 +1276,7 @@ function App() {
       } else {
         setShowBubble(false);
         const today = normalizeDate(new Date());
-        const targetDate = pendingSharedDate || today;
+        const targetDate = pendingSharedDate || clampToDec31IfLocked(today, isDevMode);
         setCalendarDate(targetDate);
         if (pendingSharedDate && pendingSharedDate.getMonth() === 10 && pendingSharedDate.getDate() === 8) {
           // If came from shared Diwali card: already witnessed wish celebration earlier
@@ -1360,12 +1373,9 @@ function App() {
     }
 
     // Dec 31 Physically Tears Off, falls away forever into pure black -> reveals Golden Door!
-    // (All Time Loop / Space Exploration files stay preserved safely via Shift+N)
+    // Do NOT mark New Year completed yet — only mark completed inside onDoorUnlocked AFTER unlocking the Golden Door!
     if (isDec31Card) {
       const nextDate = addDays(calendarDate, 1);
-      if (!isDevMode) {
-        localStorage.setItem('lastTornDate', nextDate.getTime().toString());
-      }
       // Wait 1 frame so CalendarPage commits exitX/exitY/exitRotate before unmount -> falls smoothly downward into pure black!
       setTimeout(() => {
         setDec31TornAway(true);
@@ -1755,9 +1765,9 @@ function App() {
               setTimeout(() => setIsRevealing(false), 4500); // Stop confetti state after 4.5 seconds
 
               if (tier === 'skip') {
-                // Dec 15 onwards: Language chosen -> direct to today countdown with 2-step SpeechBubble guidance
+                // Dec 15 onwards: Language chosen -> direct to today (clamped to Dec 31 until Golden Door is unlocked!)
                 const today = normalizeDate(new Date());
-                const effectiveToday = pendingSharedDate || (isDevMode ? calendarDate : today);
+                const effectiveToday = pendingSharedDate || (isDevMode ? calendarDate : clampToDec31IfLocked(today, false));
                 setCalendarDate(effectiveToday);
                 if (pendingSharedDate && pendingSharedDate.getMonth() === 10 && pendingSharedDate.getDate() === 8) {
                   localStorage.setItem('diwaliEventDone_2026', 'true');
@@ -2539,6 +2549,14 @@ function App() {
         globalLang={globalLang}
         forceOpenKeyTuner={showKeyTunerMode}
         onCloseKeyTuner={() => setShowKeyTunerMode(false)}
+        onDoorUnlocked={() => {
+          if (!isDevMode && !showKeyTunerMode) {
+            try {
+              localStorage.setItem('dec31DoorUnlocked_2026', 'true');
+              localStorage.setItem('lastTornDate', new Date(2027, 0, 1).getTime().toString());
+            } catch {}
+          }
+        }}
       />
 
       {/* Dec 31 New Year Time Loop Experience (safely preserved, accessible via Shift+N Dev Toolbox) */}

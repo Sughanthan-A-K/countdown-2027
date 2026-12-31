@@ -752,6 +752,7 @@ export default function Dec31FinalEnding({
   globalLang = 'english',
   forceOpenKeyTuner = false,
   onCloseKeyTuner,
+  onDoorUnlocked,
 }) {
   // Stages: 'forming' -> 'locked' -> 'key_intro' -> 'key_fly' -> 'key_insert' -> 'key_turn' -> 'key_thadak' -> 'opening' -> 'card'
   const [stage, setStage] = useState(startAtCard ? 'card' : 'forming');
@@ -845,6 +846,9 @@ export default function Dec31FinalEnding({
       q(1250, () => {
         setStage('card');
         setGoldFlood(0);
+        if (!forceOpenKeyTuner && onDoorUnlocked) {
+          onDoorUnlocked();
+        }
         playCelebrationFanfare();
         fireCelebrationConfetti();
         if (navigator.vibrate) navigator.vibrate([32, 22, 38]);

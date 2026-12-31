@@ -587,12 +587,17 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
     if (onDec31Trigger) onDec31Trigger();
   };
 
+  // Old static New Year card removed permanently — ONLY the new luxury golden Dec31FinalEnding card exists!
+  if (isFinished) {
+    return null;
+  }
+
   return (
     <motion.div
       style={{
         zIndex: (isTop && diwaliPhase >= 1) ? 1000 : (isTop ? 100 : 100 - index),
         opacity: (isDec16UnderlyingHidden) ? 0 : ((!isTop && diwaliPhase >= 1 && !diwaliRevealed) ? 0 : 1),
-        pointerEvents: isTop && !isTorn && !isFinished ? 'auto' : 'none',
+        pointerEvents: isTop && !isTorn ? 'auto' : 'none',
         position: 'absolute',
         top: 0,
         left: 0,
@@ -1178,53 +1183,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
             </>
           )}
 
-          {isFinished ? (
-            // CELEBRATION UI
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5, type: 'spring' }}
-              className="flex-1 flex flex-col items-center justify-between relative z-10 w-full p-6 text-center overflow-hidden"
-            >
-              <motion.div className="absolute top-8 left-6 text-yellow-400" animate={{ opacity: [0.2, 1, 0.2], scale: [0.8, 1.2, 0.8], rotate: [0, 90, 180] }} transition={{ repeat: Infinity, duration: 2, ease: "linear" }}>
-                <Sparkles size={24} />
-              </motion.div>
-              <motion.div className="absolute top-16 right-8 text-yellow-500" animate={{ opacity: [1, 0.2, 1], scale: [1.2, 0.8, 1.2], rotate: [0, -90, -180] }} transition={{ repeat: Infinity, duration: 3, ease: "linear" }}>
-                <Star size={20} fill="currentColor" />
-              </motion.div>
-              <motion.div className="absolute bottom-24 left-8 text-yellow-500" animate={{ opacity: [0.5, 1, 0.5], scale: [1, 1.3, 1], rotate: [0, 45, 90] }} transition={{ repeat: Infinity, duration: 2.5, ease: "linear" }}>
-                <Star size={16} fill="currentColor" />
-              </motion.div>
-              <motion.div className="absolute bottom-32 right-6 text-yellow-400" animate={{ opacity: [0.2, 1, 0.2], scale: [0.9, 1.4, 0.9], rotate: [0, -45, -90] }} transition={{ repeat: Infinity, duration: 1.8, ease: "linear" }}>
-                <Sparkles size={28} />
-              </motion.div>
-
-              <div className="flex flex-col items-center gap-1 w-full mt-4 z-10">
-                <h1 className={`text-2xl sm:text-3xl font-black leading-none ${textPrimary}`}>
-                  CONGRATS!
-                </h1>
-                <p className={`font-bold text-[9px] sm:text-[10px] uppercase tracking-[0.2em] mt-1 ${textSecondary}`}>
-                  You successfully reached
-                </p>
-              </div>
-
-              <motion.div className="flex flex-col items-center justify-center w-full my-auto z-10" animate={{ scale: [1, 1.05, 1] }} transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}>
-                <h1 className={`text-[2.5rem] sm:text-[3rem] font-black leading-[1] tracking-tighter ${textPrimary}`}>
-                  HAPPY<br/>NEW YEAR
-                </h1>
-                <motion.span className="text-4xl sm:text-5xl font-black text-yellow-500 mt-2 tracking-widest drop-shadow-md" animate={{ color: ['#eab308', '#f59e0b', '#eab308'] }} transition={{ repeat: Infinity, duration: 2 }}>
-                  2027
-                </motion.span>
-              </motion.div>
-              
-              <motion.div className={`mb-2 px-6 py-3 rounded-full flex items-center gap-2 shadow-lg z-10 ${pillBg}`} animate={{ y: [0, -5, 0] }} transition={{ repeat: Infinity, duration: 1.5, ease: "easeInOut" }}>
-                <PartyPopper size={16} className={effectiveDarkMode ? 'text-neutral-900' : 'text-yellow-400'} />
-                <span className={`text-[10px] sm:text-xs font-bold tracking-[0.2em] uppercase ${pillText}`}>
-                  Journey Complete
-                </span>
-              </motion.div>
-            </motion.div>
-          ) : isGandhiJayanti ? (
+          {isFinished ? null : isGandhiJayanti ? (
               <>
                 <div className={`pt-6 sm:pt-8 px-8 flex flex-col items-center w-full z-10 relative ${diwaliPhase === 1 ? 'opacity-0' : 'opacity-100 transition-opacity duration-1000'}`}>
                   <h2 className={`text-lg sm:text-xl font-black tracking-widest uppercase ${textPrimary}`}>
