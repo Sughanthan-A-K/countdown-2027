@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Share2, Volume2, VolumeX } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import GoldenKey from './GoldenKey';
 
@@ -451,9 +451,10 @@ function RotatingStarSVG({ size = 14, color = '#fffbe6' }) {
   );
 }
 
-// Fresh sleek modern matte-black geometric chevron-ribbon pattern (clean, subtle, limited-edition metal card feel)
+// Royal Vault Door Heritage foil pattern — mirrors the exact curved-top / sharp-bottom arch door, sunburst rays, chevron panels & fluted pilasters!
 function GoldenCardFoilPattern({ idPrefix = 'f', variant = 'front' }) {
-  const meshId = `d31HexEtch-${idPrefix}`;
+  const lineGradId = `d31DoorEtch-${idPrefix}`;
+  const rayFadeId = `d31DoorRay-${idPrefix}`;
   return (
     <svg
       viewBox="0 0 300 400"
@@ -461,43 +462,103 @@ function GoldenCardFoilPattern({ idPrefix = 'f', variant = 'front' }) {
       className="pointer-events-none absolute inset-0 w-full h-full z-0"
     >
       <defs>
-        <pattern id={meshId} width="26" height="15" patternUnits="userSpaceOnUse">
-          <path
-            d="M0 7.5 L6.5 0 L19.5 0 L26 7.5 L19.5 15 L6.5 15 Z"
-            fill="none"
-            stroke="rgba(18,10,2,0.085)"
-            strokeWidth="0.6"
-          />
-        </pattern>
+        <linearGradient id={lineGradId} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="rgba(36,18,2,0.34)" />
+          <stop offset="50%" stopColor="rgba(56,28,4,0.22)" />
+          <stop offset="100%" stopColor="rgba(36,18,2,0.36)" />
+        </linearGradient>
+        <radialGradient id={rayFadeId} cx="150" cy="184" r="128" gradientUnits="userSpaceOnUse">
+          <stop offset="15%" stopColor="rgba(48,24,4,0.02)" />
+          <stop offset="58%" stopColor="rgba(48,24,4,0.16)" />
+          <stop offset="100%" stopColor="rgba(48,24,4,0.04)" />
+        </radialGradient>
       </defs>
 
-      {/* Ultra-subtle modern hexagonal micro-mesh across the gold foil */}
-      <rect x="16" y="16" width="268" height="368" rx="14" fill={`url(#${meshId})`} />
+      {/* Subtle radiating sunburst rays fanning cleanly inside the upper arch (matching vault door top panels) */}
+      {variant === 'front' && (
+        <g stroke={`url(#${rayFadeId})`} strokeWidth="0.95">
+          {Array.from({ length: 15 }, (_, i) => {
+            const deg = -170 + i * (160 / 14);
+            const rad = (deg * Math.PI) / 180;
+            return (
+              <line
+                key={i}
+                x1={(150 + Math.cos(rad) * 38).toFixed(1)}
+                y1={(184 + Math.sin(rad) * 38).toFixed(1)}
+                x2={(150 + Math.cos(rad) * 124).toFixed(1)}
+                y2={(184 + Math.sin(rad) * 124).toFixed(1)}
+              />
+            );
+          })}
+        </g>
+      )}
 
-      {/* Minimal crisp matte-black chamfered outer border */}
+      {/* Outer carved portal arch silhouette (curved top, razor-sharp square plinth base) */}
       <path
-        d="M 28,14 L 272,14 L 286,28 L 286,372 L 272,386 L 28,386 L 14,372 L 14,28 Z"
+        d="M 18,378 L 18,148 C 18,68 74,20 150,20 C 226,20 282,68 282,148 L 282,378 Z"
         fill="none"
-        stroke="rgba(18,10,2,0.28)"
-        strokeWidth="1.15"
+        stroke={`url(#${lineGradId})`}
+        strokeWidth="1.6"
+      />
+      {/* Delicate white-gold inner bevel arch */}
+      <path
+        d="M 23,373 L 23,149 C 23,74 77,26 150,26 C 223,26 277,74 277,149 L 277,373 Z"
+        fill="none"
+        stroke="rgba(255,252,224,0.42)"
+        strokeWidth="0.9"
+      />
+      {/* Secondary recessed arch molding ring */}
+      <path
+        d="M 30,368 L 30,152 C 30,82 81,34 150,34 C 219,34 270,82 270,152 L 270,368 Z"
+        fill="none"
+        stroke="rgba(48,24,4,0.18)"
+        strokeWidth="0.85"
       />
 
-      {/* Sleek modern diagonal ribbon lines flanking top & bottom corners */}
+      {/* Fluted side pilaster grooves matching the vault columns */}
+      <g stroke="rgba(48,24,4,0.18)" strokeWidth="0.75">
+        <line x1="26" y1="160" x2="26" y2="368" />
+        <line x1="274" y1="160" x2="274" y2="368" />
+      </g>
+
+      {/* Subtle capital collars where the curved arch springs upward */}
+      <rect x="13" y="148" width="22" height="4.5" rx="1" fill="rgba(48,24,4,0.26)" />
+      <rect x="265" y="148" width="22" height="4.5" rx="1" fill="rgba(48,24,4,0.26)" />
+
+      {/* Sharp square plinth threshold base line at bottom */}
+      <line x1="12" y1="378" x2="288" y2="378" stroke="rgba(36,18,2,0.34)" strokeWidth="1.6" />
+      <line x1="12" y1="383" x2="288" y2="383" stroke="rgba(255,252,224,0.36)" strokeWidth="0.8" />
+
+      {/* Crown diamond keystone crest at top arch apex */}
+      <g>
+        <polygon
+          points="150,8 160,20 154,36 146,36 140,20"
+          fill="rgba(48,24,4,0.22)"
+          stroke="rgba(36,18,2,0.32)"
+          strokeWidth="0.85"
+        />
+        <polygon
+          points="150,14 155,22 150,30 145,22"
+          fill="rgba(255,252,232,0.68)"
+        />
+      </g>
+
+      {/* Lower Art Deco symmetrical chevron coffer accents (mirroring the door's bottom panels!) */}
       {variant === 'front' ? (
-        <g stroke="rgba(18,10,2,0.2)" strokeWidth="0.9">
-          <line x1="14" y1="68" x2="68" y2="14" />
-          <line x1="14" y1="84" x2="84" y2="14" opacity="0.55" />
-          <line x1="286" y1="332" x2="232" y2="386" />
-          <line x1="286" y1="316" x2="216" y2="386" opacity="0.55" />
-          <line x1="56" y1="108" x2="244" y2="108" opacity="0.6" />
-          <line x1="56" y1="338" x2="244" y2="338" opacity="0.6" />
+        <g fill="none" stroke="rgba(48,24,4,0.16)" strokeWidth="0.9">
+          <polyline points="42,360 88,266 134,360" />
+          <polyline points="166,360 212,266 258,360" />
+          <line x1="42" y1="252" x2="132" y2="252" strokeOpacity="0.6" />
+          <line x1="168" y1="252" x2="258" y2="252" strokeOpacity="0.6" />
+          {/* Tiny center keyhole motif echoing the unlocked door seam */}
+          <circle cx="150" cy="252" r="2.6" fill="rgba(48,24,4,0.26)" stroke="none" />
+          <circle cx="150" cy="252" r="6" stroke="rgba(48,24,4,0.2)" strokeWidth="0.7" />
         </g>
       ) : (
-        <g stroke="rgba(18,10,2,0.2)" strokeWidth="0.9">
-          <line x1="286" y1="68" x2="232" y2="14" />
-          <line x1="286" y1="84" x2="216" y2="14" opacity="0.55" />
-          <line x1="14" y1="332" x2="68" y2="386" />
-          <line x1="14" y1="316" x2="84" y2="386" opacity="0.55" />
+        <g fill="none" stroke="rgba(48,24,4,0.15)" strokeWidth="0.85">
+          <polyline points="52,354 150,298 248,354" opacity="0.65" />
+          <line x1="68" y1="92" x2="232" y2="92" opacity="0.55" />
+          <circle cx="150" cy="92" r="2.4" fill="rgba(48,24,4,0.24)" stroke="none" />
         </g>
       )}
     </svg>
@@ -1942,15 +2003,15 @@ export default function Dec31FinalEnding({
                         </p>
                       </div>
 
-                      {/* Signature Corner Golden Seal Share Button — reveals ~2.2s after card; spins tightly like Dec 17 Doomsday before triggering share! */}
+                      {/* UNIQUE Corner Miniature Golden Vault Key Share Emblem — matches the exact Door + Gandhi Key story! Reveals ~2.2s after card; spins tightly before sharing */}
                       <AnimatePresence>
                         {shareStarReady && (
                           <motion.button
                             type="button"
-                            initial={{ opacity: 0, scale: 0.55 }}
+                            initial={{ opacity: 0, scale: 0.5 }}
                             animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.55 }}
-                            transition={{ duration: 0.5, ease: [0.22, 0.85, 0.32, 1] }}
+                            exit={{ opacity: 0, scale: 0.5 }}
+                            transition={{ duration: 0.55, ease: [0.22, 0.85, 0.32, 1] }}
                             onPointerDown={(e) => e.stopPropagation()}
                             onPointerUp={(e) => e.stopPropagation()}
                             onClick={(e) => {
@@ -1958,40 +2019,40 @@ export default function Dec31FinalEnding({
                               handleShareButtonTap();
                             }}
                             aria-label="Share New Year 2027 card"
-                            className="absolute top-3.5 right-3.5 z-50 w-10 h-10 flex items-center justify-center cursor-pointer focus:outline-none touch-manipulation active:scale-95 transition-transform"
+                            className="absolute top-3 right-3 z-50 w-11 h-11 flex items-center justify-center cursor-pointer focus:outline-none touch-manipulation active:scale-95 transition-transform"
                           >
-                            {/* Subtle dashed beacon halo ring while idle (matches CalendarPage.jsx special cards) */}
+                            {/* Soft radiant dashed gold beacon halo while idle */}
                             {!isShareSpinning && (
                               <motion.span
-                                className="absolute -inset-0.5 rounded-full border border-dashed border-[#3b1d04]/55"
-                                animate={{ scale: [0.95, 1.24, 0.95], opacity: [0.75, 0.25, 0.75] }}
+                                className="absolute inset-0 rounded-full border border-dashed border-[#3b1d04]/60"
+                                animate={{ scale: [0.92, 1.24, 0.92], opacity: [0.8, 0.25, 0.8] }}
                                 transition={{ repeat: Infinity, duration: 2.3, ease: 'easeInOut' }}
                               />
                             )}
-                            {/* Tight dual spinning rings on tap BEFORE triggering share */}
+                            {/* Tight dual spinning rings on tap BEFORE triggering share (matching Dec 17 Doomsday feel) */}
                             {isShareSpinning && (
                               <>
                                 <motion.span
                                   initial={{ rotate: 0, opacity: 0 }}
                                   animate={{ rotate: 720, opacity: [0, 1, 0.9, 0] }}
                                   transition={{ duration: 0.95, ease: 'easeInOut' }}
-                                  className="absolute -inset-0.5 rounded-full border-2 border-dashed border-[#2c1503]/90"
+                                  className="absolute inset-0 rounded-full border-2 border-dashed border-[#2c1503]/90"
                                 />
                                 <motion.span
                                   initial={{ rotate: 0, opacity: 0 }}
                                   animate={{ rotate: -720, opacity: [0, 0.95, 0.8, 0] }}
                                   transition={{ duration: 0.95, ease: 'easeInOut' }}
-                                  className="absolute -inset-1.5 rounded-full border border-[#fffdf0]"
+                                  className="absolute -inset-1 rounded-full border border-[#fffdf0]"
                                 />
                               </>
                             )}
-                            {/* Clean obsidian-and-gold Share2 seal */}
+                            {/* Miniature arched Obsidian-Gold Vault Seal housing the real Gandhi Key! */}
                             <motion.span
-                              animate={isShareSpinning ? { rotate: 360, scale: [1, 1.15, 1] } : { rotate: 0, scale: 1 }}
+                              animate={isShareSpinning ? { rotate: 360, scale: [1, 1.18, 1] } : { rotate: 0, scale: 1 }}
                               transition={{ duration: 0.95, ease: 'easeInOut' }}
-                              className="relative w-8 h-8 rounded-full bg-[#1b1003]/92 border border-[#fff3a1]/85 shadow-[0_3px_10px_rgba(44,21,3,0.45),0_0_12px_rgba(255,235,120,0.45)] flex items-center justify-center"
+                              className="relative w-8 h-9 rounded-t-full rounded-b-[4px] bg-gradient-to-b from-[#2b1705] to-[#120a02] border border-[#fff3a1]/90 shadow-[0_3px_10px_rgba(44,21,3,0.5),0_0_12px_rgba(255,235,120,0.48)] flex items-center justify-center"
                             >
-                              <Share2 size={14} className="text-[#fff3a1] -ml-0.5" strokeWidth={2.4} />
+                              <GoldenKey size={22} />
                             </motion.span>
                           </motion.button>
                         )}
