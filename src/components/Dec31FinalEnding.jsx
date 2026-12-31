@@ -302,16 +302,45 @@ const DEFAULT_INSERT_POSE = {
   hideInHole: true,
 };
 
-// Based directly on user's tuned coordinates: stays seated in the keyhole (steady Y/Z) and smoothly turns RIGHT via rotateX!
+// Exact user-copied turn coordinates!
 const DEFAULT_TURN_POSE = {
-  x: 1,
-  y: -1,
+  x: 0,
+  y: -2,
   scale: 0.72,
-  rotateX: -68,
-  rotateY: -103,
-  rotateZ: -47,
+  rotateX: -95,
+  rotateY: 6,
+  rotateZ: 42,
   hideInHole: true,
 };
+
+// Real 3D extruded Gandhi Key (stacks original GoldenKey layers along Z so edge-on view shows a thick solid golden blade!)
+function GoldenKey3D({ size = 92, isInserted = false }) {
+  const layers = [
+    { z: -3.2, filter: 'brightness(0.58) saturate(1.15)' },
+    { z: -1.6, filter: 'brightness(0.74) saturate(1.1)' },
+    { z: 0, filter: 'brightness(0.88)' },
+    { z: 1.6, filter: 'brightness(0.78) saturate(1.1)' },
+    { z: 3.2, filter: 'none' },
+  ];
+  return (
+    <div style={{ width: size, height: size, position: 'relative', transformStyle: 'preserve-3d' }}>
+      {layers.map((layer) => (
+        <div
+          key={layer.z}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            transform: `translateZ(${layer.z}px)`,
+            filter: layer.filter,
+            pointerEvents: 'none',
+          }}
+        >
+          <GoldenKey size={size} isInserted={isInserted} />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function Dec31FinalEnding({
   isOpen,
@@ -1159,7 +1188,7 @@ export default function Dec31FinalEnding({
                   )}
                 </motion.div>
 
-                {/* Original Gandhi Key (GoldenKey.jsx): hero intro -> flies into user's exact tuned keyhole pose -> smooth RIGHT turn -> "THA-DAK!" */}
+                {/* Real 3D Gandhi Key (GoldenKey3D): hero intro -> user's EXACT insert coords -> EXACT turn coords -> "THA-DAK!" */}
                 {showKey && (
                   <div
                     className="pointer-events-none absolute left-1/2 top-[53.7%] z-40"
@@ -1169,6 +1198,12 @@ export default function Dec31FinalEnding({
                       marginLeft: '-46px',
                       marginTop: '-46px',
                       perspective: '650px',
+                      filter:
+                        stage === 'key_thadak'
+                          ? 'drop-shadow(0 0 24px rgba(254,240,138,0.96))'
+                          : stage === 'key_intro'
+                          ? 'drop-shadow(0 0 28px rgba(254,240,138,0.95)) drop-shadow(0 14px 28px rgba(0,0,0,0.85))'
+                          : 'drop-shadow(0 8px 16px rgba(0,0,0,0.75)) drop-shadow(0 0 12px rgba(251,191,36,0.72))',
                     }}
                   >
                     <motion.div
@@ -1185,12 +1220,12 @@ export default function Dec31FinalEnding({
                         stage === 'key_intro'
                           ? { x: 0, y: -16, scale: 1.95, rotateX: 0, rotateY: 720, rotateZ: 0, opacity: 1 }
                           : stage === 'key_fly'
-                          ? { x: 1, y: -1, scale: 0.82, rotateX: 11, rotateY: 655, rotateZ: -47, opacity: 1 }
+                          ? { x: 1, y: -1, scale: 0.84, rotateX: 11, rotateY: 660, rotateZ: -47, opacity: 1 }
                           : stage === 'key_insert'
                           ? { x: 1, y: -1, scale: 0.74, rotateX: 11, rotateY: 617, rotateZ: -47, opacity: 1 }
                           : stage === 'key_turn'
-                          ? { x: 1, y: -1, scale: 0.72, rotateX: -68, rotateY: 617, rotateZ: -47, opacity: 1 }
-                          : { x: 1, y: -1, scale: 0.7, rotateX: -68, rotateY: 617, rotateZ: -47, opacity: 1 }
+                          ? { x: 0, y: -2, scale: 0.72, rotateX: -95, rotateY: 726, rotateZ: 42, opacity: 1 }
+                          : { x: 0, y: -2, scale: 0.72, rotateX: -95, rotateY: 726, rotateZ: 42, opacity: 1 }
                       }
                       transition={
                         stage === 'key_intro'
@@ -1200,7 +1235,7 @@ export default function Dec31FinalEnding({
                           : stage === 'key_insert'
                           ? { duration: 0.36, ease: [0.35, 0.05, 0.25, 1] }
                           : stage === 'key_turn'
-                          ? { duration: 0.68, ease: [0.32, 0.08, 0.25, 1] }
+                          ? { duration: 0.72, ease: [0.32, 0.08, 0.25, 1] }
                           : { duration: 0.18, ease: 'easeOut' }
                       }
                       style={{
@@ -1208,15 +1243,9 @@ export default function Dec31FinalEnding({
                         height: '100%',
                         transformOrigin: '50% 50%',
                         transformStyle: 'preserve-3d',
-                        filter:
-                          stage === 'key_thadak'
-                            ? 'drop-shadow(0 0 24px rgba(254,240,138,0.96))'
-                            : stage === 'key_intro'
-                            ? 'drop-shadow(0 0 28px rgba(254,240,138,0.95)) drop-shadow(0 14px 28px rgba(0,0,0,0.85))'
-                            : 'drop-shadow(0 8px 16px rgba(0,0,0,0.75)) drop-shadow(0 0 12px rgba(251,191,36,0.72))',
                       }}
                     >
-                      <GoldenKey size={92} isInserted={isKeyInserted} />
+                      <GoldenKey3D size={92} isInserted={isKeyInserted} />
                     </motion.div>
                   </div>
                 )}
@@ -1238,6 +1267,10 @@ export default function Dec31FinalEnding({
                         marginLeft: '-46px',
                         marginTop: '-46px',
                         perspective: '650px',
+                        filter:
+                          tunerPreviewPhase === 'thadak'
+                            ? 'drop-shadow(0 0 26px rgba(254,240,138,0.98))'
+                            : 'drop-shadow(0 0 14px rgba(254,240,138,0.82))',
                       }}
                     >
                       <div
@@ -1248,13 +1281,9 @@ export default function Dec31FinalEnding({
                           transformStyle: 'preserve-3d',
                           transition: tunerPreviewPhase ? 'transform 0.62s cubic-bezier(0.32, 0.08, 0.25, 1)' : 'none',
                           transform: `translate(${previewPose.x}px, ${previewPose.y}px) scale(${previewPose.scale}) rotateX(${previewPose.rotateX}deg) rotateY(${previewPose.rotateY}deg) rotateZ(${previewPose.rotateZ}deg)`,
-                          filter:
-                            tunerPreviewPhase === 'thadak'
-                              ? 'drop-shadow(0 0 26px rgba(254,240,138,0.98))'
-                              : 'drop-shadow(0 0 14px rgba(254,240,138,0.82))',
                         }}
                       >
-                        <GoldenKey size={92} isInserted={previewPose.hideInHole} />
+                        <GoldenKey3D size={92} isInserted={previewPose.hideInHole} />
                       </div>
                     </div>
                   );
