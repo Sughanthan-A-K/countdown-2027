@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Volume2, VolumeX } from 'lucide-react';
+import { Send, Volume2, VolumeX } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import GoldenKey from './GoldenKey';
 
@@ -184,76 +184,37 @@ const playCardSpinWhoosh = (speed = 500) => {
   } catch {}
 };
 
-// Cheerful, warm, sparkling celesta / harp celebratory arpeggio loop (ZERO whining drone!)
+// Real recorded festive firework shimmer ambience (uses existing audio assets — ZERO synthetic whine/ringtone!)
 let ambienceHandle = null;
 const stopGoldenAmbience = () => {
   if (!ambienceHandle) return;
   try {
-    if (ambienceHandle.intervalId) clearInterval(ambienceHandle.intervalId);
+    ambienceHandle.pause();
+    ambienceHandle.currentTime = 0;
   } catch {}
   ambienceHandle = null;
-};
-
-const playSparkleNote = (ctx, freq, startOffset, duration = 0.72, vol = 0.042) => {
-  try {
-    const t = ctx.currentTime + startOffset;
-    // Soft bell/celesta fundamental + gentle crystalline harmonic overtone
-    const osc1 = ctx.createOscillator();
-    const osc2 = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc1.type = 'sine';
-    osc2.type = 'triangle';
-    osc1.frequency.setValueAtTime(freq, t);
-    osc2.frequency.setValueAtTime(freq * 2, t);
-    const g2 = ctx.createGain();
-    g2.gain.setValueAtTime(0.18, t);
-
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-
-    osc1.connect(g);
-    osc2.connect(g2);
-    g2.connect(g);
-    g.connect(ctx.destination);
-    osc1.start(t);
-    osc2.start(t);
-    osc1.stop(t + duration + 0.05);
-    osc2.stop(t + duration + 0.05);
-  } catch {}
 };
 
 const startGoldenAmbience = () => {
   stopGoldenAmbience();
   try {
-    const ctx = getAudioCtx();
-    if (!ctx) return;
+    const audio = new Audio(encodeURI('/Diwali Audios/Firework/Firework shower.wav'));
+    audio.loop = true;
+    audio.volume = 0.14;
+    audio.play().catch(() => {});
+    ambienceHandle = audio;
+  } catch {}
+};
 
-    // Uplifting festive New Year chord progressions (C -> G -> Am -> F)
-    const chords = [
-      [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25], // C major sparkle
-      [587.33, 739.99, 880.0, 1174.66, 880.0, 739.99],  // D major lift (joyful!)
-      [523.25, 659.25, 783.99, 987.77, 1046.5, 783.99], // Cmaj7 shimmer
-      [440.0, 523.25, 659.25, 783.99, 659.25, 523.25],  // Warm Am7 resolve
+const playSoftCelebrationPop = () => {
+  try {
+    const picks = [
+      '/Diwali Audios/Firework/Going Top/Firework sky blast (3).wav',
+      '/Diwali Audios/Firework/Going Top/Firework sky blast (7).wav',
     ];
-    let chordIdx = 0;
-
-    const playBar = () => {
-      const activeCtx = getAudioCtx();
-      if (!activeCtx) return;
-      const notes = chords[chordIdx % chords.length];
-      chordIdx += 1;
-      // Gentle plucked harp bass root note
-      playSparkleNote(activeCtx, notes[0] * 0.5, 0, 1.35, 0.036);
-      // Light dancing twinkling melody notes
-      notes.forEach((f, i) => {
-        playSparkleNote(activeCtx, f, i * 0.34, 0.85, i === 3 ? 0.044 : 0.032);
-      });
-    };
-
-    playBar();
-    const intervalId = setInterval(playBar, 2250);
-    ambienceHandle = { intervalId };
+    const audio = new Audio(encodeURI(picks[Math.floor(Math.random() * picks.length)]));
+    audio.volume = 0.13;
+    audio.play().catch(() => {});
   } catch {}
 };
 
@@ -458,340 +419,63 @@ function RotatingStarSVG({ size = 14, color = '#fffbe6' }) {
   );
 }
 
-const CARD_DESIGN_NAMES = [
-  'Banknote Filigree',
-  'Art Deco Sunburst',
-  'Royal Arch Portal',
-  'Swiss Wave Guilloché',
-  'Imperial Lotus Mandala',
-  'Diamond Prism Facets',
-  'Celestial Star Map',
-  'Greek Key Meander',
-  'Satin Metal Minimal',
-  'Hexagon Honeycomb',
-  'Victorian Cameo Lace',
-  'Champagne Silk Ribbons',
-  'Chronometer Watch Dial',
-  'Executive Pinstripe',
-  'Royal Crown Crest',
-];
-
-// 15 completely distinct luxury 24K gold card foil designs for live user selection!
-function GoldenCardFoilPattern({ patternIndex = 0, idPrefix = 'f', variant = 'front' }) {
-  const uid = `${idPrefix}-${patternIndex}`;
-  const isFront = variant === 'front';
-
-  switch (patternIndex % 15) {
-    // #1 Banknote Filigree (peacock corner fans, pearl-bead border, guilloché waves, rosette)
-    case 0: {
-      const sideWaveL = Array.from({ length: 14 }, (_, i) => `M 19,${56 + i * 21} Q 25,${66.5 + i * 21} 19,${77 + i * 21}`).join(' ');
-      const sideWaveL2 = Array.from({ length: 14 }, (_, i) => `M 25,${56 + i * 21} Q 19,${66.5 + i * 21} 25,${77 + i * 21}`).join(' ');
-      return (
-        <svg viewBox="0 0 300 400" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 w-full h-full z-0">
-          <rect x="11" y="11" width="278" height="378" rx="18" fill="none" stroke="rgba(38,18,2,0.34)" strokeWidth="1.4" />
-          <rect x="15" y="15" width="270" height="370" rx="15" fill="none" stroke="rgba(255,252,226,0.44)" strokeWidth="0.85" />
-          <rect x="29" y="29" width="242" height="342" rx="10" fill="none" stroke="rgba(42,20,2,0.22)" strokeWidth="0.9" strokeDasharray="1.8 4.2" strokeLinecap="round" />
-          <g fill="none" stroke="rgba(42,20,2,0.28)" strokeWidth="0.75">
-            <path d={sideWaveL} />
-            <path d={sideWaveL2} opacity="0.6" />
-            <g transform="translate(300,0) scale(-1,1)">
-              <path d={sideWaveL} />
-              <path d={sideWaveL2} opacity="0.6" />
-            </g>
-          </g>
-          {['translate(11,11)', 'translate(289,11) scale(-1,1)', 'translate(11,389) scale(1,-1)', 'translate(289,389) scale(-1,-1)'].map((tr, cIdx) => (
-            <g key={cIdx} transform={tr} fill="none">
-              <path d="M 0,48 A 48,48 0 0 0 48,0" stroke="rgba(42,20,2,0.24)" strokeWidth="1.15" />
-              <path d="M 0,34 A 34,34 0 0 0 34,0" stroke="rgba(255,252,226,0.45)" strokeWidth="0.85" />
-              {Array.from({ length: 7 }, (_, r) => {
-                const a = (r * 15 * Math.PI) / 180;
-                return <line key={r} x1={(Math.cos(a) * 10).toFixed(1)} y1={(Math.sin(a) * 10).toFixed(1)} x2={(Math.cos(a) * 46).toFixed(1)} y2={(Math.sin(a) * 46).toFixed(1)} stroke="rgba(42,20,2,0.16)" strokeWidth="0.7" />;
-              })}
-              <circle cx="14" cy="14" r="2.8" fill="rgba(42,20,2,0.28)" />
-            </g>
-          ))}
-          {isFront && (
-            <g transform="translate(150,206)" fill="none">
-              <circle r="102" stroke="rgba(42,20,2,0.12)" strokeWidth="0.9" />
-              <circle r="92" stroke="rgba(255,252,226,0.34)" strokeWidth="0.8" strokeDasharray="2 6" />
-              {Array.from({ length: 24 }, (_, i) => {
-                const a = (i * 15 * Math.PI) / 180;
-                return <line key={i} x1={(Math.cos(a) * 78).toFixed(1)} y1={(Math.sin(a) * 78).toFixed(1)} x2={(Math.cos(a) * (i % 2 === 0 ? 112 : 98)).toFixed(1)} y2={(Math.sin(a) * (i % 2 === 0 ? 112 : 98)).toFixed(1)} stroke="rgba(42,20,2,0.14)" strokeWidth={i % 2 === 0 ? '0.9' : '0.6'} />;
-              })}
-            </g>
-          )}
-        </svg>
-      );
-    }
-
-    // #2 Art Deco Sunburst (Chrysler-style bold geometric fan & stepped frame)
-    case 1:
-      return (
-        <svg viewBox="0 0 300 400" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 w-full h-full z-0">
-          <rect x="12" y="12" width="276" height="376" rx="16" fill="none" stroke="rgba(36,18,2,0.38)" strokeWidth="1.6" />
-          <path d="M 30,22 L 270,22 L 278,30 L 278,370 L 270,378 L 30,378 L 22,370 L 22,30 Z" fill="none" stroke="rgba(36,18,2,0.22)" strokeWidth="1" />
-          {/* Top dramatic sunburst fan */}
-          <g stroke="rgba(36,18,2,0.22)" strokeWidth="1">
-            {Array.from({ length: 19 }, (_, i) => {
-              const a = ((-175 + i * (170 / 18)) * Math.PI) / 180;
-              return <line key={i} x1="150" y1="200" x2={(150 + Math.cos(a) * 210).toFixed(1)} y2={(200 + Math.sin(a) * 210).toFixed(1)} />;
-            })}
-          </g>
-          {/* Lower stepped Chrysler chevron fan */}
-          <g fill="none" stroke="rgba(36,18,2,0.24)" strokeWidth="1.2">
-            <polyline points="22,360 150,248 278,360" />
-            <polyline points="42,378 150,280 258,378" />
-            <polyline points="72,378 150,310 228,378" />
-            <polyline points="104,378 150,338 196,378" />
-          </g>
-          {/* Stepped top corner blocks */}
-          {['translate(12,12)', 'translate(288,12) scale(-1,1)'].map((t, i) => (
-            <g key={i} transform={t} fill="rgba(36,18,2,0.16)">
-              <rect x="0" y="0" width="38" height="8" />
-              <rect x="0" y="10" width="24" height="6" />
-              <rect x="0" y="18" width="12" height="6" />
-            </g>
-          ))}
-        </svg>
-      );
-
-    // #3 Royal Arch Portal (curved-top / sharp-bottom arch + keystone)
-    case 2:
-      return (
-        <svg viewBox="0 0 300 400" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 w-full h-full z-0">
-          <path d="M 18,378 L 18,148 C 18,68 74,20 150,20 C 226,20 282,68 282,148 L 282,378 Z" fill="none" stroke="rgba(36,18,2,0.36)" strokeWidth="1.6" />
-          <path d="M 28,370 L 28,150 C 28,78 80,30 150,30 C 220,30 272,78 272,150 L 272,370 Z" fill="none" stroke="rgba(255,252,226,0.44)" strokeWidth="0.9" />
-          <line x1="12" y1="378" x2="288" y2="378" stroke="rgba(36,18,2,0.36)" strokeWidth="1.6" />
-          <polygon points="150,8 160,20 154,36 146,36 140,20" fill="rgba(42,20,2,0.24)" />
-          <polygon points="150,14 155,22 150,30 145,22" fill="rgba(255,252,226,0.72)" />
-          <g fill="none" stroke="rgba(42,20,2,0.16)" strokeWidth="0.9">
-            <polyline points="42,362 88,268 134,362" />
-            <polyline points="166,362 212,268 258,362" />
-          </g>
-        </svg>
-      );
-
-    // #4 Swiss Wave Guilloché (flowing horizontal interlocking sine waves)
-    case 3:
-      return (
-        <svg viewBox="0 0 300 400" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 w-full h-full z-0">
-          <g fill="none" stroke="rgba(36,18,2,0.15)" strokeWidth="0.8">
-            {Array.from({ length: 18 }, (_, i) => {
-              const y = 26 + i * 21;
-              return (
-                <path
-                  key={i}
-                  d={`M -10,${y} C 60,${y - 18} 120,${y + 18} 180,${y - 18} C 240,${y + 18} 290,${y - 12} 310,${y}`}
-                />
-              );
-            })}
-          </g>
-          <rect x="14" y="14" width="272" height="372" rx="18" fill="none" stroke="rgba(36,18,2,0.34)" strokeWidth="1.5" />
-          <rect x="20" y="20" width="260" height="360" rx="14" fill="none" stroke="rgba(255,252,226,0.45)" strokeWidth="0.8" />
-        </svg>
-      );
-
-    // #5 Imperial Lotus Mandala (concentric layered sacred petal rings)
-    case 4:
-      return (
-        <svg viewBox="0 0 300 400" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 w-full h-full z-0">
-          <g transform="translate(150,200)" fill="none" stroke="rgba(36,18,2,0.2)">
-            {Array.from({ length: 12 }, (_, i) => (
-              <ellipse key={i} rx="28" ry="118" transform={`rotate(${i * 15})`} strokeWidth="0.85" />
-            ))}
-            <circle r="118" strokeWidth="1.1" />
-            <circle r="86" strokeWidth="0.8" strokeDasharray="3 4" />
-            <circle r="54" strokeWidth="0.7" stroke="rgba(255,252,226,0.42)" />
-          </g>
-          <rect x="14" y="14" width="272" height="372" rx="18" fill="none" stroke="rgba(36,18,2,0.32)" strokeWidth="1.3" />
-        </svg>
-      );
-
-    // #6 Diamond Prism Facets (crystalline low-poly luxury triangle mesh)
-    case 5: {
-      const meshId = `d31Diam-${uid}`;
-      return (
-        <svg viewBox="0 0 300 400" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 w-full h-full z-0">
-          <defs>
-            <pattern id={meshId} width="60" height="60" patternUnits="userSpaceOnUse">
-              <polygon points="30,0 60,30 30,60 0,30" fill="none" stroke="rgba(36,18,2,0.16)" strokeWidth="0.8" />
-              <polygon points="30,0 60,30 30,30" fill="rgba(255,252,226,0.12)" />
-              <polygon points="30,60 0,30 30,30" fill="rgba(42,20,2,0.06)" />
-            </pattern>
-          </defs>
-          <rect x="0" y="0" width="300" height="400" fill={`url(#${meshId})`} />
-          <rect x="14" y="14" width="272" height="372" rx="18" fill="none" stroke="rgba(36,18,2,0.34)" strokeWidth="1.5" />
-          <polygon points="150,48 252,200 150,352 48,200" fill="none" stroke="rgba(255,252,226,0.48)" strokeWidth="1.1" />
-        </svg>
-      );
-    }
-
-    // #7 Celestial Star Map (astronomy orbits, dashed ecliptic arcs & constellation nodes)
-    case 6:
-      return (
-        <svg viewBox="0 0 300 400" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 w-full h-full z-0">
-          <g fill="none" stroke="rgba(36,18,2,0.22)">
-            <ellipse cx="150" cy="200" rx="135" ry="62" transform="rotate(-24 150 200)" strokeWidth="0.9" />
-            <ellipse cx="150" cy="200" rx="125" ry="48" transform="rotate(32 150 200)" strokeWidth="0.75" strokeDasharray="3 5" />
-            <circle cx="150" cy="200" r="118" strokeWidth="0.8" strokeDasharray="2 6" />
-            {/* Constellation lines */}
-            <polyline points="46,72 88,48 134,64 176,42" strokeWidth="0.8" opacity="0.7" />
-            <polyline points="254,328 210,352 162,334 122,358" strokeWidth="0.8" opacity="0.7" />
-          </g>
-          {[[46, 72], [88, 48], [134, 64], [176, 42], [254, 328], [210, 352], [162, 334], [122, 358]].map(([cx, cy], i) => (
-            <circle key={i} cx={cx} cy={cy} r="2.6" fill="rgba(255,252,226,0.85)" stroke="rgba(36,18,2,0.35)" strokeWidth="0.8" />
-          ))}
-          <rect x="14" y="14" width="272" height="372" rx="18" fill="none" stroke="rgba(36,18,2,0.32)" strokeWidth="1.2" />
-        </svg>
-      );
-
-    // #8 Greek Key Meander (classic luxury geometric border + inner frame)
-    case 7: {
-      const topBar = Array.from({ length: 12 }, (_, i) => {
-        const x = 30 + i * 20;
-        return `M ${x},26 h 14 v -10 h -8 v 6 h 4`;
-      }).join(' ');
-      const botBar = Array.from({ length: 12 }, (_, i) => {
-        const x = 30 + i * 20;
-        return `M ${x},374 h 14 v 10 h -8 v -6 h 4`;
-      }).join(' ');
-      return (
-        <svg viewBox="0 0 300 400" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 w-full h-full z-0">
-          <g fill="none" stroke="rgba(36,18,2,0.34)" strokeWidth="1.3" strokeLinecap="square">
-            <path d={topBar} />
-            <path d={botBar} />
-          </g>
-          <rect x="16" y="34" width="268" height="332" rx="6" fill="none" stroke="rgba(36,18,2,0.28)" strokeWidth="1.2" />
-          <rect x="22" y="40" width="256" height="320" rx="4" fill="none" stroke="rgba(255,252,226,0.4)" strokeWidth="0.8" />
-        </svg>
-      );
-    }
-
-    // #9 Satin Metal Minimal (ultra-clean modern brushed Apple/Amex gold card)
-    case 8:
-      return (
-        <svg viewBox="0 0 300 400" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 w-full h-full z-0">
-          <polygon points="0,0 135,0 300,255 300,400 180,400 0,150" fill="rgba(255,255,255,0.09)" />
-          <rect x="16" y="16" width="268" height="368" rx="16" fill="none" stroke="rgba(255,252,226,0.48)" strokeWidth="1" />
-          <rect x="17" y="17" width="266" height="366" rx="15" fill="none" stroke="rgba(36,18,2,0.22)" strokeWidth="0.7" />
-        </svg>
-      );
-
-    // #10 Hexagon Honeycomb (sleek geometric honeycomb gold matrix)
-    case 9: {
-      const hexId = `d31Hex-${uid}`;
-      return (
-        <svg viewBox="0 0 300 400" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 w-full h-full z-0">
-          <defs>
-            <pattern id={hexId} width="32" height="28" patternUnits="userSpaceOnUse">
-              <path d="M 8,0 L 24,0 L 32,14 L 24,28 L 8,28 L 0,14 Z" fill="none" stroke="rgba(36,18,2,0.16)" strokeWidth="0.8" />
-            </pattern>
-          </defs>
-          <rect x="12" y="12" width="276" height="376" rx="18" fill={`url(#${hexId})`} stroke="rgba(36,18,2,0.34)" strokeWidth="1.4" />
-        </svg>
-      );
-    }
-
-    // #11 Victorian Cameo Lace (oval center frame + delicate scalloped inner ring)
-    case 10:
-      return (
-        <svg viewBox="0 0 300 400" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 w-full h-full z-0">
-          <ellipse cx="150" cy="200" rx="116" ry="158" fill="none" stroke="rgba(36,18,2,0.28)" strokeWidth="1.3" />
-          <ellipse cx="150" cy="200" rx="108" ry="148" fill="none" stroke="rgba(255,252,226,0.48)" strokeWidth="0.9" strokeDasharray="4 4" />
-          <ellipse cx="150" cy="200" rx="98" ry="136" fill="none" stroke="rgba(36,18,2,0.16)" strokeWidth="0.8" />
-          <rect x="14" y="14" width="272" height="372" rx="18" fill="none" stroke="rgba(36,18,2,0.28)" strokeWidth="1.1" />
-          <g fill="rgba(36,18,2,0.22)">
-            <circle cx="32" cy="32" r="4" />
-            <circle cx="268" cy="32" r="4" />
-            <circle cx="32" cy="368" r="4" />
-            <circle cx="268" cy="368" r="4" />
-          </g>
-        </svg>
-      );
-
-    // #12 Champagne Silk Ribbons (flowing diagonal celebration arcs)
-    case 11:
-      return (
-        <svg viewBox="0 0 300 400" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 w-full h-full z-0">
-          <g fill="none" strokeLinecap="round">
-            <path d="M -30,310 Q 120,165 330,225" stroke="rgba(255,252,226,0.52)" strokeWidth="6" />
-            <path d="M -30,318 Q 120,173 330,233" stroke="rgba(36,18,2,0.24)" strokeWidth="1.2" />
-            <path d="M -30,108 Q 160,12 330,130" stroke="rgba(255,252,226,0.44)" strokeWidth="5" />
-            <path d="M -30,116 Q 160,20 330,138" stroke="rgba(36,18,2,0.22)" strokeWidth="1" />
-            <path d="M -30,350 Q 150,245 330,285" stroke="rgba(36,18,2,0.14)" strokeWidth="0.9" />
-          </g>
-          <rect x="14" y="14" width="272" height="372" rx="18" fill="none" stroke="rgba(36,18,2,0.3)" strokeWidth="1.2" />
-        </svg>
-      );
-
-    // #13 Chronometer Watch Dial (luxury degree tick bezel + cardinal indices)
-    case 12:
-      return (
-        <svg viewBox="0 0 300 400" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 w-full h-full z-0">
-          <g transform="translate(150,200)" stroke="rgba(36,18,2,0.24)">
-            <circle r="118" fill="none" strokeWidth="1.2" />
-            <circle r="108" fill="none" strokeWidth="0.7" />
-            {Array.from({ length: 60 }, (_, i) => {
-              const a = (i * 6 * Math.PI) / 180;
-              const isHr = i % 5 === 0;
-              const r1 = isHr ? 100 : 108;
-              return (
-                <line
-                  key={i}
-                  x1={(Math.cos(a) * r1).toFixed(1)}
-                  y1={(Math.sin(a) * r1).toFixed(1)}
-                  x2={(Math.cos(a) * 116).toFixed(1)}
-                  y2={(Math.sin(a) * 116).toFixed(1)}
-                  strokeWidth={isHr ? '1.6' : '0.7'}
-                />
-              );
-            })}
-          </g>
-          <rect x="14" y="14" width="272" height="372" rx="18" fill="none" stroke="rgba(36,18,2,0.3)" strokeWidth="1.2" />
-        </svg>
-      );
-
-    // #14 Executive Pinstripe (tailored diagonal brushed tuxedo pinstripes)
-    case 13: {
-      const pinId = `d31Pin-${uid}`;
-      return (
-        <svg viewBox="0 0 300 400" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 w-full h-full z-0">
-          <defs>
-            <pattern id={pinId} width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
-              <line x1="0" y1="0" x2="0" y2="12" stroke="rgba(36,18,2,0.12)" strokeWidth="1" />
-              <line x1="6" y1="0" x2="6" y2="12" stroke="rgba(255,252,226,0.2)" strokeWidth="0.6" />
-            </pattern>
-          </defs>
-          <rect x="12" y="12" width="276" height="376" rx="16" fill={`url(#${pinId})`} stroke="rgba(36,18,2,0.36)" strokeWidth="1.6" />
-          <rect x="20" y="20" width="260" height="360" rx="12" fill="none" stroke="rgba(255,252,226,0.42)" strokeWidth="0.9" />
-        </svg>
-      );
-    }
-
-    // #15 Royal Crown Crest (notched shield frame, diagonal corner rays & brass studs)
-    case 14:
-    default:
-      return (
-        <svg viewBox="0 0 300 400" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 w-full h-full z-0">
-          <path d="M 32,14 L 268,14 L 286,32 L 286,368 L 268,386 L 32,386 L 14,368 L 14,32 Z" fill="none" stroke="rgba(36,18,2,0.36)" strokeWidth="1.5" />
-          <path d="M 38,22 L 262,22 L 278,38 L 278,362 L 262,378 L 38,378 L 22,362 L 22,38 Z" fill="none" stroke="rgba(255,252,226,0.45)" strokeWidth="0.9" />
-          {/* Top royal miniature crown emblem */}
-          <g transform="translate(150,24)" fill="rgba(42,20,2,0.28)" stroke="rgba(255,252,226,0.5)" strokeWidth="0.6">
-            <polygon points="-14,6 -16,-4 -7,1 0,-8 7,1 16,-4 14,6" />
-          </g>
-          {/* Corner diamond rivets */}
-          {[[32, 32], [268, 32], [32, 368], [268, 368]].map(([cx, cy], i) => (
-            <polygon key={i} points={`${cx},${cy - 5} ${cx + 5},${cy} ${cx},${cy + 5} ${cx - 5},${cy}`} fill="rgba(42,20,2,0.28)" stroke="rgba(255,252,226,0.5)" strokeWidth="0.7" />
-          ))}
-          <g stroke="rgba(36,18,2,0.16)" strokeWidth="0.85">
-            <line x1="22" y1="88" x2="88" y2="22" />
-            <line x1="278" y1="88" x2="212" y2="22" />
-            <line x1="22" y1="312" x2="88" y2="378" />
-            <line x1="278" y1="312" x2="212" y2="378" />
-          </g>
-        </svg>
-      );
-  }
+// Real-material Brushed Liquid-Gold VIP Card surface (micro-grain, radial spotlight, champagne silk waves & 3D stamped double-bevel!)
+function GoldenCardFoilPattern({ idPrefix = 'f', variant = 'front' }) {
+  const silkGradId = `d31Silk-${idPrefix}`;
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden z-0 rounded-3xl">
+      {/* Fine horizontal brushed solid-gold metal grain */}
+      <div
+        className="absolute inset-0"
+        style={{
+          backgroundImage:
+            'repeating-linear-gradient(180deg, rgba(255,255,255,0.045) 0px, rgba(255,255,255,0.045) 1px, rgba(120,62,4,0.035) 1px, rgba(120,62,4,0.035) 2px)',
+        }}
+      />
+      {/* Warm specular top-center spotlight catching the brushed gold */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            variant === 'front'
+              ? 'radial-gradient(ellipse at 32% 18%, rgba(255,254,235,0.52) 0%, rgba(255,230,115,0.16) 40%, rgba(146,84,6,0.22) 100%)'
+              : 'radial-gradient(ellipse at 68% 20%, rgba(255,254,235,0.46) 0%, rgba(255,226,105,0.14) 44%, rgba(146,84,6,0.24) 100%)',
+        }}
+      />
+      {/* Soft organic liquid-champagne silk sweep (ZERO harsh dark wireframe lines!) */}
+      <svg viewBox="0 0 300 400" preserveAspectRatio="none" className="absolute inset-0 w-full h-full">
+        <defs>
+          <linearGradient id={silkGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="rgba(255,253,230,0.42)" />
+            <stop offset="50%" stopColor="rgba(255,244,175,0.14)" />
+            <stop offset="100%" stopColor="rgba(160,92,6,0.06)" />
+          </linearGradient>
+        </defs>
+        {variant === 'front' ? (
+          <>
+            <path d="M -20,128 C 72,44 198,218 324,84 L 324,0 L -20,0 Z" fill={`url(#${silkGradId})`} opacity="0.52" />
+            <path d="M -20,308 C 86,216 206,360 324,250 L 324,400 L -20,400 Z" fill={`url(#${silkGradId})`} opacity="0.4" />
+            <path d="M -20,128 C 72,44 198,218 324,84" fill="none" stroke="rgba(255,253,232,0.58)" strokeWidth="1.2" />
+            <path d="M -20,308 C 86,216 206,360 324,250" fill="none" stroke="rgba(255,253,232,0.48)" strokeWidth="1.1" />
+          </>
+        ) : (
+          <>
+            <path d="M -20,96 C 98,188 214,32 324,142 L 324,0 L -20,0 Z" fill={`url(#${silkGradId})`} opacity="0.46" />
+            <path d="M -20,282 C 94,364 218,210 324,316 L 324,400 L -20,400 Z" fill={`url(#${silkGradId})`} opacity="0.38" />
+            <path d="M -20,96 C 98,188 214,32 324,142" fill="none" stroke="rgba(255,253,232,0.52)" strokeWidth="1.1" />
+          </>
+        )}
+      </svg>
+      {/* 3D embossed stamped double-bevel inner rim */}
+      <div
+        className="absolute inset-2.5 rounded-[18px]"
+        style={{
+          boxShadow:
+            'inset 1.5px 1.5px 0 rgba(255,253,230,0.68), inset -1.5px -1.5px 0 rgba(120,58,4,0.34), 0 0 0 1px rgba(120,58,4,0.18)',
+        }}
+      />
+    </div>
+  );
 }
 
 // Real 3D extruded Gandhi Key (stacks original GoldenKey layers along Z so edge-on view shows a thick solid golden blade!)
@@ -841,8 +525,6 @@ export default function Dec31FinalEnding({
   const [shareCopied, setShareCopied] = useState(false);
   const [shareStarReady, setShareStarReady] = useState(false);
   const [isShareSpinning, setIsShareSpinning] = useState(false);
-  const [designIdx, setDesignIdx] = useState(0);
-  const [designSwipeX, setDesignSwipeX] = useState(null);
   const shareTimerRef = useRef(null);
 
   // Interactive Key Angle Tuner (Shortcut: Shift + K — tune Insert & Turn poses, Preview live, Copy JSON!)
@@ -1008,21 +690,7 @@ export default function Dec31FinalEnding({
     return clearTimers;
   }, [isOpen, hasKey, startAtCard, forceOpenKeyTuner]);
 
-  // Keyboard Left/Right arrow navigation to flip quickly through all 15 card designs
-  useEffect(() => {
-    if (!isOpen || stage !== 'card') return undefined;
-    const onKey = (e) => {
-      if (e.key === 'ArrowRight') {
-        setDesignIdx((i) => (i + 1) % CARD_DESIGN_NAMES.length);
-      } else if (e.key === 'ArrowLeft') {
-        setDesignIdx((i) => (i - 1 + CARD_DESIGN_NAMES.length) % CARD_DESIGN_NAMES.length);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, stage]);
-
-  // Start joyful sparkling celesta/harp ambience when the golden 2027 card opens (respects mute toggle!)
+  // Start real soft distant firework-shower shimmer when the golden 2027 card opens (respects mute toggle!)
   useEffect(() => {
     if (!isOpen || stage !== 'card' || ambienceMuted) {
       stopGoldenAmbience();
@@ -1094,7 +762,7 @@ export default function Dec31FinalEnding({
     }
   };
 
-  // Periodic gentle celebratory confetti shimmer while enjoying the final disco New Year card
+  // Periodic gentle celebratory confetti shimmer + soft distant firework pop (respects mute toggle!)
   useEffect(() => {
     if (!isOpen || stage !== 'card') return undefined;
     const iv = setInterval(() => {
@@ -1108,10 +776,11 @@ export default function Dec31FinalEnding({
           colors: ['#fffbeb', '#fef08a', '#fde047', '#f59e0b', '#d97706', '#ffffff'],
           zIndex: 640,
         });
+        if (!ambienceMuted) playSoftCelebrationPop();
       } catch {}
     }, 5200);
     return () => clearInterval(iv);
-  }, [isOpen, stage]);
+  }, [isOpen, stage, ambienceMuted]);
 
   // Smooth 60fps inertia physics for the spinning New Year card (drag hard -> keeps spinning!)
   useEffect(() => {
@@ -2198,7 +1867,7 @@ export default function Dec31FinalEnding({
                       }}
                       className="w-full h-full rounded-3xl border-2 border-[#fff7c2] flex flex-col items-center justify-between relative z-20 p-6 text-center overflow-hidden"
                     >
-                      <GoldenCardFoilPattern patternIndex={designIdx} idPrefix="front" variant="front" />
+                      <GoldenCardFoilPattern idPrefix="front" variant="front" />
 
                       {/* Subtle sweeping light reflection only while rotating */}
                       <div
@@ -2291,13 +1960,13 @@ export default function Dec31FinalEnding({
                                 />
                               </>
                             )}
-                            {/* Miniature arched Obsidian-Gold Vault Seal housing the real Gandhi Key! */}
+                            {/* Clean frosted obsidian-gold circular Paper-Plane Share button (NO key, NO weird star!) */}
                             <motion.span
-                              animate={isShareSpinning ? { rotate: 360, scale: [1, 1.18, 1] } : { rotate: 0, scale: 1 }}
+                              animate={isShareSpinning ? { rotate: 360, scale: [1, 1.15, 1] } : { rotate: 0, scale: 1 }}
                               transition={{ duration: 0.95, ease: 'easeInOut' }}
-                              className="relative w-8 h-9 rounded-t-full rounded-b-[4px] bg-gradient-to-b from-[#2b1705] to-[#120a02] border border-[#fff3a1]/90 shadow-[0_3px_10px_rgba(44,21,3,0.5),0_0_12px_rgba(255,235,120,0.48)] flex items-center justify-center"
+                              className="relative w-8 h-8 rounded-full bg-[#1a1003]/90 border border-[#fff3a1]/85 shadow-[0_3px_10px_rgba(44,21,3,0.45),0_0_12px_rgba(255,235,120,0.45)] flex items-center justify-center backdrop-blur-sm"
                             >
-                              <GoldenKey size={22} />
+                              <Send size={13} className="text-[#fff3a1] -ml-0.5 mt-0.5" strokeWidth={2.2} />
                             </motion.span>
                           </motion.button>
                         )}
@@ -2360,7 +2029,7 @@ export default function Dec31FinalEnding({
                       }}
                       className="w-full h-full rounded-3xl border-2 border-[#fff7c2] flex flex-col items-center justify-between p-7 text-center relative z-20 overflow-hidden"
                     >
-                      <GoldenCardFoilPattern patternIndex={designIdx} idPrefix="back" variant="back" />
+                      <GoldenCardFoilPattern idPrefix="back" variant="back" />
                       <div
                         style={{
                           transform: 'translateX(var(--gold-sheen-x, 145%)) skewX(-22deg)',
@@ -2422,46 +2091,6 @@ export default function Dec31FinalEnding({
                   </div>
                 </div>
               </motion.div>
-
-              {/* Interactive 15-Design Gold Pattern Gallery Bar — swipe left/right or tap ‹ › to preview all 15! */}
-              <div
-                onPointerDown={(e) => setDesignSwipeX(e.clientX)}
-                onPointerUp={(e) => {
-                  if (designSwipeX === null) return;
-                  const dx = e.clientX - designSwipeX;
-                  setDesignSwipeX(null);
-                  if (Math.abs(dx) > 28) {
-                    setDesignIdx((i) => (i + (dx < 0 ? 1 : -1) + CARD_DESIGN_NAMES.length) % CARD_DESIGN_NAMES.length);
-                  }
-                }}
-                onPointerCancel={() => setDesignSwipeX(null)}
-                className="relative z-30 mt-7 flex items-center gap-2.5 px-3 py-2 rounded-full bg-black/75 border border-amber-300/45 backdrop-blur-md shadow-[0_10px_28px_rgba(0,0,0,0.65)] touch-pan-x select-none"
-              >
-                <button
-                  type="button"
-                  onClick={() => setDesignIdx((i) => (i - 1 + CARD_DESIGN_NAMES.length) % CARD_DESIGN_NAMES.length)}
-                  aria-label="Previous card design"
-                  className="w-8 h-8 rounded-full bg-amber-300/15 hover:bg-amber-300/30 border border-amber-300/40 text-amber-200 font-black text-base flex items-center justify-center cursor-pointer active:scale-90 transition"
-                >
-                  ‹
-                </button>
-                <div className="min-w-[168px] text-center px-1">
-                  <div className="text-[10px] font-black tracking-[0.22em] uppercase text-amber-300">
-                    Design #{designIdx + 1} / {CARD_DESIGN_NAMES.length}
-                  </div>
-                  <div className="text-[11px] font-semibold text-amber-50/90 truncate">
-                    {CARD_DESIGN_NAMES[designIdx]}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setDesignIdx((i) => (i + 1) % CARD_DESIGN_NAMES.length)}
-                  aria-label="Next card design"
-                  className="w-8 h-8 rounded-full bg-amber-300/15 hover:bg-amber-300/30 border border-amber-300/40 text-amber-200 font-black text-base flex items-center justify-center cursor-pointer active:scale-90 transition"
-                >
-                  ›
-                </button>
-              </div>
 
               {/* Golden Ambience Mute/Unmute Toggle */}
               <button
