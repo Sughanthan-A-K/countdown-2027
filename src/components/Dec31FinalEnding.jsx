@@ -343,27 +343,31 @@ export default function Dec31FinalEnding({
 
     if (withKeyAnim) {
       setLockedLabelVisible(false);
-      // 1) Golden Key flies in smoothly from off-screen straight to the keyhole!
-      setStage('key_fly');
+      // 1) MASS hero intro: Gandhi Key flies up big in front of viewer and spins 2 full times!
+      setStage('key_intro');
       playKeyWhoosh();
-      q(820, () => {
-        // 2) Slides straight INTO the keyhole (shaft physically enters inside the lock slot!)
+      q(1250, () => {
+        // 2) Shrinks down cleanly straight to tiny keyhole size!
+        setStage('key_fly');
+      });
+      q(1950, () => {
+        // 3) Turns edge-on into the keyhole (vertical golden bar |)
         setStage('key_insert');
         playKeyInsertClick();
         if (navigator.vibrate) navigator.vibrate(14);
       });
-      q(1240, () => {
-        // 3) ONLY the key rotates firmly clockwise to the RIGHT inside the still keyhole!
+      q(2350, () => {
+        // 4) Vertical line (|) turns 90° clockwise to horizontal (—)!
         setStage('key_turn');
         playKeyTurnGrind();
       });
-      q(1960, () => {
-        // 4) Unmistakable two-stage heavy "THA-DAK!" bolt unlock snap!
+      q(3050, () => {
+        // 5) Unmistakable two-stage heavy "THA-DAK!" bolt unlock snap!
         setStage('key_thadak');
         playThadakUnlock();
         if (navigator.vibrate) navigator.vibrate([52, 26, 38]);
       });
-      q(2480, openPortal);
+      q(3580, openPortal);
     } else {
       openPortal();
     }
@@ -527,7 +531,8 @@ export default function Dec31FinalEnding({
   const isSolidDoor = stage !== 'forming';
   const showKey =
     hasKey &&
-    (stage === 'key_fly' ||
+    (stage === 'key_intro' ||
+      stage === 'key_fly' ||
       stage === 'key_insert' ||
       stage === 'key_turn' ||
       stage === 'key_thadak');
@@ -537,6 +542,7 @@ export default function Dec31FinalEnding({
   const showClosedSeam =
     stage === 'forming' ||
     stage === 'locked' ||
+    stage === 'key_intro' ||
     stage === 'key_fly' ||
     stage === 'key_insert' ||
     stage === 'key_turn';
@@ -1072,22 +1078,26 @@ export default function Dec31FinalEnding({
                   )}
                 </motion.div>
 
-                {/* Original Gandhi Key (GoldenKey.jsx): flies in -> turns edge-on into a small vertical golden line (|) inside the keyhole -> rotates 90° to horizontal (—) -> "THA-DAK!" */}
+                {/* Original Gandhi Key (GoldenKey.jsx): MASS hero intro (big + 2 spins) -> shrinks to keyhole size -> edge-on vertical line (|) -> turns 90° horizontal (—) -> "THA-DAK!" */}
                 {showKey && (
                   <>
-                    {/* Phase 1 & 2: Gandhi Key flies in and turns edge-on into the keyhole */}
-                    {(stage === 'key_fly' || stage === 'key_insert') && (
+                    {/* Phase 1, 2 & 3: Gandhi Key hero close-up spin -> zooms small into keyhole -> turns edge-on */}
+                    {(stage === 'key_intro' || stage === 'key_fly' || stage === 'key_insert') && (
                       <motion.div
-                        initial={{ x: '36vw', y: '24vh', scale: 1.75, opacity: 0 }}
+                        initial={{ x: '36vw', y: '24vh', scale: 0.4, opacity: 0 }}
                         animate={
-                          stage === 'key_fly'
-                            ? { x: 0, y: 0, scale: 1.0, opacity: 1 }
-                            : { x: 0, y: 0, scale: 0.62, opacity: 0 }
+                          stage === 'key_intro'
+                            ? { x: 0, y: -18, scale: 2.15, opacity: 1 }
+                            : stage === 'key_fly'
+                            ? { x: 0, y: 0, scale: 0.72, opacity: 1 }
+                            : { x: 0, y: 0, scale: 0.56, opacity: 0 }
                         }
                         transition={
-                          stage === 'key_fly'
-                            ? { duration: 0.8, ease: [0.22, 0.85, 0.32, 1] }
-                            : { duration: 0.36, ease: [0.35, 0.05, 0.25, 1] }
+                          stage === 'key_intro'
+                            ? { duration: 0.7, ease: [0.22, 0.85, 0.32, 1] }
+                            : stage === 'key_fly'
+                            ? { duration: 0.65, ease: [0.32, 0.08, 0.25, 1] }
+                            : { duration: 0.32, ease: [0.35, 0.05, 0.25, 1] }
                         }
                         className="pointer-events-none absolute left-1/2 top-[53.7%] z-40"
                         style={{
@@ -1095,18 +1105,34 @@ export default function Dec31FinalEnding({
                           height: '92px',
                           marginLeft: '-46px',
                           marginTop: '-46px',
-                          perspective: '600px',
+                          perspective: '700px',
                         }}
                       >
                         <motion.div
                           initial={{ rotateY: 0 }}
-                          animate={{ rotateY: stage === 'key_insert' ? 84 : 0 }}
-                          transition={{ duration: 0.36, ease: [0.35, 0.05, 0.25, 1] }}
+                          animate={{
+                            rotateY:
+                              stage === 'key_intro'
+                                ? 720
+                                : stage === 'key_fly'
+                                ? 720
+                                : 804,
+                          }}
+                          transition={
+                            stage === 'key_intro'
+                              ? { duration: 1.2, ease: [0.22, 0.8, 0.28, 1] }
+                              : stage === 'key_fly'
+                              ? { duration: 0.2, ease: 'linear' }
+                              : { duration: 0.32, ease: [0.35, 0.05, 0.25, 1] }
+                          }
                           style={{
                             width: '100%',
                             height: '100%',
                             transformOrigin: '50% 50%',
-                            filter: 'drop-shadow(0 10px 20px rgba(0,0,0,0.75)) drop-shadow(0 0 12px rgba(251,191,36,0.72))',
+                            filter:
+                              stage === 'key_intro'
+                                ? 'drop-shadow(0 0 28px rgba(254,240,138,0.95)) drop-shadow(0 14px 28px rgba(0,0,0,0.85))'
+                                : 'drop-shadow(0 8px 16px rgba(0,0,0,0.75)) drop-shadow(0 0 12px rgba(251,191,36,0.72))',
                           }}
                         >
                           <div style={{ width: '100%', height: '100%', transform: 'rotate(45deg)' }}>
