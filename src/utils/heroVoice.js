@@ -1,208 +1,133 @@
-// Lightweight Web Speech API hero dubbing engine for English subtitles
-// Fixed for Chrome/Windows/Mobile bugs:
-// - Never calls cancel() synchronously right before speak() (Chrome silently drops it!)
-// - Stores active utterance in a module ref so GC never kills it mid-sentence
-// - Always calls resume() before speak() to wake paused Chrome synth engine
+// Neural AI Hero Voice Player — plays natural Microsoft Neural MP3 clips generated via edge-tts
+// Voice: en-US-AndrewMultilingualNeural (warm, authentic male protagonist)
+// - Zero robotic browser TTS!
+// - Exact text -> MP3 clip mapping so every displayed English subtitle plays its matching clip
 // - Speaks English ONLY (never reads Romanized Tanglish with an English voice!)
 
-let cachedVoice = null;
-let voicesListenerBound = false;
-let activeUtter = null;
-let pendingSpeakTimer = null;
-let primedOnce = false;
+const CLIP_BASE = '/audio/voice';
 
-const PREFERRED_MALE_HINTS = [
-  'natural',
-  'neural',
-  'online',
-  'google uk english male',
-  'google us english',
-  'guy',
-  'andrew',
-  'brian',
-  'ryan',
-  'christopher',
-  'eric',
-  'steffan',
-  'davis',
-  'daniel',
-  'oliver',
-  'george',
-  'alex',
-  'aaron',
-  'arthur',
-  'david',
-  'mark',
-  'fred',
-  'male',
-];
+const normalize = (s) =>
+  String(s || '')
+    .toLowerCase()
+    .replace(/[’‘]/g, "'")
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
 
-function scoreVoice(v) {
-  if (!v || !v.lang) return -1;
-  const lang = v.lang.toLowerCase();
-  if (!lang.startsWith('en')) return -1;
+const CLIP_MAP = {
+  // 1. Intro
+  [normalize("What's happening here?")]: 'intro_01',
+  [normalize('What is this machine?')]: 'intro_02',
+  [normalize("Wait… it's going backwards!")]: 'intro_03',
+  [normalize('Is this… time travel?')]: 'intro_04',
+  [normalize("No, no! This shouldn't happen!")]: 'intro_05',
+  [normalize('No, no… hold on!')]: 'intro_06',
+  [normalize('Oh no')]: 'blackout_oh_no',
 
-  const name = (v.name || '').toLowerCase();
-  let score = 10;
+  // 2. Galaxy
+  [normalize('Four billion years ago?!')]: 'galaxy_01',
+  [normalize('Am I in a galaxy… Oh my God!')]: 'galaxy_02',
+  [normalize('Wait—crystals are flying away!')]: 'galaxy_03',
+  [normalize('Where are they all going?')]: 'galaxy_04',
+  [normalize('All the crystals are gone!')]: 'galaxy_05',
+  [normalize("This planet's gravity is pulling us in!")]: 'galaxy_06',
 
-  if (lang === 'en-us' || lang === 'en-gb') score += 8;
-  else if (lang === 'en-in') score += 6;
+  // 3. Orange Planet - Free Fall
+  [normalize("Oh no! Everything is glitching… I'm starting to forget who I am!")]: 'op_lang_01',
+  [normalize("I'm even forgetting my language! Which one should I keep?")]: 'op_lang_02',
+  [normalize('I need that Time Machine to get back home!')]: 'op_fall_intro',
+  [normalize("I've got to grab it, no matter what!")]: 'op_fall_grab1',
+  [normalize('Bring it a little closer… hold it tight!')]: 'op_fall_grab2',
+  [normalize("Got it! Oh my God… we're going to crash!")]: 'op_fall_impact',
 
-  if (name.includes('natural') || name.includes('neural')) score += 45;
-  if (name.includes('online')) score += 18;
-  if (name.includes('google uk english male')) score += 30;
-  if (name.includes('google us english')) score += 24;
+  // 4. Orange Planet - Landing & Machine
+  [normalize('Oh my God! Where am I? What planet is this?')]: 'op_wake_1',
+  [normalize("I don't know how this Time Machine got here…")]: 'op_wake_2',
+  [normalize('Let me check it.')]: 'op_wake_3',
+  [normalize("The Time Machine is broken! Battery is at 16%… let's try turning it on.")]: 'op_machine_tap',
+  [normalize('Oh shit! Only 8% left! One more try will hit zero.')]: 'op_lever_1',
+  [normalize("Oh no! It's zero now… how am I going to escape?")]: 'op_lever_2',
+  [normalize("All the power is gone. Let's look around this planet.")]: 'op_lever_3',
 
-  for (let i = 0; i < PREFERRED_MALE_HINTS.length; i += 1) {
-    if (name.includes(PREFERRED_MALE_HINTS[i])) {
-      score += 20 - Math.min(12, i);
-      break;
-    }
+  // 5. Finding Parts
+  [normalize("A broken Monitor. Let's keep it.")]: 'op_pick_display',
+  [normalize('A small Mic. Might be useful!')]: 'op_pick_mic',
+  [normalize("An Antenna! Let's keep it safe.")]: 'op_pick_antenna',
+  [normalize('A Chip! It can work as the motherboard.')]: 'op_pick_chip',
+  [normalize('Mic, Antenna, Chip & Monitor—we can build something with these!')]: 'op_all_no_vael',
+  [normalize('With these four parts, I can build a Translator!')]: 'op_all_with_vael',
+
+  // 6. First Encounter With Vael
+  [normalize("Oh no! Who is that?! I can't understand what you're saying!")]: 'op_vael_first',
+  [normalize('Wait… maybe I can build a small Translator from the broken parts.')]: 'op_vael_need',
+  [normalize("Let's build a Translator and translate his language!")]: 'op_vael_have',
+
+  // 7. Translator Done
+  [normalize("The Translator is ready! Let's test it!")]: 'op_build_done',
+};
+
+const audioCache = new Map();
+let activeAudio = null;
+let unlocked = false;
+
+function getClipAudio(clipId) {
+  let audio = audioCache.get(clipId);
+  if (!audio) {
+    audio = new Audio(`${CLIP_BASE}/${clipId}.mp3`);
+    audio.preload = 'auto';
+    audio.playsInline = true;
+    audioCache.set(clipId, audio);
   }
-
-  if (/\b(female|samantha|victoria|karen|zira|aria|jenny|sara|maya|tessa|moira|libby|sonia|natasha)\b/i.test(name)) {
-    score -= 22;
-  }
-  return score;
-}
-
-function getSynth() {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
-  return window.speechSynthesis;
-}
-
-function pickBestHeroVoice() {
-  const synth = getSynth();
-  if (!synth) return null;
-  const voices = synth.getVoices();
-  if (!voices || voices.length === 0) return cachedVoice;
-
-  let best = null;
-  let bestScore = -1;
-  for (let i = 0; i < voices.length; i += 1) {
-    const s = scoreVoice(voices[i]);
-    if (s > bestScore) {
-      bestScore = s;
-      best = voices[i];
-    }
-  }
-  if (best) cachedVoice = best;
-  return cachedVoice;
-}
-
-function ensureVoicesReady() {
-  const synth = getSynth();
-  if (!synth) return;
-  pickBestHeroVoice();
-  if (!voicesListenerBound && typeof synth.addEventListener === 'function') {
-    voicesListenerBound = true;
-    synth.addEventListener('voiceschanged', () => {
-      pickBestHeroVoice();
-    });
-  }
+  return audio;
 }
 
 export function unlockHeroVoice() {
-  ensureVoicesReady();
-  const synth = getSynth();
-  if (!synth) return;
-  try {
-    if (synth.paused) synth.resume();
-    if (!primedOnce) {
-      primedOnce = true;
-      const p = new SpeechSynthesisUtterance(' ');
-      p.volume = 0;
-      p.rate = 2;
-      p.lang = 'en-US';
-      activeUtter = p;
-      p.onend = () => { if (activeUtter === p) activeUtter = null; };
-      p.onerror = () => { if (activeUtter === p) activeUtter = null; };
-      synth.speak(p);
-    }
-  } catch {}
+  if (unlocked || typeof window === 'undefined') return;
+  unlocked = true;
+  // Preload opening Intro + Galaxy clips so playback starts with ZERO delay!
+  const preloadIds = [
+    'intro_01',
+    'intro_02',
+    'intro_03',
+    'intro_04',
+    'intro_05',
+    'intro_06',
+    'blackout_oh_no',
+    'galaxy_01',
+    'galaxy_02',
+  ];
+  preloadIds.forEach((id) => {
+    try {
+      const a = getClipAudio(id);
+      a.load?.();
+    } catch {}
+  });
 }
 
 export function stopHeroVoice() {
-  if (pendingSpeakTimer) {
-    clearTimeout(pendingSpeakTimer);
-    pendingSpeakTimer = null;
-  }
-  activeUtter = null;
-  const synth = getSynth();
-  if (!synth) return;
+  if (!activeAudio) return;
   try {
-    if (synth.speaking || synth.pending) synth.cancel();
+    activeAudio.pause();
+    activeAudio.currentTime = 0;
   } catch {}
+  activeAudio = null;
 }
-
-function cleanForSpeech(text) {
-  return String(text || '')
-    .replace(/…/g, ', ')
-    .replace(/—/g, ', ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function detectEmotion(rawText) {
-  const lower = String(rawText || '').toLowerCase().trim();
-  if (/^oh[,\s]+(oh\s+)?no[.!]*$/.test(lower)) return 'whisper';
-  if (/(stop|hold on|crash|gravity|no,\s*no|shit|flying away|gone|falling)/.test(lower)) return 'panic';
-  if (/\?!|what|who is|glitching|backwards|four billion|galaxy/.test(lower)) return 'shock';
-  return 'calm';
-}
-
-const EMOTION_PARAMS = {
-  whisper: { rate: 0.86, pitch: 0.86, volume: 0.85 },
-  calm:    { rate: 0.94, pitch: 0.92, volume: 1.0 },
-  shock:   { rate: 1.01, pitch: 0.99, volume: 1.0 },
-  panic:   { rate: 1.09, pitch: 1.04, volume: 1.0 },
-};
 
 export function speakHeroLine(text, options = {}) {
-  const synth = getSynth();
-  if (!synth) return;
-  const cleaned = cleanForSpeech(text);
-  if (!cleaned) return;
+  if (typeof window === 'undefined') return;
+  const clipId = options.clipId || CLIP_MAP[normalize(text)];
+  if (!clipId) return;
 
-  if (pendingSpeakTimer) {
-    clearTimeout(pendingSpeakTimer);
-    pendingSpeakTimer = null;
-  }
-
-  ensureVoicesReady();
-
-  const doSpeak = () => {
-    try {
-      if (synth.paused) synth.resume();
-      const voice = cachedVoice || pickBestHeroVoice();
-      const emotion = options.emotion || detectEmotion(text);
-      const preset = EMOTION_PARAMS[emotion] || EMOTION_PARAMS.calm;
-
-      const utter = new SpeechSynthesisUtterance(cleaned);
-      utter.lang = voice?.lang || 'en-US';
-      if (voice) utter.voice = voice;
-      utter.rate = options.rate ?? preset.rate;
-      utter.pitch = options.pitch ?? preset.pitch;
-      utter.volume = options.volume ?? preset.volume;
-
-      activeUtter = utter;
-      utter.onend = () => { if (activeUtter === utter) activeUtter = null; };
-      utter.onerror = () => { if (activeUtter === utter) activeUtter = null; };
-      synth.speak(utter);
-    } catch {}
-  };
-
-  // Critical Chrome bug fix: wait ~65ms after cancel() before calling speak()!
   try {
-    if (options.interrupt !== false && (synth.speaking || synth.pending)) {
-      synth.cancel();
-      pendingSpeakTimer = setTimeout(() => {
-        pendingSpeakTimer = null;
-        doSpeak();
-      }, 65);
-      return;
+    if (options.interrupt !== false) stopHeroVoice();
+    const audio = getClipAudio(clipId);
+    audio.currentTime = 0;
+    audio.volume = options.volume ?? (options.emotion === 'whisper' ? 0.8 : 0.96);
+    activeAudio = audio;
+    const p = audio.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
+        if (activeAudio === audio) activeAudio = null;
+      });
     }
   } catch {}
-
-  doSpeak();
 }

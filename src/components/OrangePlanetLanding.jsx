@@ -693,13 +693,13 @@ export default function OrangePlanetLanding({
     if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
   }, []);
 
-  // Automatic Hero Voice Dubbing: speaks English before language choice & whenever user picks English
+  // Automatic Hero Voice Dubbing: speaks English Neural MP3 before language choice & whenever user picks English
   useEffect(() => {
     if (povPhase !== 'lang_pick') return;
     if (langSubStep === 0) {
-      speakHeroLine('My mind is glitching… I am forgetting who I am!', { emotion: 'shock' });
+      speakHeroLine("Oh no! Everything is glitching… I'm starting to forget who I am!", { emotion: 'shock' });
     } else {
-      speakHeroLine('I am forgetting my language… which one should I remember?', { emotion: 'calm' });
+      speakHeroLine("I'm even forgetting my language! Which one should I keep?", { emotion: 'calm' });
     }
   }, [povPhase, langSubStep]);
 
