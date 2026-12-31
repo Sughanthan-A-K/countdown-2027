@@ -2499,6 +2499,7 @@ function App() {
       <Dec31FinalEnding
         isOpen={showDec31Ending}
         hasKey={hasGandhiKey || isDevMode}
+        isDarkMode={effectiveDarkMode}
         globalLang={globalLang}
         onClose={() => setShowDec31Ending(false)}
       />
