@@ -288,8 +288,7 @@ const makeNextCard = (idx, eraId, eraTick) => {
     };
   }
 
-  // Cap reverse refill strictly below 4.0B (0.5B -> 3.9B) so it flows logically INTO the 4B Years Ago card!
-  const bya = eraId === 'cosmos' ? '4.0' : Math.min(3.9, 0.5 + eraTick * 0.17).toFixed(1);
+  const bya = Math.min(13.8, 4.5 + eraTick * 0.22).toFixed(1);
   return {
     id: `c-${idx}`,
     index: idx,
@@ -591,8 +590,7 @@ export default function TimeLoopExperience({
   const [cards, setCards] = useState(() => [makeNextCard(0, 'present', 0)]);
   const [reverseSub, setReverseSub] = useState(null); // null | { en, ta }
   const [galaxySub, setGalaxySub] = useState(null);   // null | { en, ta }
-  const [blackoutOhNo, setBlackoutOhNo] = useState(false); // Shows "Oh, oh no!" right on the final black screen before 4B card!
-  const [blackoutFlash, setBlackoutFlash] = useState(false); // Continuous Time Machine continuity flashes during final blackout!
+  const [blackoutOhNo, setBlackoutOhNo] = useState(false); // Shows "Oh No" right on the final black screen before 4B card!
   const [galaxyFlash, setGalaxyFlash] = useState(0); // Soft dying flash pulses behind the Time Machine on Galaxy open
   const [blinkCut, setBlinkCut] = useState(false); // rapid blink-to-black handoff straight into Galaxy!
   const [lightningOn, setLightningOn] = useState(false); // electric arc storm crackling around the Time Machine!
@@ -1172,7 +1170,6 @@ export default function TimeLoopExperience({
       setReverseSub(null);
       setGalaxySub(null);
       setBlackoutOhNo(false);
-      setBlackoutFlash(false);
       setGalaxyFlash(0);
       setFloating4BCard('gone');
       setBlinkCut(false);
@@ -1211,7 +1208,6 @@ export default function TimeLoopExperience({
     setReverseSub(null); // No subtitle right away — let the backlight reveal speak first!
     setGalaxySub(null);
     setBlackoutOhNo(false);
-    setBlackoutFlash(false);
     setGalaxyFlash(0);
     setBlinkCut(false);
     setLightningOn(false);
@@ -1403,13 +1399,11 @@ export default function TimeLoopExperience({
     schedule(21200, () => {
       setLightningOn(false);
       setBlinkCut(true);
-      setBlackoutFlash(true); // Continuous pulsing flashes through final blackout into Galaxy!
     });
     schedule(21700, () => setBlackoutOhNo(true));
     schedule(24600, () => setBlackoutOhNo(false));
     schedule(24800, () => {
       setBlackoutOhNo(false);
-      setBlackoutFlash(false);
       setGalaxyCutReady(true);
       setSpaceAmbience('galaxy');
       setEraId('cosmos');
@@ -1503,7 +1497,6 @@ export default function TimeLoopExperience({
     setReverseSub(null);
     setGalaxySub(null);
     setBlackoutOhNo(false);
-    setBlackoutFlash(false);
     setBlinkCut(false);
     setEraId('cosmos');
     setGalaxyCutReady(true);
@@ -1743,16 +1736,6 @@ export default function TimeLoopExperience({
           44%      { transform: translate3d(-2.5px, -1.5px, 0) rotate(-0.4deg); }
           60%      { transform: translate3d(3px, 2px, 0) rotate(0.5deg); }
           78%      { transform: translate3d(-2.5px, 1px, 0) rotate(-0.4deg); }
-        }
-        @keyframes tl-blackout-flash {
-          0%   { opacity: 0.14; }
-          14%  { opacity: 0.56; }
-          28%  { opacity: 0.12; }
-          44%  { opacity: 0.46; }
-          58%  { opacity: 0.08; }
-          74%  { opacity: 0.62; }
-          88%  { opacity: 0.24; }
-          100% { opacity: 0.86; }
         }
       `}</style>
 
@@ -2489,19 +2472,6 @@ export default function TimeLoopExperience({
       {/* Rapid Blink-to-Black Cut straight into Galaxy */}
       {blinkCut && (
         <div className="fixed inset-0 z-[445] bg-black pointer-events-none" />
-      )}
-
-      {/* Continuous pulsing continuity flash over the final black screen straight into Galaxy! */}
-      {blinkCut && blackoutFlash && (
-        <div
-          className="fixed inset-0 z-[448] pointer-events-none"
-          style={{
-            animation: 'tl-blackout-flash 3.6s ease-in-out forwards',
-            willChange: 'opacity',
-            background:
-              'radial-gradient(circle at 50% 48%, rgba(255,255,255,0.92) 0%, rgba(224,231,255,0.58) 32%, rgba(99,102,241,0.24) 64%, rgba(2,3,11,0.08) 100%)',
-          }}
-        />
       )}
 
       {/* "Oh no" rendered as the EXACT same bottom subtitle pill over the final black screen before 4B card! */}
