@@ -974,26 +974,26 @@ export default function Dec31FinalEnding({
   };
 
   const handleShareFinale = async () => {
-    const shareText = 'Happy New Year 2027! I completed the 100 Days Countdown 2027 calendar!';
     const shareUrl = window.location.origin;
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'Happy New Year 2027', text: shareText, url: shareUrl });
+        await navigator.share({ url: shareUrl });
         return;
       }
-    } catch {}
-    const payload = `${shareText} ${shareUrl}`;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
     let copied = false;
     try {
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(payload);
+        await navigator.clipboard.writeText(shareUrl);
         copied = true;
       }
     } catch {}
     if (!copied) {
       try {
         const ta = document.createElement('textarea');
-        ta.value = payload;
+        ta.value = shareUrl;
         ta.style.position = 'fixed';
         ta.style.opacity = '0';
         document.body.appendChild(ta);
