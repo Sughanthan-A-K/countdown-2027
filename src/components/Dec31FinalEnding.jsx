@@ -549,6 +549,7 @@ export default function Dec31FinalEnding({
   const [goldFlood, setGoldFlood] = useState(0);
   const [ambienceMuted, setAmbienceMuted] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
+  const [shareStarReady, setShareStarReady] = useState(false);
 
   // Interactive Key Angle Tuner (Shortcut: Shift + K — tune Insert & Turn poses, Preview live, Copy JSON!)
   const [showKeyTuner, setShowKeyTuner] = useState(false);
@@ -723,6 +724,16 @@ export default function Dec31FinalEnding({
     return () => stopGoldenAmbience();
   }, [isOpen, stage, ambienceMuted]);
 
+  // Delay showing the corner Share Star ~2.2s after the golden 2027 card reveals (matching all special cards!)
+  useEffect(() => {
+    if (!isOpen || stage !== 'card') {
+      setShareStarReady(false);
+      return undefined;
+    }
+    const t = setTimeout(() => setShareStarReady(true), 2200);
+    return () => clearTimeout(t);
+  }, [isOpen, stage]);
+
   const handleShareFinale = async () => {
     const shareText = 'Happy New Year 2027! I completed the 100 Days Countdown 2027 calendar!';
     const shareUrl = window.location.origin;
@@ -732,11 +743,31 @@ export default function Dec31FinalEnding({
         return;
       }
     } catch {}
+    const payload = `${shareText} ${shareUrl}`;
+    let copied = false;
     try {
-      await navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
-      setShareCopied(true);
-      setTimeout(() => setShareCopied(false), 1800);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(payload);
+        copied = true;
+      }
     } catch {}
+    if (!copied) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = payload;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        copied = true;
+      } catch {}
+    }
+    if (copied) {
+      setShareCopied(true);
+      setTimeout(() => setShareCopied(false), 2000);
+    }
   };
 
   // Periodic gentle celebratory confetti shimmer while enjoying the final disco New Year card
@@ -1899,38 +1930,76 @@ export default function Dec31FinalEnding({
                         </p>
                       </div>
 
-                      {/* Special Corner SHARE Star — uniquely glowing, pulsing halo in top-right corner like every other special card! */}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleShareFinale();
-                        }}
-                        aria-label="Share New Year 2027 card"
-                        className="absolute top-3.5 right-3.5 z-30 w-10 h-10 flex items-center justify-center cursor-pointer focus:outline-none"
-                      >
-                        <motion.span
-                          className="absolute inset-0 rounded-full border border-white/80"
-                          animate={{ scale: [0.75, 1.35], opacity: [0.85, 0] }}
-                          transition={{ repeat: Infinity, duration: 1.7, ease: 'easeOut' }}
-                        />
-                        <motion.span
-                          className="relative inline-flex items-center justify-center"
-                          animate={{
-                            scale: [1, 1.22, 1],
-                            rotate: [0, 18, -18, 0],
-                          }}
-                          transition={{ repeat: Infinity, duration: 2.1, ease: 'easeInOut' }}
-                          style={{
-                            filter: 'drop-shadow(0 0 8px rgba(255,255,255,1)) drop-shadow(0 0 16px rgba(255,235,120,0.95))',
-                          }}
-                        >
-                          <Star size={22} className="text-white" fill="#fffdf0" stroke="#78350f" strokeWidth={1.3} />
-                        </motion.span>
-                      </button>
+                      {/* Special Corner SHARE Star — reveals ~2.2s AFTER card! Stands still (no rotation) with unique faceted royal jewel design */}
+                      <AnimatePresence>
+                        {shareStarReady && (
+                          <motion.button
+                            type="button"
+                            initial={{ opacity: 0, scale: 0.4 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.4 }}
+                            transition={{ duration: 0.55, ease: [0.22, 0.85, 0.32, 1] }}
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onPointerUp={(e) => e.stopPropagation()}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleShareFinale();
+                            }}
+                            aria-label="Share New Year 2027 card"
+                            className="absolute top-3.5 right-3.5 z-50 w-11 h-11 flex items-center justify-center cursor-pointer focus:outline-none touch-manipulation"
+                          >
+                            {/* Soft radiant breathing aura (NO spinning!) */}
+                            <motion.span
+                              className="absolute inset-0.5 rounded-full"
+                              animate={{ scale: [0.85, 1.28, 0.85], opacity: [0.4, 0.85, 0.4] }}
+                              transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}
+                              style={{
+                                background: 'radial-gradient(circle, rgba(255,255,255,0.8) 0%, rgba(254,240,138,0.35) 55%, transparent 100%)',
+                              }}
+                            />
+                            {/* Unique faceted 8-point royal diamond compass jewel */}
+                            <svg
+                              width="28"
+                              height="28"
+                              viewBox="0 0 32 32"
+                              className="relative block"
+                              style={{
+                                filter: 'drop-shadow(0 0 6px rgba(255,255,255,1)) drop-shadow(0 2px 6px rgba(120,53,15,0.55))',
+                              }}
+                            >
+                              <defs>
+                                <linearGradient id="d31ShareJewel" x1="0%" y1="0%" x2="100%" y2="100%">
+                                  <stop offset="0%" stopColor="#ffffff" />
+                                  <stop offset="48%" stopColor="#fff3b0" />
+                                  <stop offset="100%" stopColor="#f59e0b" />
+                                </linearGradient>
+                              </defs>
+                              {/* Secondary diagonal crown rays */}
+                              <path
+                                d="M16 4 L18.2 13.8 L28 16 L18.2 18.2 L16 28 L13.8 18.2 L4 16 L13.8 13.8 Z"
+                                fill="url(#d31ShareJewel)"
+                                stroke="#6b3e0a"
+                                strokeWidth="0.9"
+                                opacity="0.65"
+                                transform="rotate(45 16 16) scale(0.76)"
+                                style={{ transformOrigin: '16px 16px' }}
+                              />
+                              {/* Primary sharp compass diamond star */}
+                              <path
+                                d="M16 1 L19.2 12.8 L31 16 L19.2 19.2 L16 31 L12.8 19.2 L1 16 L12.8 12.8 Z"
+                                fill="url(#d31ShareJewel)"
+                                stroke="#5c3306"
+                                strokeWidth="1"
+                              />
+                              {/* Inner white specular core */}
+                              <circle cx="16" cy="16" r="2.8" fill="#ffffff" />
+                            </svg>
+                          </motion.button>
+                        )}
+                      </AnimatePresence>
 
                       {shareCopied && (
-                        <div className="pointer-events-none absolute top-14 right-3 z-30 px-2.5 py-1 rounded-full bg-[#1a1003]/95 border border-amber-200/70 text-[#fff3a1] text-[9px] font-bold tracking-wider uppercase shadow-lg">
+                        <div className="pointer-events-none absolute top-14 right-3 z-50 px-2.5 py-1 rounded-full bg-[#1a1003]/95 border border-amber-200/70 text-[#fff3a1] text-[9px] font-bold tracking-wider uppercase shadow-lg">
                           Link Copied!
                         </div>
                       )}
