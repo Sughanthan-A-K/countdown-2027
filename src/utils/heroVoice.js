@@ -121,6 +121,8 @@ export function speakHeroLine(text, options = {}) {
     if (options.interrupt !== false) stopHeroVoice();
     const audio = getClipAudio(clipId);
     audio.currentTime = 0;
+    audio.preservesPitch = true;
+    audio.playbackRate = options.playbackRate ?? 0.85; // Calm, crystal-clear 0.85x delivery!
     audio.volume = options.volume ?? (options.emotion === 'whisper' ? 0.8 : 0.96);
     activeAudio = audio;
     const p = audio.play();
