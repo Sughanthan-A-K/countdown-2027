@@ -405,31 +405,21 @@ export default function Dec31FinalEnding({
               >
                 <defs>
                   <linearGradient id="d31VeinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#fffbeb" />
-                    <stop offset="45%" stopColor="#fcd34d" />
-                    <stop offset="100%" stopColor="#d97706" />
+                    <stop offset="0%" stopColor="#fcd34d" />
+                    <stop offset="50%" stopColor="#d97706" />
+                    <stop offset="100%" stopColor="#92400e" />
                   </linearGradient>
-                  <radialGradient id="d31WallGlow" cx="50%" cy="51%" r="58%">
-                    <stop offset="0%" stopColor="rgba(217, 119, 6, 0.30)" />
-                    <stop offset="48%" stopColor="rgba(92, 42, 10, 0.14)" />
-                    <stop offset="100%" stopColor="rgba(2, 2, 4, 0)" />
+                  <radialGradient id="d31WallGlow" cx="50%" cy="51%" r="54%">
+                    <stop offset="0%" stopColor="rgba(180, 83, 9, 0.22)" />
+                    <stop offset="50%" stopColor="rgba(69, 26, 3, 0.08)" />
+                    <stop offset="100%" stopColor="rgba(0, 0, 0, 0)" />
                   </radialGradient>
                   <radialGradient id="d31FloorGlow" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stopColor="rgba(253, 224, 71, 0.36)" />
-                    <stop offset="55%" stopColor="rgba(217, 119, 6, 0.12)" />
+                    <stop offset="0%" stopColor="rgba(217, 119, 6, 0.26)" />
+                    <stop offset="55%" stopColor="rgba(120, 53, 15, 0.08)" />
                     <stop offset="100%" stopColor="rgba(0, 0, 0, 0)" />
                   </radialGradient>
                 </defs>
-
-                {/* Subtle monumental wall slab framing lines */}
-                <g stroke="rgba(251,191,36,0.06)" strokeWidth="1">
-                  <line x1="0" y1="210" x2="390" y2="210" />
-                  <line x1="0" y1="422" x2="390" y2="422" />
-                  <line x1="0" y1="636" x2="390" y2="636" />
-                  <line x1="195" y1="0" x2="195" y2="844" />
-                  <line x1="65" y1="0" x2="65" y2="844" />
-                  <line x1="325" y1="0" x2="325" y2="844" />
-                </g>
 
                 <rect x="0" y="0" width="390" height="844" fill="url(#d31WallGlow)" />
 
@@ -510,9 +500,9 @@ export default function Dec31FinalEnding({
                 >
                   <defs>
                     <linearGradient id="d31CrackSketch" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#ffffff" />
-                      <stop offset="35%" stopColor="#fde047" />
-                      <stop offset="100%" stopColor="#b45309" />
+                      <stop offset="0%" stopColor="#fde047" />
+                      <stop offset="45%" stopColor="#f59e0b" />
+                      <stop offset="100%" stopColor="#92400e" />
                     </linearGradient>
                   </defs>
                   {/* Outer sculpted arch outline sketching slowly */}
@@ -520,12 +510,12 @@ export default function Dec31FinalEnding({
                     d="M 18,414 L 18,164 C 18,74 76,20 150,20 C 224,20 282,74 282,164 L 282,414 Z"
                     fill="none"
                     stroke="url(#d31CrackSketch)"
-                    strokeWidth="4.2"
+                    strokeWidth="3.6"
                     strokeLinejoin="miter"
-                    initial={{ pathLength: 0, opacity: 0.98 }}
-                    animate={{ pathLength: 1, opacity: isDoorOpen ? 0 : isSolidDoor ? 0.5 : 1 }}
+                    initial={{ pathLength: 0, opacity: 0.92 }}
+                    animate={{ pathLength: 1, opacity: isDoorOpen ? 0 : isSolidDoor ? 0.3 : 0.9 }}
                     transition={{ duration: 3.4, ease: [0.28, 0.04, 0.25, 1] }}
-                    style={{ filter: 'drop-shadow(0 0 14px rgba(251,191,36,0.92))' }}
+                    style={{ filter: 'drop-shadow(0 0 8px rgba(217,119,6,0.62))' }}
                   />
                   {/* Center seam light cutting down the middle */}
                   <motion.line
@@ -533,12 +523,12 @@ export default function Dec31FinalEnding({
                     y1="52"
                     x2="150"
                     y2="404"
-                    stroke="#fef9c3"
-                    strokeWidth="2.4"
-                    initial={{ pathLength: 0, opacity: 0.95 }}
-                    animate={{ pathLength: 1, opacity: isDoorOpen ? 0 : 0.92 }}
+                    stroke="#f59e0b"
+                    strokeWidth="2"
+                    initial={{ pathLength: 0, opacity: 0.85 }}
+                    animate={{ pathLength: 1, opacity: isDoorOpen ? 0 : isSolidDoor ? 0.38 : 0.85 }}
                     transition={{ duration: 2.1, delay: 1.5, ease: 'easeOut' }}
-                    style={{ filter: 'drop-shadow(0 0 10px rgba(254,240,138,0.95))' }}
+                    style={{ filter: 'drop-shadow(0 0 6px rgba(217,119,6,0.55))' }}
                   />
                 </svg>
 
@@ -556,8 +546,8 @@ export default function Dec31FinalEnding({
                     style={{
                       filter:
                         stage === 'flash'
-                          ? 'drop-shadow(0 0 42px rgba(255,255,255,0.95)) drop-shadow(0 0 22px rgba(253,224,71,0.95))'
-                          : 'drop-shadow(0 28px 48px rgba(0,0,0,0.92)) drop-shadow(0 0 26px rgba(217,119,6,0.28))',
+                          ? 'drop-shadow(0 0 26px rgba(217,119,6,0.52))'
+                          : 'drop-shadow(0 28px 48px rgba(0,0,0,0.94)) drop-shadow(0 0 16px rgba(180,83,9,0.22))',
                     }}
                   >
                     <defs>
@@ -783,14 +773,14 @@ export default function Dec31FinalEnding({
                       </svg>
                     </motion.div>
 
-                    {/* Breathing golden light bleeding cleanly through the center seam */}
+                    {/* Breathing warm-gold light bleeding softly through the center seam */}
                     {!isDoorOpen && (
                       <div
-                        className="pointer-events-none absolute left-1/2 top-0 bottom-0 w-[3px] -translate-x-1/2"
+                        className="pointer-events-none absolute left-1/2 top-0 bottom-0 w-[2px] -translate-x-1/2"
                         style={{
                           background:
-                            'linear-gradient(180deg, rgba(254,240,138,0.2) 0%, #fffbeb 48%, rgba(254,240,138,0.85) 100%)',
-                          boxShadow: '0 0 12px rgba(253,224,71,0.9)',
+                            'linear-gradient(180deg, rgba(217,119,6,0.12) 0%, #d97706 48%, rgba(217,119,6,0.5) 100%)',
+                          boxShadow: '0 0 6px rgba(217,119,6,0.45)',
                           animation: 'd31-seam-breathe 2.6s ease-in-out infinite',
                         }}
                       />
@@ -870,16 +860,16 @@ export default function Dec31FinalEnding({
                 </div>
               )}
 
-              {/* Flash burst when forged cracks lock into the solid Golden Door */}
+              {/* Subtle warm antique-gold shimmer when forged cracks lock into the solid door (no harsh white flash) */}
               {stage === 'flash' && (
                 <motion.div
                   initial={{ opacity: 0 }}
-                  animate={{ opacity: [0, 0.9, 0] }}
+                  animate={{ opacity: [0, 0.28, 0] }}
                   transition={{ duration: 0.55, ease: 'easeOut' }}
                   className="fixed inset-0 z-40 pointer-events-none"
                   style={{
                     background:
-                      'radial-gradient(circle at 50% 52%, rgba(255,255,255,0.96) 0%, rgba(254,240,138,0.68) 34%, transparent 72%)',
+                      'radial-gradient(circle at 50% 52%, rgba(245,158,11,0.42) 0%, rgba(120,53,15,0.18) 38%, transparent 72%)',
                   }}
                 />
               )}
@@ -1071,15 +1061,10 @@ export default function Dec31FinalEnding({
                 </div>
               </div>
 
-              {/* Subtle swipe-to-spin hint & Close button */}
-              <p className="relative z-20 mt-6 text-[11px] font-semibold tracking-[0.2em] uppercase text-amber-200/75">
-                Swipe card to spin ↻
-              </p>
-
               <button
                 type="button"
                 onClick={onClose}
-                className="relative z-20 mt-4 px-6 py-2 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold tracking-[0.2em] uppercase cursor-pointer transition active:scale-95"
+                className="relative z-20 mt-7 px-6 py-2 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold tracking-[0.2em] uppercase cursor-pointer transition active:scale-95"
               >
                 Close
               </button>

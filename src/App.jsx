@@ -530,6 +530,7 @@ function App() {
   const isDec31TimeLoopCard = isDec31Card && (isDevMode || hasGandhiKey);
   const [showTimeLoop, setShowTimeLoop] = useState(false);
   const [showDec31Ending, setShowDec31Ending] = useState(false);
+  const [dec31TornAway, setDec31TornAway] = useState(false);
   const [showNewYearToolbox, setShowNewYearToolbox] = useState(false);
   const [timeLoopInitialStage, setTimeLoopInitialStage] = useState('rewind'); // 'rewind' | 'galaxy'
   const [timeLoopJumpNonce, setTimeLoopJumpNonce] = useState(0);
@@ -1334,10 +1335,19 @@ function App() {
       return false;
     }
 
-    // Dec 31 Physically Tears Off -> reveals Golden Door behind it!
+    // Dec 31 Physically Tears Off, falls away forever into pure black -> reveals Golden Door!
     // (All Time Loop / Space Exploration files stay preserved safely via Shift+N)
     if (isDec31Card) {
-      setTimeout(() => setShowDec31Ending(true), 240);
+      const nextDate = addDays(calendarDate, 1);
+      if (!isDevMode) {
+        localStorage.setItem('lastTornDate', nextDate.getTime().toString());
+      }
+      // Wait 1 frame so CalendarPage commits exitX/exitY/exitRotate before unmount -> falls smoothly downward!
+      setTimeout(() => {
+        setDec31TornAway(true);
+        setCalendarDate(nextDate);
+      }, 20);
+      setTimeout(() => setShowDec31Ending(true), 460);
       return true;
     }
 
@@ -2188,7 +2198,7 @@ function App() {
             } ${diwaliPhase >= 1 ? 'z-[1000]' : 'z-[60]'}`}
           >
             <AnimatePresence>
-                {showTimeLoop ? null : isSharedCardView ? (
+                {showTimeLoop || dec31TornAway ? null : isSharedCardView ? (
                   <CalendarPage
                     key={`shared-${sharedCardData.date.getTime()}`}
                     dateText={formatDate(sharedCardData.date)}
@@ -2503,7 +2513,7 @@ function App() {
         globalLang={globalLang}
         onClose={() => {
           setShowDec31Ending(false);
-          if (isDec31Card) setResetCount(c => c + 1);
+          setDec31TornAway(false);
         }}
       />
 
