@@ -1569,37 +1569,52 @@ export default function Dec31FinalEnding({
                     <div
                       style={{
                         background:
-                          'linear-gradient(148deg, #fff6c2 0%, #f5c953 24%, #d6931b 52%, #f9df86 78%, #b9770e 100%)',
+                          'linear-gradient(145deg, #fff3a1 0%, #ffd700 22%, #e8ad00 48%, #ffe159 74%, #c98e00 100%)',
                         boxShadow:
-                          '0 0 52px rgba(251,191,36,0.48), 0 26px 64px rgba(0,0,0,0.68), inset 0 1px 0 rgba(255,255,255,0.75)',
+                          '0 0 60px rgba(255,215,0,0.52), 0 26px 64px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.85)',
                       }}
-                      className="w-full h-full rounded-3xl border-2 border-amber-100/85 flex flex-col items-center justify-between relative z-20 p-6 text-center overflow-hidden"
+                      className="w-full h-full rounded-3xl border-2 border-[#fff7c2] flex flex-col items-center justify-between relative z-20 p-6 text-center overflow-hidden"
                     >
                       {/* Brushed gold inner engraved border */}
-                      <div className="pointer-events-none absolute inset-2.5 rounded-2xl border border-amber-950/28" />
+                      <div className="pointer-events-none absolute inset-2.5 rounded-2xl border border-amber-950/24" />
 
-                      {/* Sweeping luxury gold foil sheen */}
+                      {/* Sweeping pure 24K gold foil sheen */}
                       <div
                         style={{
-                          animation: 'd31-gold-foil-sheen 4.4s ease-in-out infinite',
+                          animation: 'd31-gold-foil-sheen 4.0s ease-in-out infinite',
                           background:
-                            'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.45) 50%, transparent 100%)',
+                            'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.55) 50%, transparent 100%)',
                         }}
                         className="pointer-events-none absolute inset-y-0 w-24 z-10"
                       />
 
-                      <motion.div className="absolute top-8 left-6 text-amber-950/75" animate={{ opacity: [0.4, 1, 0.4], scale: [0.9, 1.15, 0.9] }} transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}>
-                        <Sparkles size={24} />
-                      </motion.div>
-                      <motion.div className="absolute top-16 right-8 text-amber-950/70" animate={{ opacity: [1, 0.35, 1], scale: [1.1, 0.9, 1.1] }} transition={{ repeat: Infinity, duration: 2.8, ease: 'easeInOut' }}>
-                        <Star size={20} fill="currentColor" />
-                      </motion.div>
-                      <motion.div className="absolute bottom-24 left-8 text-amber-950/70" animate={{ opacity: [0.5, 1, 0.5], scale: [0.95, 1.2, 0.95] }} transition={{ repeat: Infinity, duration: 2.5, ease: 'easeInOut' }}>
-                        <Star size={16} fill="currentColor" />
-                      </motion.div>
-                      <motion.div className="absolute bottom-32 right-6 text-amber-950/75" animate={{ opacity: [0.35, 1, 0.35], scale: [0.92, 1.25, 0.92] }} transition={{ repeat: Infinity, duration: 2.0, ease: 'easeInOut' }}>
-                        <Sparkles size={28} />
-                      </motion.div>
+                      {/* Subtle scattered twinkling gold-white light glints (NO star icons!) */}
+                      {[
+                        { l: '14%', t: '14%', s: 6, d: '0.0s', dur: '2.2s' },
+                        { l: '84%', t: '18%', s: 5, d: '0.6s', dur: '2.6s' },
+                        { l: '22%', t: '38%', s: 4, d: '1.1s', dur: '2.4s' },
+                        { l: '78%', t: '42%', s: 6, d: '0.3s', dur: '2.9s' },
+                        { l: '12%', t: '68%', s: 5, d: '1.5s', dur: '2.3s' },
+                        { l: '86%', t: '64%', s: 4, d: '0.9s', dur: '2.7s' },
+                        { l: '32%', t: '82%', s: 4, d: '1.8s', dur: '2.5s' },
+                        { l: '70%', t: '84%', s: 5, d: '0.4s', dur: '2.1s' },
+                        { l: '50%', t: '12%', s: 4, d: '1.3s', dur: '2.8s' },
+                        { l: '90%', t: '36%', s: 3.5, d: '2.0s', dur: '2.4s' },
+                      ].map((gl, idx) => (
+                        <span
+                          key={idx}
+                          style={{
+                            left: gl.l,
+                            top: gl.t,
+                            width: gl.s,
+                            height: gl.s,
+                            background: 'radial-gradient(circle, #ffffff 0%, #fef08a 55%, transparent 100%)',
+                            boxShadow: '0 0 10px rgba(255,255,255,0.95), 0 0 18px rgba(255,215,0,0.85)',
+                            animation: `d31-sparkle ${gl.dur} ease-in-out ${gl.d} infinite`,
+                          }}
+                          className="pointer-events-none absolute rounded-full z-10"
+                        />
+                      ))}
 
                       <div className="flex flex-col items-center gap-1 w-full mt-4 z-20">
                         <h1 className="text-2xl sm:text-3xl font-black leading-none text-[#2c1503] drop-shadow-[0_1px_0_rgba(255,255,255,0.45)]">
@@ -1659,13 +1674,42 @@ export default function Dec31FinalEnding({
                     <div
                       style={{
                         background:
-                          'linear-gradient(158deg, #f8da7c 0%, #cf8f1c 38%, #f5c953 72%, #b06f0b 100%)',
+                          'linear-gradient(155deg, #fff3a1 0%, #ffd700 26%, #e8ad00 54%, #ffdf4d 80%, #c98e00 100%)',
                         boxShadow:
-                          '0 0 52px rgba(251,191,36,0.45), 0 26px 64px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.65)',
+                          '0 0 60px rgba(255,215,0,0.5), 0 26px 64px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.8)',
                       }}
-                      className="w-full h-full rounded-3xl border-2 border-amber-100/85 flex flex-col items-center justify-between p-7 text-center relative z-20 overflow-hidden"
+                      className="w-full h-full rounded-3xl border-2 border-[#fff7c2] flex flex-col items-center justify-between p-7 text-center relative z-20 overflow-hidden"
                     >
-                      <div className="pointer-events-none absolute inset-2.5 rounded-2xl border border-amber-950/30" />
+                      <div className="pointer-events-none absolute inset-2.5 rounded-2xl border border-amber-950/24" />
+                      <div
+                        style={{
+                          animation: 'd31-gold-foil-sheen 4.4s ease-in-out infinite',
+                          background:
+                            'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.5) 50%, transparent 100%)',
+                        }}
+                        className="pointer-events-none absolute inset-y-0 w-24 z-10"
+                      />
+                      {[
+                        { l: '14%', t: '16%', s: 5, d: '0.2s', dur: '2.4s' },
+                        { l: '86%', t: '20%', s: 4, d: '0.9s', dur: '2.7s' },
+                        { l: '12%', t: '76%', s: 5, d: '1.4s', dur: '2.3s' },
+                        { l: '88%', t: '78%', s: 4, d: '0.5s', dur: '2.6s' },
+                        { l: '52%', t: '88%', s: 4, d: '1.7s', dur: '2.5s' },
+                      ].map((gl, idx) => (
+                        <span
+                          key={idx}
+                          style={{
+                            left: gl.l,
+                            top: gl.t,
+                            width: gl.s,
+                            height: gl.s,
+                            background: 'radial-gradient(circle, #ffffff 0%, #fef08a 55%, transparent 100%)',
+                            boxShadow: '0 0 10px rgba(255,255,255,0.95), 0 0 18px rgba(255,215,0,0.85)',
+                            animation: `d31-sparkle ${gl.dur} ease-in-out ${gl.d} infinite`,
+                          }}
+                          className="pointer-events-none absolute rounded-full z-10"
+                        />
+                      ))}
 
                       <span className="text-[10.5px] font-black tracking-[0.28em] uppercase text-[#452205] mt-2 z-10">
                         January 1, 2027
