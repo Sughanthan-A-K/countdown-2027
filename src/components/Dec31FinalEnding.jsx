@@ -206,14 +206,24 @@ const startGoldenAmbience = () => {
   } catch {}
 };
 
+// Preloaded celebration firework pops (reuses decoded audio buffers instead of new Audio() every burst!)
+const CELEBRATION_POP_URLS = [
+  '/Diwali Audios/Firework/Going Top/Firework sky blast (3).wav',
+  '/Diwali Audios/Firework/Going Top/Firework sky blast (7).wav',
+];
+let cachedPopAudios = null;
 const playSoftCelebrationPop = () => {
   try {
-    const picks = [
-      '/Diwali Audios/Firework/Going Top/Firework sky blast (3).wav',
-      '/Diwali Audios/Firework/Going Top/Firework sky blast (7).wav',
-    ];
-    const audio = new Audio(encodeURI(picks[Math.floor(Math.random() * picks.length)]));
-    audio.volume = 0.13;
+    if (!cachedPopAudios) {
+      cachedPopAudios = CELEBRATION_POP_URLS.map((u) => {
+        const a = new Audio(encodeURI(u));
+        a.preload = 'auto';
+        a.volume = 0.13;
+        return a;
+      });
+    }
+    const audio = cachedPopAudios[Math.floor(Math.random() * cachedPopAudios.length)];
+    audio.currentTime = 0;
     audio.play().catch(() => {});
   } catch {}
 };
@@ -333,11 +343,40 @@ const playCelebrationFanfare = () => {
 
 const fireCelebrationConfetti = () => {
   try {
+    const isMobile = window.innerWidth < 640;
     const colors = ['#fffbeb', '#fef08a', '#fde047', '#f59e0b', '#d97706', '#ffffff'];
-    confetti({ particleCount: 90, spread: 80, startVelocity: 40, origin: { y: 0.54 }, colors, zIndex: 640 });
+    confetti({
+      particleCount: isMobile ? 55 : 85,
+      spread: 78,
+      startVelocity: isMobile ? 36 : 40,
+      ticks: 150,
+      origin: { y: 0.54 },
+      colors,
+      disableForReducedMotion: true,
+      zIndex: 640,
+    });
     setTimeout(() => {
-      confetti({ particleCount: 50, angle: 60, spread: 68, origin: { x: 0, y: 0.62 }, colors, zIndex: 640 });
-      confetti({ particleCount: 50, angle: 120, spread: 68, origin: { x: 1, y: 0.62 }, colors, zIndex: 640 });
+      if (document.hidden) return;
+      confetti({
+        particleCount: isMobile ? 28 : 44,
+        angle: 60,
+        spread: 66,
+        ticks: 140,
+        origin: { x: 0, y: 0.62 },
+        colors,
+        disableForReducedMotion: true,
+        zIndex: 640,
+      });
+      confetti({
+        particleCount: isMobile ? 28 : 44,
+        angle: 120,
+        spread: 66,
+        ticks: 140,
+        origin: { x: 1, y: 0.62 },
+        colors,
+        disableForReducedMotion: true,
+        zIndex: 640,
+      });
     }, 380);
   } catch {}
 };
@@ -407,17 +446,51 @@ const DEFAULT_TURN_POSE = {
   hideInHole: true,
 };
 
-// Crisp vector 4-point twinkling star SVG (slowly rotates in a seamless loop — zero emojis!)
-function RotatingStarSVG({ size = 14, color = '#fffbe6' }) {
+// Crisp vector 4-point twinkling star SVG (memoized — zero emojis!)
+const RotatingStarSVG = React.memo(function RotatingStarSVG({ size = 14, color = '#fffbe6' }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className="block">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className="block relative z-10">
       <path
         d="M12 0 L14.4 9.6 L24 12 L14.4 14.4 L12 24 L9.6 14.4 L0 12 L9.6 9.6 Z"
         fill={color}
       />
     </svg>
   );
-}
+});
+
+// Pure GPU-composited starlight flare (pre-baked radial glow halo — zero CSS drop-shadow repaint lag on mobile!)
+const TwinkleStarFlare = React.memo(function TwinkleStarFlare({
+  size = 14,
+  className = '',
+  dur = 3.2,
+  delay = 0,
+  alt = false,
+}) {
+  return (
+    <span
+      className={`pointer-events-none absolute z-10 inline-flex items-center justify-center ${className}`}
+      style={{
+        width: size,
+        height: size,
+        willChange: 'transform, opacity',
+        transform: 'translate3d(0, 0, 0)',
+        animation: `${alt ? 'd31-star-b' : 'd31-star-a'} ${dur}s ease-in-out ${delay}s infinite`,
+      }}
+    >
+      <span
+        aria-hidden="true"
+        className="absolute rounded-full pointer-events-none"
+        style={{
+          width: size * 2.2,
+          height: size * 2.2,
+          background:
+            'radial-gradient(circle, rgba(255,253,232,0.85) 0%, rgba(255,220,100,0.34) 38%, transparent 72%)',
+        }}
+      />
+      <RotatingStarSVG size={size} color="#fffef5" />
+    </span>
+  );
+});
 
 // 6 ultra-refined metallic collector's editions (zero basic flat colors!) cycled by tapping the final card
 const LUXURY_CARD_PALETTES = [
@@ -497,10 +570,13 @@ const LUXURY_CARD_PALETTES = [
 
 // Living 24K Gold Display surface — continuously evolving ripples, drifting light pools & live crossfading patterns!
 
-function GoldenCardFoilPattern({ variant = 'front' }) {
+const GoldenCardFoilPattern = React.memo(function GoldenCardFoilPattern({ variant = 'front' }) {
   const isFront = variant === 'front';
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden z-0 rounded-3xl">
+    <div
+      className="pointer-events-none absolute inset-0 overflow-hidden z-0 rounded-3xl"
+      style={{ contain: 'layout paint style', transform: 'translate3d(0, 0, 0)' }}
+    >
       {/* Fine brushed gold satin base grain */}
       <div
         className="absolute inset-0"
@@ -510,11 +586,13 @@ function GoldenCardFoilPattern({ variant = 'front' }) {
         }}
       />
 
-      {/* Drifting liquid-gold aurora glow pools (alive shifting lighting!) */}
+      {/* Drifting liquid-gold aurora glow pools (pure GPU transform layers!) */}
       <div
         className="absolute -left-16 -top-12 w-56 h-56 rounded-full"
         style={{
           background: 'radial-gradient(circle, rgba(255,254,230,0.62) 0%, rgba(255,228,105,0.22) 48%, transparent 74%)',
+          willChange: 'transform',
+          transform: 'translate3d(0, 0, 0)',
           animation: 'd31-aura-a 9s ease-in-out infinite',
         }}
       />
@@ -522,6 +600,8 @@ function GoldenCardFoilPattern({ variant = 'front' }) {
         className="absolute -right-16 -bottom-12 w-60 h-60 rounded-full"
         style={{
           background: 'radial-gradient(circle, rgba(255,248,200,0.5) 0%, rgba(217,138,14,0.26) 46%, transparent 74%)',
+          willChange: 'transform',
+          transform: 'translate3d(0, 0, 0)',
           animation: 'd31-aura-b 11s ease-in-out infinite',
         }}
       />
@@ -533,6 +613,8 @@ function GoldenCardFoilPattern({ variant = 'front' }) {
         style={{
           background:
             'linear-gradient(128deg, rgba(255,254,235,0.34) 0%, transparent 32%, rgba(168,98,8,0.14) 32.6%, rgba(255,244,175,0.24) 60%, rgba(132,70,4,0.14) 60.6%, rgba(255,250,210,0.28) 100%)',
+          willChange: 'opacity',
+          transform: 'translate3d(0, 0, 0)',
           animation: 'd31-live-cycle-1 18s ease-in-out infinite',
         }}
       />
@@ -542,7 +624,11 @@ function GoldenCardFoilPattern({ variant = 'front' }) {
         viewBox="0 0 300 400"
         preserveAspectRatio="none"
         className="absolute inset-0 w-full h-full"
-        style={{ animation: 'd31-live-cycle-2 18s ease-in-out infinite' }}
+        style={{
+          willChange: 'opacity',
+          transform: 'translate3d(0, 0, 0)',
+          animation: 'd31-live-cycle-2 18s ease-in-out infinite',
+        }}
       >
         <path d="M -20,120 C 70,30 200,220 324,80" fill="none" stroke="rgba(255,253,232,0.52)" strokeWidth="2.2" />
         <path d="M -20,210 C 80,120 210,290 324,180" fill="none" stroke="rgba(255,253,232,0.36)" strokeWidth="1.4" />
@@ -550,19 +636,24 @@ function GoldenCardFoilPattern({ variant = 'front' }) {
         <path d="M -20,60 C 90,150 200,10 324,110" fill="none" stroke="rgba(146,84,6,0.18)" strokeWidth="1.2" />
       </svg>
 
-      {/* Live Layer 3: Expanding Golden Concentric Ripple Rings radiating from center */}
+      {/* Live Layer 3: Expanding Golden Concentric Ripple Rings (no blurred box-shadow scaling = butter smooth!) */}
       <div
         className="absolute inset-0"
-        style={{ animation: 'd31-live-cycle-3 18s ease-in-out infinite' }}
+        style={{
+          willChange: 'opacity',
+          transform: 'translate3d(0, 0, 0)',
+          animation: 'd31-live-cycle-3 18s ease-in-out infinite',
+        }}
       >
         {[0, 1.5, 3.0, 4.5].map((delay, i) => (
           <span
             key={i}
-            className="absolute left-1/2 top-[52%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#fffbe6]/70"
+            className="absolute left-1/2 top-[52%] rounded-full border-[1.5px] border-[#fffbe6]/75"
             style={{
               width: '48px',
               height: '48px',
-              boxShadow: '0 0 12px rgba(255,250,210,0.45)',
+              willChange: 'transform, opacity',
+              transform: 'translate3d(-50%, -50%, 0) scale(0.6)',
               animation: `d31-ripple-wave 6s ease-out ${delay}s infinite`,
             }}
           />
@@ -574,7 +665,11 @@ function GoldenCardFoilPattern({ variant = 'front' }) {
         viewBox="0 0 300 400"
         preserveAspectRatio="none"
         className="absolute inset-0 w-full h-full"
-        style={{ animation: 'd31-live-cycle-4 18s ease-in-out infinite' }}
+        style={{
+          willChange: 'opacity',
+          transform: 'translate3d(0, 0, 0)',
+          animation: 'd31-live-cycle-4 18s ease-in-out infinite',
+        }}
       >
         <defs>
           <pattern id={`d31LiveDiam-${variant}`} width="40" height="40" patternUnits="userSpaceOnUse">
@@ -588,11 +683,13 @@ function GoldenCardFoilPattern({ variant = 'front' }) {
       {/* Subtle ambient light glint sweeping across the living surface */}
       <div
         style={{
+          willChange: 'transform',
+          transform: 'translate3d(-140%, 0, 0) skewX(-22deg)',
           animation: 'd31-gold-foil-sheen 6.2s ease-in-out infinite',
           background:
             'linear-gradient(90deg, transparent 0%, rgba(255,255,240,0.34) 50%, transparent 100%)',
         }}
-        className="absolute inset-y-0 w-24"
+        className="absolute inset-y-0 left-0 w-24"
       />
 
       {/* Luminous warm halo directly behind the centerpiece 2027 */}
@@ -616,10 +713,10 @@ function GoldenCardFoilPattern({ variant = 'front' }) {
       />
     </div>
   );
-}
+});
 
-// Real 3D extruded Gandhi Key (stacks original GoldenKey layers along Z so edge-on view shows a thick solid golden blade!)
-function GoldenKey3D({ size = 92, isInserted = false }) {
+// Real 3D extruded Gandhi Key (memoized — stacks original GoldenKey layers along Z!)
+const GoldenKey3D = React.memo(function GoldenKey3D({ size = 92, isInserted = false }) {
   const layers = [
     { z: -3.2, filter: 'brightness(0.58) saturate(1.15)' },
     { z: -1.6, filter: 'brightness(0.74) saturate(1.1)' },
@@ -645,7 +742,7 @@ function GoldenKey3D({ size = 92, isInserted = false }) {
       ))}
     </div>
   );
-}
+});
 
 export default function Dec31FinalEnding({
   isOpen,
@@ -912,18 +1009,22 @@ export default function Dec31FinalEnding({
     }
   };
 
-  // Periodic gentle celebratory confetti shimmer + soft distant firework pop (respects mute toggle!)
+  // Periodic gentle celebratory confetti shimmer + soft distant firework pop (pauses when tab is hidden!)
   useEffect(() => {
     if (!isOpen || stage !== 'card') return undefined;
+    const isMobile = window.innerWidth < 640;
     const iv = setInterval(() => {
+      if (document.hidden) return;
       try {
         confetti({
-          particleCount: 24,
+          particleCount: isMobile ? 16 : 24,
           angle: 60 + Math.random() * 60,
-          spread: 72,
-          startVelocity: 26,
+          spread: 70,
+          startVelocity: isMobile ? 22 : 26,
+          ticks: 135,
           origin: { x: 0.15 + Math.random() * 0.7, y: 0.28 },
           colors: ['#fffbeb', '#fef08a', '#fde047', '#f59e0b', '#d97706', '#ffffff'],
+          disableForReducedMotion: true,
           zIndex: 640,
         });
         playSoftCelebrationPop();
@@ -932,40 +1033,66 @@ export default function Dec31FinalEnding({
     return () => clearInterval(iv);
   }, [isOpen, stage]);
 
-  // Smooth 60fps inertia physics for the spinning New Year card (drag hard -> keeps spinning!)
+  // On-demand 60fps inertia physics for the spinning New Year card (0% idle CPU/GPU when card is resting!)
+  const spinRafRef = useRef(0);
+  const spinLastTsRef = useRef(0);
+
+  const applySpinVisuals = () => {
+    const el = spinCardElRef.current;
+    if (!el) return;
+    const angle = spinAngleRef.current;
+    const rad = (angle * Math.PI) / 180;
+    const facing = Math.abs(Math.cos(rad));
+    // Pure GPU opacity dark shading overlay (replaces expensive CSS filter: brightness() repaint!)
+    const shadeOp = ((1 - facing) * 0.34).toFixed(3);
+    const sheenShift = (Math.sin(rad) * 180).toFixed(1);
+    const sheenOp = Math.min(1, Math.abs(Math.sin(rad)) * 1.5).toFixed(2);
+    el.style.transform = `translate3d(0, 0, 0) rotateY(${angle.toFixed(2)}deg)`;
+    el.style.setProperty('--gold-shade-op', shadeOp);
+    el.style.setProperty('--gold-sheen-x', `${sheenShift}%`);
+    el.style.setProperty('--gold-sheen-op', sheenOp);
+  };
+
+  const stopSpinLoop = () => {
+    if (spinRafRef.current) {
+      cancelAnimationFrame(spinRafRef.current);
+      spinRafRef.current = 0;
+    }
+  };
+
+  const runSpinFrame = (ts) => {
+    const dt = Math.min(0.05, Math.max(0.001, (ts - spinLastTsRef.current) / 1000));
+    spinLastTsRef.current = ts;
+
+    if (!spinDragRef.current.active) {
+      spinAngleRef.current += spinVelRef.current * dt;
+      // Silky natural air-friction coast-down
+      spinVelRef.current *= Math.exp(-dt * 1.45);
+      if (Math.abs(spinVelRef.current) < 0.8) spinVelRef.current = 0;
+    }
+
+    applySpinVisuals();
+
+    if (spinDragRef.current.active || Math.abs(spinVelRef.current) > 0) {
+      spinRafRef.current = requestAnimationFrame(runSpinFrame);
+    } else {
+      spinRafRef.current = 0;
+    }
+  };
+
+  const startSpinLoop = () => {
+    if (spinRafRef.current) return;
+    spinLastTsRef.current = performance.now();
+    spinRafRef.current = requestAnimationFrame(runSpinFrame);
+  };
+
   useEffect(() => {
-    if (stage !== 'card') return undefined;
-    let rafId = 0;
-    let lastTs = performance.now();
-
-    const tick = (ts) => {
-      const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
-      lastTs = ts;
-
-      if (!spinDragRef.current.active) {
-        spinAngleRef.current += spinVelRef.current * dt;
-        // Silky natural air-friction coast-down
-        spinVelRef.current *= Math.exp(-dt * 1.45);
-        if (Math.abs(spinVelRef.current) < 0.8) spinVelRef.current = 0;
-      }
-
-      if (spinCardElRef.current) {
-        const angle = spinAngleRef.current;
-        const rad = (angle * Math.PI) / 180;
-        const facing = Math.abs(Math.cos(rad));
-        const brightness = (0.7 + facing * 0.34).toFixed(3);
-        const sheenShift = (Math.sin(rad) * 180).toFixed(1);
-        const sheenOp = Math.min(1, Math.abs(Math.sin(rad)) * 1.6).toFixed(2);
-        spinCardElRef.current.style.transform = `rotateY(${angle.toFixed(2)}deg)`;
-        spinCardElRef.current.style.setProperty('--gold-bright', brightness);
-        spinCardElRef.current.style.setProperty('--gold-sheen-x', `${sheenShift}%`);
-        spinCardElRef.current.style.setProperty('--gold-sheen-op', sheenOp);
-      }
-      rafId = requestAnimationFrame(tick);
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
+    if (stage !== 'card') {
+      stopSpinLoop();
+      return undefined;
+    }
+    applySpinVisuals();
+    return stopSpinLoop;
   }, [stage]);
 
   // NO double-tap clue! First tap simply shows "Door Locked"; user discovers double-tap!
@@ -989,6 +1116,7 @@ export default function Dec31FinalEnding({
     spinDragRef.current = { active: true, lastX: e.clientX, lastTs: performance.now() };
     cardTapStartRef.current = { x: e.clientX, y: e.clientY, moved: false };
     spinVelRef.current = 0;
+    startSpinLoop();
   };
   const handleCardPointerMove = (e) => {
     if (!spinDragRef.current.active) return;
@@ -1019,11 +1147,13 @@ export default function Dec31FinalEnding({
       if (navigator.vibrate) navigator.vibrate(14);
       try {
         confetti({
-          particleCount: 20,
-          spread: 72,
+          particleCount: window.innerWidth < 640 ? 14 : 20,
+          spread: 70,
           startVelocity: 24,
+          ticks: 110,
           origin: { y: 0.52 },
           colors: ['#ffffff', '#fef08a', '#f9a8d4', '#a7f3d0', '#c4b5fd', '#bae6fd'],
+          disableForReducedMotion: true,
           zIndex: 640,
         });
       } catch {}
@@ -1109,21 +1239,21 @@ export default function Dec31FinalEnding({
               70%      { transform: translate3d(-3px, 0, 0); }
             }
             @keyframes d31-beam-l {
-              0%, 100% { transform: rotate(-28deg); opacity: 0.36; }
-              50%      { transform: rotate(16deg); opacity: 0.68; }
+              0%, 100% { transform: translate3d(0, 0, 0) rotate(-28deg); opacity: 0.36; }
+              50%      { transform: translate3d(0, 0, 0) rotate(16deg); opacity: 0.68; }
             }
             @keyframes d31-beam-r {
-              0%, 100% { transform: rotate(28deg); opacity: 0.36; }
-              50%      { transform: rotate(-16deg); opacity: 0.68; }
+              0%, 100% { transform: translate3d(0, 0, 0) rotate(28deg); opacity: 0.36; }
+              50%      { transform: translate3d(0, 0, 0) rotate(-16deg); opacity: 0.68; }
             }
             @keyframes d31-sparkle {
-              0%, 100% { transform: scale(0.7); opacity: 0.2; }
-              50%      { transform: scale(1.3) translate3d(0, -8px, 0); opacity: 0.95; }
+              0%, 100% { transform: translate3d(0, 0, 0) scale(0.7); opacity: 0.2; }
+              50%      { transform: translate3d(0, -8px, 0) scale(1.25); opacity: 0.95; }
             }
             @keyframes d31-gold-foil-sheen {
-              0%   { transform: translateX(-140%) skewX(-22deg); }
-              45%  { transform: translateX(220%) skewX(-22deg); }
-              100% { transform: translateX(220%) skewX(-22deg); }
+              0%   { transform: translate3d(-140%, 0, 0) skewX(-22deg); }
+              45%  { transform: translate3d(420%, 0, 0) skewX(-22deg); }
+              100% { transform: translate3d(420%, 0, 0) skewX(-22deg); }
             }
             @keyframes d31-ember-rise {
               0%   { transform: translate3d(0, 0, 0) scale(0.6); opacity: 0; }
@@ -1145,8 +1275,32 @@ export default function Dec31FinalEnding({
               50%      { transform: translate3d(-125px, -175px, 0) scale(1.18); }
             }
             @keyframes d31-ripple-wave {
-              0%   { transform: translate(-50%, -50%) scale(0.6); opacity: 0.65; }
-              100% { transform: translate(-50%, -50%) scale(5.6); opacity: 0; }
+              0%   { transform: translate3d(-50%, -50%, 0) scale(0.6); opacity: 0.65; }
+              100% { transform: translate3d(-50%, -50%, 0) scale(5.4); opacity: 0; }
+            }
+            @keyframes d31-star-a {
+              0%, 100% { transform: translate3d(0, 0, 0) scale(0.55) rotate(-6deg); opacity: 0.18; }
+              28%      { transform: translate3d(0, 0, 0) scale(1.24) rotate(8deg); opacity: 1; }
+              55%      { transform: translate3d(0, 0, 0) scale(0.72) rotate(-4deg); opacity: 0.25; }
+              78%      { transform: translate3d(0, 0, 0) scale(1.06) rotate(5deg); opacity: 0.78; }
+            }
+            @keyframes d31-star-b {
+              0%, 100% { transform: translate3d(0, 0, 0) scale(0.6) rotate(6deg); opacity: 0.2; }
+              32%      { transform: translate3d(0, 0, 0) scale(1.2) rotate(-7deg); opacity: 0.96; }
+              58%      { transform: translate3d(0, 0, 0) scale(0.75) rotate(4deg); opacity: 0.24; }
+              80%      { transform: translate3d(0, 0, 0) scale(1.05) rotate(-5deg); opacity: 0.74; }
+            }
+            @keyframes d31-title-breathe {
+              0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+              50%      { transform: translate3d(0, 0, 0) scale(1.045); }
+            }
+            @keyframes d31-year-pulse {
+              0%, 100% { opacity: 0.92; }
+              50%      { opacity: 1; }
+            }
+            @keyframes d31-share-breathe {
+              0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+              50%      { transform: translate3d(0, 0, 0) scale(1.08); }
             }
             @keyframes d31-live-cycle-1 {
               0%, 22%  { opacity: 1; }
@@ -1181,7 +1335,12 @@ export default function Dec31FinalEnding({
               onDoubleClick={() => hasKey && stage === 'locked' && startUnlockAndZoom(true)}
               animate={isDoorOpen ? { scale: 5.4 } : { scale: 1 }}
               transition={isDoorOpen ? { duration: 3.25, ease: [0.4, 0.02, 0.25, 1] } : { duration: 0.2 }}
-              style={{ perspective: '1300px', transformOrigin: '50% 51%' }}
+              style={{
+                perspective: '1300px',
+                transformOrigin: '50% 51%',
+                willChange: isDoorOpen ? 'transform' : 'auto',
+                transform: 'translate3d(0, 0, 0)',
+              }}
               className={`absolute inset-0 bg-[#040305] flex items-center justify-center overflow-hidden ${
                 hasKey && stage === 'locked' ? 'cursor-pointer' : 'pointer-events-none'
               }`}
@@ -1963,177 +2122,200 @@ export default function Dec31FinalEnding({
               transition={{ duration: 0.9, ease: 'easeOut' }}
               style={{
                 background: activePalette.backdrop,
-                transition: 'background 0.9s ease',
+                transition: 'background 0.7s ease',
+                paddingTop: 'max(0.75rem, env(safe-area-inset-top))',
+                paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))',
+                paddingLeft: 'max(1rem, env(safe-area-inset-left))',
+                paddingRight: 'max(1rem, env(safe-area-inset-right))',
               }}
-              className="absolute inset-0 flex flex-col items-center justify-center px-5 overflow-hidden"
+              className="absolute inset-0 h-[100dvh] w-full flex flex-col items-center justify-center overflow-hidden"
             >
-              {/* All-Golden Sweeping Disco Light Beams across the entire screen */}
+              {/* All-Golden Sweeping Disco Light Beams across the entire screen (GPU-promoted layers!) */}
               <div
                 style={{
                   transformOrigin: 'top center',
+                  willChange: 'transform, opacity',
+                  backfaceVisibility: 'hidden',
+                  WebkitBackfaceVisibility: 'hidden',
                   animation: 'd31-beam-l 3.4s ease-in-out infinite',
                   background:
                     'linear-gradient(180deg, rgba(254, 240, 138, 0.46) 0%, rgba(245, 158, 11, 0.24) 52%, transparent 100%)',
                   clipPath: 'polygon(40% 0%, 60% 0%, 100% 100%, 0% 100%)',
                 }}
-                className="pointer-events-none absolute -top-6 left-[4%] w-72 h-[112vh]"
+                className="pointer-events-none absolute -top-6 left-[2%] sm:left-[4%] w-[44vw] max-w-[290px] h-[112dvh]"
               />
               <div
                 style={{
                   transformOrigin: 'top center',
+                  willChange: 'transform, opacity',
+                  backfaceVisibility: 'hidden',
+                  WebkitBackfaceVisibility: 'hidden',
                   animation: 'd31-beam-r 2.9s ease-in-out infinite',
                   background:
                     'linear-gradient(180deg, rgba(255, 251, 235, 0.44) 0%, rgba(217, 119, 6, 0.24) 52%, transparent 100%)',
                   clipPath: 'polygon(40% 0%, 60% 0%, 100% 100%, 0% 100%)',
                 }}
-                className="pointer-events-none absolute -top-6 right-[4%] w-72 h-[112vh]"
+                className="pointer-events-none absolute -top-6 right-[2%] sm:right-[4%] w-[44vw] max-w-[290px] h-[112dvh]"
               />
               <div
                 style={{
                   transformOrigin: 'bottom center',
+                  willChange: 'transform, opacity',
+                  backfaceVisibility: 'hidden',
+                  WebkitBackfaceVisibility: 'hidden',
                   animation: 'd31-beam-l 4.6s ease-in-out infinite reverse',
                   background:
                     'linear-gradient(0deg, rgba(253, 224, 71, 0.34) 0%, rgba(180, 83, 9, 0.16) 48%, transparent 100%)',
                   clipPath: 'polygon(0% 0%, 100% 0%, 62% 100%, 38% 100%)',
                 }}
-                className="pointer-events-none absolute -bottom-6 left-[18%] w-64 h-[85vh]"
+                className="pointer-events-none absolute -bottom-6 left-[12%] sm:left-[18%] w-[40vw] max-w-[260px] h-[85dvh]"
               />
               <div
                 style={{
                   transformOrigin: 'bottom center',
+                  willChange: 'transform, opacity',
+                  backfaceVisibility: 'hidden',
+                  WebkitBackfaceVisibility: 'hidden',
                   animation: 'd31-beam-r 4.2s ease-in-out infinite reverse',
                   background:
                     'linear-gradient(0deg, rgba(254, 243, 199, 0.32) 0%, rgba(245, 158, 11, 0.16) 48%, transparent 100%)',
                   clipPath: 'polygon(0% 0%, 100% 0%, 62% 100%, 38% 100%)',
                 }}
-                className="pointer-events-none absolute -bottom-6 right-[18%] w-64 h-[85vh]"
+                className="pointer-events-none absolute -bottom-6 right-[12%] sm:right-[18%] w-[40vw] max-w-[260px] h-[85dvh]"
               />
 
               {/* Dynamic metallic aura halo glowing behind the New Year 2027 card */}
               <div
-                className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[92vw] max-w-[440px] aspect-square rounded-full"
+                className="pointer-events-none absolute left-1/2 top-1/2 w-[92vw] max-w-[480px] aspect-square rounded-full"
                 style={{
                   background: activePalette.halo,
-                  transition: 'background 0.9s ease',
+                  contain: 'layout paint style',
+                  transform: 'translate3d(-50%, -50%, 0)',
+                  transition: 'background 0.7s ease',
                 }}
               />
 
-              {/* Sparkling Disco Dots */}
-              <div className="absolute inset-0 pointer-events-none overflow-hidden">
-                {sparkles.map((sp) => (
-                  <span
-                    key={sp.id}
-                    style={{
-                      left: sp.left,
-                      top: sp.top,
-                      width: sp.size,
-                      height: sp.size,
-                      backgroundColor: sp.color,
-                      boxShadow: `0 0 10px ${sp.color}`,
-                      animation: `d31-sparkle ${sp.dur} ease-in-out ${sp.delay} infinite`,
-                    }}
-                    className="absolute rounded-full"
-                  />
-                ))}
+              {/* Sparkling Disco Dots (soft pre-baked radial-gradient sprites — ZERO box-shadow lag!) */}
+              <div
+                className="absolute inset-0 pointer-events-none overflow-hidden"
+                style={{ contain: 'layout paint style' }}
+              >
+                {sparkles.map((sp) => {
+                  const sprite = sp.size * 3.4;
+                  return (
+                    <span
+                      key={sp.id}
+                      style={{
+                        left: sp.left,
+                        top: sp.top,
+                        width: sprite,
+                        height: sprite,
+                        background: `radial-gradient(circle, ${sp.color} 0%, ${sp.color}80 28%, transparent 72%)`,
+                        willChange: 'transform, opacity',
+                        transform: 'translate3d(0, 0, 0)',
+                        animation: `d31-sparkle ${sp.dur} ease-in-out ${sp.delay} infinite`,
+                      }}
+                      className="absolute rounded-full"
+                    />
+                  );
+                })}
               </div>
 
-              {/* 3D Card enters glowing out of the golden light — NO Close button, this is the final disco celebration! */}
+              {/* 3D Card enters glowing out of the golden light — responsive across every phone, landscape, tablet & desktop! */}
               <motion.div
-                initial={{ scale: 0.84, opacity: 0 }}
+                initial={{ scale: 0.86, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                transition={{ duration: 0.95, ease: [0.22, 0.85, 0.32, 1] }}
-                style={{ perspective: '1200px' }}
+                transition={{ duration: 0.85, ease: [0.22, 0.85, 0.32, 1] }}
+                style={{
+                  perspective: '1200px',
+                  WebkitPerspective: '1200px',
+                  WebkitTapHighlightColor: 'transparent',
+                }}
                 onPointerDown={handleCardPointerDown}
                 onPointerMove={handleCardPointerMove}
                 onPointerUp={handleCardPointerUp}
                 onPointerCancel={handleCardPointerUp}
                 onPointerLeave={handleCardPointerUp}
-                className="relative z-20 pt-4 w-full max-w-[400px] flex justify-center cursor-grab active:cursor-grabbing touch-none"
+                className="relative z-20 w-full flex items-center justify-center cursor-grab active:cursor-grabbing touch-none"
               >
                 <div
                   ref={spinCardElRef}
-                  style={{ transformStyle: 'preserve-3d', willChange: 'transform' }}
-                  className="relative w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px]"
+                  style={{
+                    width: 'min(85vw, 360px, calc(78dvh * 0.75))',
+                    transformStyle: 'preserve-3d',
+                    WebkitTransformStyle: 'preserve-3d',
+                    willChange: 'transform',
+                    transform: 'translate3d(0, 0, 0) rotateY(0deg)',
+                  }}
+                  className="relative aspect-[3/4]"
                 >
                   {/* ===== FRONT FACE: PURE FLOATING LUXURY 2027 CARD (NO TOP ANCHOR TABS!) ===== */}
                   <div
-                    style={{ backfaceVisibility: 'hidden' }}
+                    style={{
+                      backfaceVisibility: 'hidden',
+                      WebkitBackfaceVisibility: 'hidden',
+                      transform: 'translate3d(0, 0, 0)',
+                    }}
                     className="absolute inset-0"
                   >
                     <div
                       style={{
                         background: activePalette.bg,
                         borderColor: activePalette.border,
-                        filter: 'brightness(var(--gold-bright, 1))',
                         boxShadow: activePalette.glow,
-                        transition: 'background 0.85s ease, border-color 0.85s ease, box-shadow 0.85s ease',
+                        contain: 'layout paint style',
+                        transition: 'border-color 0.65s ease',
                       }}
-                      className="w-full h-full rounded-3xl border-2 flex flex-col items-center justify-between relative z-20 p-6 text-center overflow-hidden"
+                      className="w-full h-full rounded-3xl border-2 flex flex-col items-center justify-between relative z-20 p-5 sm:p-6 text-center overflow-hidden"
                     >
+                      {/* Pure GPU opacity shading overlay when spinning edge-on (replaces costly filter: brightness()!) */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 rounded-3xl bg-black z-30"
+                        style={{ opacity: 'var(--gold-shade-op, 0)' }}
+                      />
+
                       {/* Tap-triggered bright crystalline shimmer flash */}
                       {tapShimmer && (
                         <motion.div
                           initial={{ opacity: 0.72 }}
                           animate={{ opacity: 0 }}
-                          transition={{ duration: 0.6, ease: 'easeOut' }}
+                          transition={{ duration: 0.55, ease: 'easeOut' }}
                           className="pointer-events-none absolute inset-0 z-30"
                           style={{
                             background: 'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.95) 0%, rgba(255,250,210,0.4) 45%, transparent 78%)',
                           }}
                         />
                       )}
-                      <GoldenCardFoilPattern idPrefix="front" variant="front" />
+                      <GoldenCardFoilPattern variant="front" />
 
                       {/* Subtle sweeping light reflection only while rotating */}
                       <div
                         style={{
-                          transform: 'translateX(var(--gold-sheen-x, 145%)) skewX(-22deg)',
+                          transform: 'translate3d(var(--gold-sheen-x, 145%), 0, 0) skewX(-22deg)',
                           background:
                             'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.34) 50%, transparent 100%)',
                           opacity: 'var(--gold-sheen-op, 0)',
                         }}
-                        className="pointer-events-none absolute inset-y-0 w-24 z-10"
+                        className="pointer-events-none absolute inset-y-0 left-0 w-24 z-10"
                       />
 
-                      {/* Natural organic starlight flares (soft breathing twinkle & micro-sway — no robotic pinwheel spin!) */}
-                      {[
-                        { pos: 'top-8 left-6', s: 17, dur: 2.9, delay: 0.0 },
-                        { pos: 'top-28 right-6', s: 12, dur: 3.7, delay: 1.1 },
-                        { pos: 'bottom-16 left-7', s: 14, dur: 4.1, delay: 0.6 },
-                        { pos: 'bottom-16 right-7', s: 16, dur: 3.3, delay: 1.8 },
-                      ].map((st, idx) => (
-                        <motion.span
-                          key={idx}
-                          style={{
-                            filter: 'drop-shadow(0 0 8px rgba(255,253,232,0.95)) drop-shadow(0 0 14px rgba(255,220,100,0.55))',
-                          }}
-                          animate={{
-                            opacity: [0.18, 1, 0.25, 0.78, 0.18],
-                            scale: [0.55, 1.28, 0.72, 1.08, 0.55],
-                            rotate: idx % 2 === 0 ? [-6, 8, -4, 5, -6] : [6, -7, 4, -5, 6],
-                          }}
-                          transition={{
-                            repeat: Infinity,
-                            duration: st.dur,
-                            delay: st.delay,
-                            ease: 'easeInOut',
-                          }}
-                          className={`pointer-events-none absolute ${st.pos} z-10 inline-flex`}
-                        >
-                          <RotatingStarSVG size={st.s} color="#fffef5" />
-                        </motion.span>
-                      ))}
+                      {/* Pure GPU natural organic starlight flares (zero drop-shadow repaint lag!) */}
+                      <TwinkleStarFlare className="top-8 left-6" size={17} dur={2.9} delay={0.0} />
+                      <TwinkleStarFlare className="top-28 right-6" size={12} dur={3.7} delay={1.1} alt />
+                      <TwinkleStarFlare className="bottom-16 left-7" size={14} dur={4.1} delay={0.6} />
+                      <TwinkleStarFlare className="bottom-16 right-7" size={16} dur={3.3} delay={1.8} alt />
 
-                      <div className="flex flex-col items-center gap-1 w-full mt-5 z-20">
+                      <div className="flex flex-col items-center gap-1 w-full mt-4 sm:mt-5 z-20">
                         <h1
-                          style={{ color: activePalette.ink, transition: 'color 0.8s ease' }}
-                          className="text-2xl sm:text-3xl font-black leading-none tracking-tight drop-shadow-[0_1px_0_rgba(255,255,255,0.5)]"
+                          style={{ color: activePalette.ink, transition: 'color 0.65s ease' }}
+                          className="text-[clamp(1.45rem,6.5vw,1.95rem)] font-black leading-none tracking-tight drop-shadow-[0_1px_0_rgba(255,255,255,0.5)]"
                         >
                           CONGRATS!
                         </h1>
                         <p
-                          style={{ color: activePalette.sub, transition: 'color 0.8s ease' }}
-                          className="font-bold text-[9px] sm:text-[10px] uppercase tracking-[0.22em] mt-1"
+                          style={{ color: activePalette.sub, transition: 'color 0.65s ease' }}
+                          className="font-bold text-[clamp(0.54rem,2.4vw,0.65rem)] uppercase tracking-[0.22em] mt-1"
                         >
                           You successfully reached
                         </p>
@@ -2149,6 +2331,7 @@ export default function Dec31FinalEnding({
                           handleShareButtonTap();
                         }}
                         aria-label="Share New Year 2027 card"
+                        style={{ WebkitTapHighlightColor: 'transparent' }}
                         className="absolute top-2.5 right-2.5 z-50 w-12 h-12 flex items-center justify-center cursor-pointer focus:outline-none touch-manipulation active:scale-90 transition-transform"
                       >
                         <AnimatePresence>
@@ -2158,24 +2341,34 @@ export default function Dec31FinalEnding({
                               animate={
                                 isShareSpinning
                                   ? { opacity: 1, rotate: 360, scale: [1, 1.24, 1] }
-                                  : { opacity: 1, rotate: 0, scale: [1, 1.08, 1] }
+                                  : { opacity: 1, rotate: 0, scale: 1 }
                               }
                               exit={{ opacity: 0, scale: 0.5 }}
                               transition={
                                 isShareSpinning
                                   ? { duration: 0.72, ease: 'easeInOut' }
-                                  : {
-                                      opacity: { duration: 0.45 },
-                                      scale: { repeat: Infinity, duration: 2.6, ease: 'easeInOut' },
-                                    }
+                                  : { duration: 0.42 }
                               }
-                              style={{
-                                filter:
-                                  'drop-shadow(0 0 8px rgba(255,253,230,0.95)) drop-shadow(0 2px 5px rgba(92,42,2,0.5))',
-                              }}
-                              className="inline-flex items-center justify-center"
+                              className="inline-flex items-center justify-center relative"
                             >
-                              <Send size={19} className="text-[#fff9d6]" fill="rgba(255,245,180,0.35)" strokeWidth={2.2} />
+                              <span
+                                aria-hidden="true"
+                                className="absolute w-9 h-9 rounded-full pointer-events-none"
+                                style={{
+                                  background:
+                                    'radial-gradient(circle, rgba(255,253,230,0.65) 0%, rgba(255,220,100,0.22) 45%, transparent 72%)',
+                                }}
+                              />
+                              <span
+                                className="relative z-10 inline-flex"
+                                style={
+                                  isShareSpinning
+                                    ? undefined
+                                    : { animation: 'd31-share-breathe 2.6s ease-in-out infinite', willChange: 'transform' }
+                                }
+                              >
+                                <Send size={19} className="text-[#fff9d6]" fill="rgba(255,245,180,0.35)" strokeWidth={2.2} />
+                              </span>
                             </motion.span>
                           )}
                         </AnimatePresence>
@@ -2187,32 +2380,34 @@ export default function Dec31FinalEnding({
                         </div>
                       )}
 
-                      <motion.div
+                      <div
                         className="flex flex-col items-center justify-center w-full my-auto z-20"
-                        animate={{ scale: [1, 1.045, 1] }}
-                        transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}
+                        style={{
+                          willChange: 'transform',
+                          animation: 'd31-title-breathe 2.4s ease-in-out infinite',
+                        }}
                       >
                         <h1
-                          style={{ color: activePalette.ink, transition: 'color 0.8s ease' }}
-                          className="text-[2.5rem] sm:text-[3rem] font-black leading-[1] tracking-tighter drop-shadow-[0_1px_0_rgba(255,255,255,0.5)]"
+                          style={{ color: activePalette.ink, transition: 'color 0.65s ease' }}
+                          className="text-[clamp(2.1rem,9.8vw,3.1rem)] font-black leading-[1] tracking-tighter drop-shadow-[0_1px_0_rgba(255,255,255,0.5)]"
                         >
                           HAPPY<br />NEW YEAR
                         </h1>
-                        <motion.span
-                          className="text-4xl sm:text-5xl font-black mt-2 tracking-[0.14em] pl-[0.14em]"
-                          animate={{ opacity: [0.92, 1, 0.92] }}
-                          transition={{ repeat: Infinity, duration: 2.4, ease: 'easeInOut' }}
+                        <span
+                          className="text-[clamp(2.15rem,9.2vw,3.1rem)] font-black mt-2 tracking-[0.14em] pl-[0.14em]"
                           style={{
                             color: activePalette.year,
                             textShadow: activePalette.yearShadow,
-                            transition: 'color 0.8s ease, text-shadow 0.8s ease',
+                            willChange: 'opacity',
+                            animation: 'd31-year-pulse 2.4s ease-in-out infinite',
+                            transition: 'color 0.65s ease, text-shadow 0.65s ease',
                           }}
                         >
                           2027
-                        </motion.span>
-                      </motion.div>
+                        </span>
+                      </div>
 
-                      <div className="flex items-center justify-center gap-2 mb-5 z-20 opacity-55">
+                      <div className="flex items-center justify-center gap-2 mb-4 sm:mb-5 z-20 opacity-55">
                         <span className="h-px w-8" style={{ backgroundColor: activePalette.ink }} />
                         <span className="w-1.5 h-1.5 rotate-45" style={{ backgroundColor: activePalette.ink }} />
                         <span className="h-px w-8" style={{ backgroundColor: activePalette.ink }} />
@@ -2222,99 +2417,87 @@ export default function Dec31FinalEnding({
 
                   {/* ===== BACK FACE: PURE FLOATING LUXURY BLESSING CARD (NO TOP ANCHOR TABS!) ===== */}
                   <div
-                    style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
+                    style={{
+                      backfaceVisibility: 'hidden',
+                      WebkitBackfaceVisibility: 'hidden',
+                      transform: 'rotateY(180deg) translate3d(0, 0, 0)',
+                    }}
                     className="absolute inset-0"
                   >
                     <div
                       style={{
                         background: activePalette.bg,
                         borderColor: activePalette.border,
-                        filter: 'brightness(var(--gold-bright, 1))',
                         boxShadow: activePalette.glow,
-                        transition: 'background 0.85s ease, border-color 0.85s ease, box-shadow 0.85s ease',
+                        contain: 'layout paint style',
+                        transition: 'border-color 0.65s ease',
                       }}
-                      className="w-full h-full rounded-3xl border-2 flex flex-col items-center justify-between p-7 text-center relative z-20 overflow-hidden"
+                      className="w-full h-full rounded-3xl border-2 flex flex-col items-center justify-between p-5 sm:p-7 text-center relative z-20 overflow-hidden"
                     >
+                      {/* Pure GPU opacity shading overlay when spinning edge-on */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 rounded-3xl bg-black z-30"
+                        style={{ opacity: 'var(--gold-shade-op, 0)' }}
+                      />
+
                       {tapShimmer && (
                         <motion.div
                           initial={{ opacity: 0.72 }}
                           animate={{ opacity: 0 }}
-                          transition={{ duration: 0.6, ease: 'easeOut' }}
+                          transition={{ duration: 0.55, ease: 'easeOut' }}
                           className="pointer-events-none absolute inset-0 z-30"
                           style={{
                             background: 'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.95) 0%, rgba(255,250,210,0.4) 45%, transparent 78%)',
                           }}
                         />
                       )}
-                      <GoldenCardFoilPattern idPrefix="back" variant="back" />
+                      <GoldenCardFoilPattern variant="back" />
                       <div
                         style={{
-                          transform: 'translateX(var(--gold-sheen-x, 145%)) skewX(-22deg)',
+                          transform: 'translate3d(var(--gold-sheen-x, 145%), 0, 0) skewX(-22deg)',
                           background:
                             'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.34) 50%, transparent 100%)',
                           opacity: 'var(--gold-sheen-op, 0)',
                         }}
-                        className="pointer-events-none absolute inset-y-0 w-24 z-10"
+                        className="pointer-events-none absolute inset-y-0 left-0 w-24 z-10"
                       />
-                      {[
-                        { pos: 'top-7 left-7', s: 13, dur: 3.4, delay: 0.3 },
-                        { pos: 'bottom-7 right-7', s: 13, dur: 3.9, delay: 1.4 },
-                      ].map((st, idx) => (
-                        <motion.span
-                          key={idx}
-                          style={{
-                            filter: 'drop-shadow(0 0 7px rgba(255,253,232,0.92)) drop-shadow(0 0 12px rgba(255,220,100,0.5))',
-                          }}
-                          animate={{
-                            opacity: [0.2, 0.95, 0.25, 0.72, 0.2],
-                            scale: [0.6, 1.22, 0.75, 1.05, 0.6],
-                            rotate: idx % 2 === 0 ? [-5, 7, -4, 5, -5] : [5, -6, 4, -5, 5],
-                          }}
-                          transition={{
-                            repeat: Infinity,
-                            duration: st.dur,
-                            delay: st.delay,
-                            ease: 'easeInOut',
-                          }}
-                          className={`pointer-events-none absolute ${st.pos} z-10 inline-flex`}
-                        >
-                          <RotatingStarSVG size={st.s} color="#fffef5" />
-                        </motion.span>
-                      ))}
+                      <TwinkleStarFlare className="top-7 left-7" size={13} dur={3.4} delay={0.3} />
+                      <TwinkleStarFlare className="bottom-7 right-7" size={13} dur={3.9} delay={1.4} alt />
 
                       <span
-                        style={{ color: activePalette.sub, transition: 'color 0.8s ease' }}
-                        className="text-[10.5px] font-black tracking-[0.28em] uppercase mt-2 z-10"
+                        style={{ color: activePalette.sub, transition: 'color 0.65s ease' }}
+                        className="text-[clamp(0.58rem,2.4vw,0.68rem)] font-black tracking-[0.28em] uppercase mt-2 z-10"
                       >
                         January 1, 2027
                       </span>
 
                       <div className="flex flex-col items-center z-10">
                         <h2
-                          style={{ color: activePalette.ink, transition: 'color 0.8s ease' }}
-                          className="text-2xl font-black tracking-tight drop-shadow-[0_1px_0_rgba(255,255,255,0.4)]"
+                          style={{ color: activePalette.ink, transition: 'color 0.65s ease' }}
+                          className="text-[clamp(1.2rem,5.4vw,1.55rem)] font-black tracking-tight drop-shadow-[0_1px_0_rgba(255,255,255,0.4)]"
                         >
                           Happy New Year 2027
                         </h2>
                         <p
-                          style={{ color: activePalette.sub, transition: 'color 0.8s ease' }}
-                          className="mt-4 text-[13px] font-semibold leading-relaxed"
+                          style={{ color: activePalette.sub, transition: 'color 0.65s ease' }}
+                          className="mt-3 sm:mt-4 text-[clamp(0.7rem,3vw,0.82rem)] font-semibold leading-relaxed"
                         >
                           100 days complete! Wishing you endless joy, prosperity, and everything good in 2027.
                         </p>
                         <p
-                          style={{ color: activePalette.ink, transition: 'color 0.8s ease' }}
-                          className="mt-3 text-[12.5px] font-bold leading-relaxed"
+                          style={{ color: activePalette.ink, transition: 'color 0.65s ease' }}
+                          className="mt-2.5 sm:mt-3 text-[clamp(0.68rem,2.9vw,0.79rem)] font-bold leading-relaxed"
                         >
                           100 days calendar-a mudichadhuku romba nandri! 2027-a sandhoshama kondadunga. Ungalukku ella valamum serndhu, nalladhe nadakka ennoda manamarndha vaazhthukkal!
                         </p>
-                        <div className="my-5 h-px w-16 opacity-40" style={{ backgroundColor: activePalette.ink }} />
+                        <div className="my-3.5 sm:my-5 h-px w-16 opacity-40" style={{ backgroundColor: activePalette.ink }} />
                         <p
-                          className="text-[16.5px] font-black tracking-wide"
+                          className="text-[clamp(0.9rem,4vw,1.05rem)] font-black tracking-wide"
                           style={{
                             color: activePalette.year,
                             textShadow: activePalette.yearShadow,
-                            transition: 'color 0.8s ease, text-shadow 0.8s ease',
+                            transition: 'color 0.65s ease, text-shadow 0.65s ease',
                           }}
                         >
                           You are the final touch.
@@ -2322,8 +2505,8 @@ export default function Dec31FinalEnding({
                       </div>
 
                       <span
-                        style={{ color: activePalette.sub, transition: 'color 0.8s ease' }}
-                        className="text-[9.5px] font-extrabold tracking-[0.24em] uppercase z-10"
+                        style={{ color: activePalette.sub, transition: 'color 0.65s ease' }}
+                        className="text-[clamp(0.54rem,2.2vw,0.62rem)] font-extrabold tracking-[0.24em] uppercase z-10"
                       >
                         Welcome 2027
                       </span>
