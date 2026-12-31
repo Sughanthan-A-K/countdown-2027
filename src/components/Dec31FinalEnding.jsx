@@ -313,9 +313,9 @@ const DEFAULT_TURN_POSE = {
   hideInHole: true,
 };
 
-// Fresh modern luxury chronograph / geometric orbit pattern in mild matte-black etched gold
+// Completely redesigned luxury commemorative gold slab pattern (minimal geometric chevron rays + sleek matte-black emblem framing)
 function GoldenCardFoilPattern({ idPrefix = 'f', variant = 'front' }) {
-  const stripeId = `d31DiagEtch-${idPrefix}`;
+  const gradId = `d31SlabGrad-${idPrefix}`;
   return (
     <svg
       viewBox="0 0 300 400"
@@ -323,71 +323,45 @@ function GoldenCardFoilPattern({ idPrefix = 'f', variant = 'front' }) {
       className="pointer-events-none absolute inset-0 w-full h-full z-0"
     >
       <defs>
-        <pattern id={stripeId} width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <line x1="0" y1="0" x2="0" y2="10" stroke="rgba(18,10,2,0.14)" strokeWidth="1" />
-        </pattern>
+        <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="rgba(18,10,2,0.22)" />
+          <stop offset="100%" stopColor="rgba(18,10,2,0.06)" />
+        </linearGradient>
       </defs>
 
-      {/* Thin laser-etched vertical side bands (modern luxury metal card vibe) */}
-      <rect x="20" y="54" width="6" height="292" rx="3" fill={`url(#${stripeId})`} />
-      <rect x="274" y="54" width="6" height="292" rx="3" fill={`url(#${stripeId})`} />
-
-      {/* Crisp minimal celestial-chronograph intersecting orbit rings */}
-      <g fill="none" stroke="rgba(18,10,2,0.2)">
-        {variant === 'front' ? (
-          <>
-            <circle cx="255" cy="70" r="88" strokeWidth="1.0" />
-            <circle cx="255" cy="70" r="70" strokeWidth="0.65" strokeDasharray="2 5" />
-            <circle cx="45" cy="330" r="96" strokeWidth="1.0" />
-            <circle cx="45" cy="330" r="76" strokeWidth="0.65" strokeDasharray="2 5" />
-            {/* Thin orbital axis crosslines */}
-            <line x1="150" y1="24" x2="150" y2="54" strokeWidth="0.9" opacity="0.7" />
-            <line x1="150" y1="346" x2="150" y2="376" strokeWidth="0.9" opacity="0.7" />
-          </>
-        ) : (
-          <>
-            <circle cx="48" cy="68" r="82" strokeWidth="1.0" />
-            <circle cx="48" cy="68" r="64" strokeWidth="0.65" strokeDasharray="2 5" />
-            <circle cx="252" cy="332" r="90" strokeWidth="1.0" />
-            <circle cx="252" cy="332" r="72" strokeWidth="0.65" strokeDasharray="2 5" />
-          </>
-        )}
-      </g>
-
-      {/* Delicate luxury watch-bezel degree ticks along top & bottom edges */}
-      <g stroke="rgba(18,10,2,0.24)" strokeWidth="0.85">
-        {Array.from({ length: 19 }, (_, i) => {
-          const x = 60 + i * 10;
-          const isMajor = i % 3 === 0;
-          return (
-            <React.Fragment key={i}>
-              <line x1={x} y1="16" x2={x} y2={isMajor ? '24' : '20'} />
-              <line x1={x} y1="384" x2={x} y2={isMajor ? '376' : '380'} />
-            </React.Fragment>
-          );
-        })}
-      </g>
-
-      {/* Single razor-sharp matte-black hairline outer border */}
+      {/* Outer crisp dark hairline border */}
       <rect
-        x="14"
-        y="14"
-        width="272"
-        height="372"
-        rx="18"
+        x="10"
+        y="10"
+        width="280"
+        height="380"
+        rx="16"
         fill="none"
-        stroke="rgba(18,10,2,0.28)"
-        strokeWidth="1.1"
+        stroke="rgba(18,10,2,0.3)"
+        strokeWidth="1.2"
       />
 
-      {/* Minimal precision diamond studs at exact four cardinal points */}
-      <g fill="rgba(18,10,2,0.34)">
-        <polygon points="150,28 153,32 150,36 147,32" />
-        <polygon points="150,364 153,368 150,372 147,368" />
-        <circle cx="23" cy="38" r="2.1" />
-        <circle cx="277" cy="38" r="2.1" />
-        <circle cx="23" cy="362" r="2.1" />
-        <circle cx="277" cy="362" r="2.1" />
+      {/* Sculptural geometric diamond-chevron bands behind center */}
+      {variant === 'front' ? (
+        <g fill="none" stroke={`url(#${gradId})`}>
+          <polygon points="150,74 252,200 150,326 48,200" strokeWidth="1.15" />
+          <polygon points="150,96 232,200 150,304 68,200" strokeWidth="0.7" strokeDasharray="3 4" />
+          {/* Top & bottom symmetrical precision V-accents */}
+          <polyline points="26,56 150,24 274,56" strokeWidth="0.9" opacity="0.7" />
+          <polyline points="26,344 150,376 274,344" strokeWidth="0.9" opacity="0.7" />
+        </g>
+      ) : (
+        <g fill="none" stroke={`url(#${gradId})`}>
+          <rect x="22" y="22" width="256" height="356" rx="12" strokeWidth="0.85" />
+          <polyline points="38,68 150,40 262,68" strokeWidth="0.85" opacity="0.65" />
+          <polyline points="38,332 150,360 262,332" strokeWidth="0.85" opacity="0.65" />
+        </g>
+      )}
+
+      {/* Subtle left & right horizontal notches */}
+      <g stroke="rgba(18,10,2,0.28)" strokeWidth="1">
+        <line x1="10" y1="200" x2="26" y2="200" />
+        <line x1="274" y1="200" x2="290" y2="200" />
       </g>
     </svg>
   );
@@ -1665,32 +1639,21 @@ export default function Dec31FinalEnding({
                   style={{ transformStyle: 'preserve-3d', willChange: 'transform' }}
                   className="relative w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px]"
                 >
-                  {/* ===== FRONT FACE: LUXURY GOLDEN FOIL HAPPY NEW YEAR 2027 CARD ===== */}
+                  {/* ===== FRONT FACE: BRAND-NEW COMMEMORATIVE GOLD PLAQUE 2027 CARD ===== */}
                   <div
                     style={{ backfaceVisibility: 'hidden' }}
                     className="absolute inset-0"
                   >
-                    {/* Golden Top Binder Rings */}
-                    <div
-                      style={{ background: 'linear-gradient(180deg, #fef08a 0%, #d9971f 100%)' }}
-                      className="absolute -top-3 left-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-amber-950/75 z-10"
-                    />
-                    <div
-                      style={{ background: 'linear-gradient(180deg, #fef08a 0%, #d9971f 100%)' }}
-                      className="absolute -top-3 right-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-amber-950/75 z-10"
-                    />
-
                     <div
                       style={{
                         background:
                           'linear-gradient(145deg, #fff3a1 0%, #ffd700 22%, #e8ad00 48%, #ffe159 74%, #c98e00 100%)',
                         filter: 'brightness(var(--gold-bright, 1))',
                         boxShadow:
-                          '0 0 60px rgba(255,215,0,0.52), 0 26px 64px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.85)',
+                          '0 0 64px rgba(255,215,0,0.52), 0 26px 64px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.85)',
                       }}
-                      className="w-full h-full rounded-3xl border-2 border-[#fff7c2] flex flex-col items-center justify-between relative z-20 p-6 text-center overflow-hidden"
+                      className="w-full h-full rounded-[26px] border-2 border-[#fff7c2] flex flex-col items-center justify-between relative z-20 px-6 py-8 text-center overflow-hidden"
                     >
-                      {/* Engraved royal gold foil pattern */}
                       <GoldenCardFoilPattern idPrefix="front" variant="front" />
 
                       {/* Subtle sweeping light reflection only while rotating */}
@@ -1704,18 +1667,13 @@ export default function Dec31FinalEnding({
                         className="pointer-events-none absolute inset-y-0 w-24 z-10"
                       />
 
-                      {/* Subtle scattered twinkling gold-white light glints (NO star icons!) */}
                       {[
                         { l: '14%', t: '14%', s: 6, d: '0.0s', dur: '2.2s' },
                         { l: '84%', t: '18%', s: 5, d: '0.6s', dur: '2.6s' },
-                        { l: '22%', t: '38%', s: 4, d: '1.1s', dur: '2.4s' },
-                        { l: '78%', t: '42%', s: 6, d: '0.3s', dur: '2.9s' },
-                        { l: '12%', t: '68%', s: 5, d: '1.5s', dur: '2.3s' },
-                        { l: '86%', t: '64%', s: 4, d: '0.9s', dur: '2.7s' },
-                        { l: '32%', t: '82%', s: 4, d: '1.8s', dur: '2.5s' },
-                        { l: '70%', t: '84%', s: 5, d: '0.4s', dur: '2.1s' },
-                        { l: '50%', t: '12%', s: 4, d: '1.3s', dur: '2.8s' },
-                        { l: '90%', t: '36%', s: 3.5, d: '2.0s', dur: '2.4s' },
+                        { l: '18%', t: '46%', s: 4, d: '1.1s', dur: '2.4s' },
+                        { l: '82%', t: '48%', s: 5, d: '0.3s', dur: '2.9s' },
+                        { l: '16%', t: '82%', s: 5, d: '1.5s', dur: '2.3s' },
+                        { l: '84%', t: '84%', s: 4, d: '0.9s', dur: '2.7s' },
                       ].map((gl, idx) => (
                         <span
                           key={idx}
@@ -1732,57 +1690,52 @@ export default function Dec31FinalEnding({
                         />
                       ))}
 
-                      <div className="flex flex-col items-center gap-1 w-full mt-4 z-20">
-                        <h1 className="text-2xl sm:text-3xl font-black leading-none text-[#2c1503] drop-shadow-[0_1px_0_rgba(255,255,255,0.45)]">
-                          CONGRATS!
-                        </h1>
-                        <p className="font-bold text-[9px] sm:text-[10px] uppercase tracking-[0.2em] mt-1 text-[#4f2806]">
+                      {/* Sleek Top Label */}
+                      <div className="flex flex-col items-center z-20 mt-2">
+                        <span className="px-4 py-1 rounded-full bg-[#1a1003]/90 border border-[#fff3a1]/55 text-[10px] font-bold tracking-[0.26em] uppercase text-[#fff3a1]">
+                          Congrats
+                        </span>
+                        <p className="font-bold text-[9.5px] uppercase tracking-[0.24em] mt-2.5 text-[#3b1d04]">
                           You successfully reached
                         </p>
                       </div>
 
+                      {/* Giant Centerpiece Monolith Seal: 2027 */}
                       <motion.div
-                        className="flex flex-col items-center justify-center w-full my-auto z-20"
-                        animate={{ scale: [1, 1.05, 1] }}
-                        transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
+                        className="flex flex-col items-center justify-center z-20 my-auto px-7 py-5 rounded-2xl bg-[#191003]/92 border border-[#fff3a1]/60 shadow-[0_14px_32px_rgba(0,0,0,0.38)]"
+                        animate={{ scale: [1, 1.04, 1] }}
+                        transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}
                       >
-                        <h1 className="text-[2.5rem] sm:text-[3rem] font-black leading-[1] tracking-tighter text-[#261202] drop-shadow-[0_1px_0_rgba(255,255,255,0.45)]">
-                          HAPPY<br />NEW YEAR
-                        </h1>
-                        <span className="text-4xl sm:text-5xl font-black text-[#fffbe6] mt-2 tracking-widest drop-shadow-[0_3px_10px_rgba(69,26,3,0.65)]">
+                        <span className="text-[3.3rem] sm:text-[3.8rem] font-black leading-none tracking-[0.12em] text-[#ffd84d] drop-shadow-[0_2px_12px_rgba(255,215,0,0.45)] pl-[0.12em]">
                           2027
                         </span>
                       </motion.div>
 
-                      <div className="mb-4 z-20" />
+                      {/* Crisp Editorial Footer */}
+                      <div className="flex flex-col items-center z-20 mb-2">
+                        <div className="h-px w-20 bg-[#1a1003]/35 mb-3" />
+                        <h1 className="text-xl sm:text-2xl font-black tracking-[0.18em] uppercase text-[#241102]">
+                          Happy New Year
+                        </h1>
+                      </div>
                     </div>
                   </div>
 
-                  {/* ===== BACK FACE: GOLDEN NEW YEAR 2027 BLESSING CARD (JANUARY 1, 2027!) ===== */}
+                  {/* ===== BACK FACE: MATCHING COMMEMORATIVE GOLD PLAQUE (JANUARY 1, 2027) ===== */}
                   <div
                     style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
                     className="absolute inset-0"
                   >
-                    <div
-                      style={{ background: 'linear-gradient(180deg, #fef08a 0%, #d9971f 100%)' }}
-                      className="absolute -top-3 left-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-amber-950/75 z-10"
-                    />
-                    <div
-                      style={{ background: 'linear-gradient(180deg, #fef08a 0%, #d9971f 100%)' }}
-                      className="absolute -top-3 right-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-amber-950/75 z-10"
-                    />
-
                     <div
                       style={{
                         background:
                           'linear-gradient(155deg, #fff3a1 0%, #ffd700 26%, #e8ad00 54%, #ffdf4d 80%, #c98e00 100%)',
                         filter: 'brightness(var(--gold-bright, 1))',
                         boxShadow:
-                          '0 0 60px rgba(255,215,0,0.5), 0 26px 64px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.8)',
+                          '0 0 64px rgba(255,215,0,0.5), 0 26px 64px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.8)',
                       }}
-                      className="w-full h-full rounded-3xl border-2 border-[#fff7c2] flex flex-col items-center justify-between p-7 text-center relative z-20 overflow-hidden"
+                      className="w-full h-full rounded-[26px] border-2 border-[#fff7c2] flex flex-col items-center justify-between px-7 py-8 text-center relative z-20 overflow-hidden"
                     >
-                      {/* Engraved royal gold foil pattern */}
                       <GoldenCardFoilPattern idPrefix="back" variant="back" />
                       <div
                         style={{
@@ -1793,51 +1746,29 @@ export default function Dec31FinalEnding({
                         }}
                         className="pointer-events-none absolute inset-y-0 w-24 z-10"
                       />
-                      {[
-                        { l: '14%', t: '16%', s: 5, d: '0.2s', dur: '2.4s' },
-                        { l: '86%', t: '20%', s: 4, d: '0.9s', dur: '2.7s' },
-                        { l: '12%', t: '76%', s: 5, d: '1.4s', dur: '2.3s' },
-                        { l: '88%', t: '78%', s: 4, d: '0.5s', dur: '2.6s' },
-                        { l: '52%', t: '88%', s: 4, d: '1.7s', dur: '2.5s' },
-                      ].map((gl, idx) => (
-                        <span
-                          key={idx}
-                          style={{
-                            left: gl.l,
-                            top: gl.t,
-                            width: gl.s,
-                            height: gl.s,
-                            background: 'radial-gradient(circle, #ffffff 0%, #fef08a 55%, transparent 100%)',
-                            boxShadow: '0 0 10px rgba(255,255,255,0.95), 0 0 18px rgba(255,215,0,0.85)',
-                            animation: `d31-sparkle ${gl.dur} ease-in-out ${gl.d} infinite`,
-                          }}
-                          className="pointer-events-none absolute rounded-full z-10"
-                        />
-                      ))}
 
-                      <span className="text-[10.5px] font-black tracking-[0.28em] uppercase text-[#452205] mt-2 z-10">
+                      <span className="px-4 py-1 rounded-full bg-[#1a1003]/90 border border-[#fff3a1]/55 text-[10px] font-bold tracking-[0.24em] uppercase text-[#fff3a1] mt-2 z-10">
                         January 1, 2027
                       </span>
 
                       <div className="flex flex-col items-center z-10">
-                        <h2 className="text-2xl font-black tracking-tight text-[#261202] drop-shadow-[0_1px_0_rgba(255,255,255,0.4)]">
+                        <h2 className="text-2xl font-black tracking-tight text-[#241102]">
                           Happy New Year 2027
                         </h2>
                         <p className="mt-4 text-[13px] font-semibold text-[#381b04] leading-relaxed">
                           100 days complete! Wishing you endless joy, prosperity, and everything good in 2027.
                         </p>
-                        <p className="mt-3 text-[12.5px] font-bold text-[#2b1402] leading-relaxed">
+                        <p className="mt-3 text-[12.5px] font-bold text-[#261202] leading-relaxed">
                           100 days calendar-a mudichadhuku romba nandri! 2027-a sandhoshama kondadunga. Ungalukku ella valamum serndhu, nalladhe nadakka ennoda manamarndha vaazhthukkal!
-                        </p>
-                        <div className="my-5 h-px w-16 bg-amber-950/40" />
-                        <p className="text-[16.5px] font-black tracking-wide text-[#fffbe6] drop-shadow-[0_2px_8px_rgba(69,26,3,0.7)]">
-                          You are the final touch.
                         </p>
                       </div>
 
-                      <span className="text-[9.5px] font-extrabold tracking-[0.24em] uppercase text-[#452205] z-10">
-                        Welcome 2027
-                      </span>
+                      <div className="flex flex-col items-center z-10 mb-1">
+                        <div className="h-px w-16 bg-[#1a1003]/35 mb-2.5" />
+                        <p className="text-[15px] font-black tracking-wide text-[#1a1003]">
+                          You are the final touch.
+                        </p>
+                      </div>
                     </div>
                   </div>
                 </div>
