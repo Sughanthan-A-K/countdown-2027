@@ -495,19 +495,7 @@ const LUXURY_CARD_PALETTES = [
   },
 ];
 
-// Living 24K Gold Display surface — continuously evolving glowing gold bubbles, ripples, drifting light pools & live crossfading patterns!
-const CARD_LIVE_BUBBLES = [
-  { l: '10%', s: 24, dur: '7.8s', delay: '0.0s' },
-  { l: '22%', s: 12, dur: '6.2s', delay: '1.4s' },
-  { l: '34%', s: 30, dur: '9.1s', delay: '2.6s' },
-  { l: '48%', s: 16, dur: '6.8s', delay: '0.7s' },
-  { l: '60%', s: 22, dur: '8.4s', delay: '3.2s' },
-  { l: '72%', s: 14, dur: '6.5s', delay: '1.9s' },
-  { l: '84%', s: 28, dur: '8.9s', delay: '0.4s' },
-  { l: '90%', s: 11, dur: '5.9s', delay: '4.1s' },
-  { l: '18%', s: 18, dur: '7.4s', delay: '4.8s' },
-  { l: '66%', s: 10, dur: '6.1s', delay: '5.5s' },
-];
+// Living 24K Gold Display surface — continuously evolving ripples, drifting light pools & live crossfading patterns!
 
 function GoldenCardFoilPattern({ variant = 'front' }) {
   const isFront = variant === 'front';
@@ -596,25 +584,6 @@ function GoldenCardFoilPattern({ variant = 'front' }) {
         </defs>
         <rect x="0" y="0" width="300" height="400" fill={`url(#d31LiveDiam-${variant})`} />
       </svg>
-
-      {/* Always-on Rising Luminous Glassy Champagne Bubbles */}
-      {CARD_LIVE_BUBBLES.map((b, idx) => (
-        <span
-          key={idx}
-          style={{
-            left: b.l,
-            bottom: '-34px',
-            width: b.s,
-            height: b.s,
-            background:
-              'radial-gradient(circle at 32% 30%, rgba(255,255,255,0.92) 0%, rgba(255,244,175,0.32) 38%, rgba(255,215,0,0.08) 72%, rgba(255,255,240,0.35) 100%)',
-            border: '1px solid rgba(255,253,230,0.48)',
-            boxShadow: '0 0 12px rgba(255,245,180,0.42)',
-            animation: `d31-bubble-rise ${b.dur} ease-in-out ${b.delay} infinite`,
-          }}
-          className="absolute rounded-full"
-        />
-      ))}
 
       {/* Subtle ambient light glint sweeping across the living surface */}
       <div
@@ -1166,13 +1135,6 @@ export default function Dec31FinalEnding({
               18%  { opacity: 0.34; }
               82%  { opacity: 0.24; }
               100% { transform: translate3d(0, -480px, 0) scale(1.22); opacity: 0; }
-            }
-            @keyframes d31-bubble-rise {
-              0%   { transform: translate3d(0, 0, 0) scale(0.65); opacity: 0; }
-              14%  { opacity: 0.62; }
-              50%  { transform: translate3d(8px, -230px, 0) scale(1.0); opacity: 0.55; }
-              86%  { opacity: 0.42; }
-              100% { transform: translate3d(-6px, -490px, 0) scale(1.25); opacity: 0; }
             }
             @keyframes d31-aura-a {
               0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
