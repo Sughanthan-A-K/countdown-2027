@@ -451,10 +451,19 @@ function RotatingStarSVG({ size = 14, color = '#fffbe6' }) {
   );
 }
 
-// Royal Vault Door Heritage foil pattern — mirrors the exact curved-top / sharp-bottom arch door, sunburst rays, chevron panels & fluted pilasters!
+// Grand Luxury Gold Banknote / Royal Filigree foil pattern — richly detailed like our door craft, with ZERO literal door outline!
 function GoldenCardFoilPattern({ idPrefix = 'f', variant = 'front' }) {
-  const lineGradId = `d31DoorEtch-${idPrefix}`;
-  const rayFadeId = `d31DoorRay-${idPrefix}`;
+  const waveGradId = `d31WaveEtch-${idPrefix}`;
+  const fanGradId = `d31FanGrad-${idPrefix}`;
+  const sideWaveL = Array.from({ length: 14 }, (_, i) => {
+    const y0 = 56 + i * 21;
+    return `M 19,${y0} Q 25,${y0 + 10.5} 19,${y0 + 21}`;
+  }).join(' ');
+  const sideWaveL2 = Array.from({ length: 14 }, (_, i) => {
+    const y0 = 56 + i * 21;
+    return `M 25,${y0} Q 19,${y0 + 10.5} 25,${y0 + 21}`;
+  }).join(' ');
+
   return (
     <svg
       viewBox="0 0 300 400"
@@ -462,103 +471,127 @@ function GoldenCardFoilPattern({ idPrefix = 'f', variant = 'front' }) {
       className="pointer-events-none absolute inset-0 w-full h-full z-0"
     >
       <defs>
-        <linearGradient id={lineGradId} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="rgba(36,18,2,0.34)" />
-          <stop offset="50%" stopColor="rgba(56,28,4,0.22)" />
-          <stop offset="100%" stopColor="rgba(36,18,2,0.36)" />
+        <linearGradient id={waveGradId} x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="rgba(42,20,2,0.34)" />
+          <stop offset="50%" stopColor="rgba(56,28,4,0.18)" />
+          <stop offset="100%" stopColor="rgba(42,20,2,0.34)" />
         </linearGradient>
-        <radialGradient id={rayFadeId} cx="150" cy="184" r="128" gradientUnits="userSpaceOnUse">
-          <stop offset="15%" stopColor="rgba(48,24,4,0.02)" />
-          <stop offset="58%" stopColor="rgba(48,24,4,0.16)" />
-          <stop offset="100%" stopColor="rgba(48,24,4,0.04)" />
+        <radialGradient id={fanGradId} cx="0" cy="0" r="56" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="rgba(42,20,2,0.28)" />
+          <stop offset="65%" stopColor="rgba(42,20,2,0.14)" />
+          <stop offset="100%" stopColor="rgba(42,20,2,0.03)" />
         </radialGradient>
       </defs>
 
-      {/* Subtle radiating sunburst rays fanning cleanly inside the upper arch (matching vault door top panels) */}
-      {variant === 'front' && (
-        <g stroke={`url(#${rayFadeId})`} strokeWidth="0.95">
-          {Array.from({ length: 15 }, (_, i) => {
-            const deg = -170 + i * (160 / 14);
-            const rad = (deg * Math.PI) / 180;
+      {/* Outer crisp bronze-black collector's frame */}
+      <rect x="11" y="11" width="278" height="378" rx="18" fill="none" stroke="rgba(38,18,2,0.34)" strokeWidth="1.4" />
+      {/* Warm ivory-gold bevel line */}
+      <rect x="15" y="15" width="270" height="370" rx="15" fill="none" stroke="rgba(255,252,226,0.44)" strokeWidth="0.85" />
+      {/* Inner delicate dashed pearl-bead border */}
+      <rect
+        x="29"
+        y="29"
+        width="242"
+        height="342"
+        rx="10"
+        fill="none"
+        stroke="rgba(42,20,2,0.22)"
+        strokeWidth="0.9"
+        strokeDasharray="1.8 4.2"
+        strokeLinecap="round"
+      />
+      {/* Crisp inner hairline framing the content */}
+      <rect x="34" y="34" width="232" height="332" rx="7" fill="none" stroke="rgba(42,20,2,0.16)" strokeWidth="0.7" />
+
+      {/* Interlocking guilloché wave ribbons along left & right edges */}
+      <g fill="none" stroke={`url(#${waveGradId})`} strokeWidth="0.75">
+        <path d={sideWaveL} />
+        <path d={sideWaveL2} opacity="0.65" />
+        <g transform="translate(300,0) scale(-1,1)">
+          <path d={sideWaveL} />
+          <path d={sideWaveL2} opacity="0.65" />
+        </g>
+      </g>
+
+      {/* 4 Ornate Art-Deco peacock-fan rosette corners */}
+      {[
+        'translate(11,11)',
+        'translate(289,11) scale(-1,1)',
+        'translate(11,389) scale(1,-1)',
+        'translate(289,389) scale(-1,-1)',
+      ].map((tr, cIdx) => (
+        <g key={cIdx} transform={tr} fill="none">
+          <path d="M 0,48 A 48,48 0 0 0 48,0" stroke={`url(#${fanGradId})`} strokeWidth="1.2" />
+          <path d="M 0,38 A 38,38 0 0 0 38,0" stroke="rgba(255,252,226,0.45)" strokeWidth="0.85" />
+          <path d="M 0,28 A 28,28 0 0 0 28,0" stroke="rgba(42,20,2,0.22)" strokeWidth="0.8" />
+          {Array.from({ length: 7 }, (_, rIdx) => {
+            const ang = (rIdx * 15 * Math.PI) / 180;
             return (
               <line
-                key={i}
-                x1={(150 + Math.cos(rad) * 38).toFixed(1)}
-                y1={(184 + Math.sin(rad) * 38).toFixed(1)}
-                x2={(150 + Math.cos(rad) * 124).toFixed(1)}
-                y2={(184 + Math.sin(rad) * 124).toFixed(1)}
+                key={rIdx}
+                x1={(Math.cos(ang) * 10).toFixed(1)}
+                y1={(Math.sin(ang) * 10).toFixed(1)}
+                x2={(Math.cos(ang) * 46).toFixed(1)}
+                y2={(Math.sin(ang) * 46).toFixed(1)}
+                stroke="rgba(42,20,2,0.16)"
+                strokeWidth="0.7"
               />
             );
           })}
+          <circle cx="14" cy="14" r="3" fill="rgba(42,20,2,0.26)" />
+          <circle cx="14" cy="14" r="1.2" fill="rgba(255,252,226,0.72)" />
         </g>
-      )}
+      ))}
 
-      {/* Outer carved portal arch silhouette (curved top, razor-sharp square plinth base) */}
-      <path
-        d="M 18,378 L 18,148 C 18,68 74,20 150,20 C 226,20 282,68 282,148 L 282,378 Z"
-        fill="none"
-        stroke={`url(#${lineGradId})`}
-        strokeWidth="1.6"
-      />
-      {/* Delicate white-gold inner bevel arch */}
-      <path
-        d="M 23,373 L 23,149 C 23,74 77,26 150,26 C 223,26 277,74 277,149 L 277,373 Z"
-        fill="none"
-        stroke="rgba(255,252,224,0.42)"
-        strokeWidth="0.9"
-      />
-      {/* Secondary recessed arch molding ring */}
-      <path
-        d="M 30,368 L 30,152 C 30,82 81,34 150,34 C 219,34 270,82 270,152 L 270,368 Z"
-        fill="none"
-        stroke="rgba(48,24,4,0.18)"
-        strokeWidth="0.85"
-      />
+      {/* Top & bottom symmetrical royal diamond crown flourishes */}
+      {[
+        { y: 22, flip: 1 },
+        { y: 378, flip: -1 },
+      ].map((bar, idx) => (
+        <g key={idx} transform={`translate(150, ${bar.y}) scale(1, ${bar.flip})`}>
+          <line x1="-68" y1="0" x2="-16" y2="0" stroke="rgba(42,20,2,0.26)" strokeWidth="0.9" />
+          <line x1="16" y1="0" x2="68" y2="0" stroke="rgba(42,20,2,0.26)" strokeWidth="0.9" />
+          <polygon points="0,-5 7,0 0,5 -7,0" fill="rgba(42,20,2,0.28)" />
+          <polygon points="0,-2.4 3.2,0 0,2.4 -3.2,0" fill="rgba(255,252,226,0.75)" />
+          <circle cx="-13" cy="0" r="1.5" fill="rgba(42,20,2,0.26)" />
+          <circle cx="13" cy="0" r="1.5" fill="rgba(42,20,2,0.26)" />
+        </g>
+      ))}
 
-      {/* Fluted side pilaster grooves matching the vault columns */}
-      <g stroke="rgba(48,24,4,0.18)" strokeWidth="0.75">
-        <line x1="26" y1="160" x2="26" y2="368" />
-        <line x1="274" y1="160" x2="274" y2="368" />
-      </g>
-
-      {/* Subtle capital collars where the curved arch springs upward */}
-      <rect x="13" y="148" width="22" height="4.5" rx="1" fill="rgba(48,24,4,0.26)" />
-      <rect x="265" y="148" width="22" height="4.5" rx="1" fill="rgba(48,24,4,0.26)" />
-
-      {/* Sharp square plinth threshold base line at bottom */}
-      <line x1="12" y1="378" x2="288" y2="378" stroke="rgba(36,18,2,0.34)" strokeWidth="1.6" />
-      <line x1="12" y1="383" x2="288" y2="383" stroke="rgba(255,252,224,0.36)" strokeWidth="0.8" />
-
-      {/* Crown diamond keystone crest at top arch apex */}
-      <g>
-        <polygon
-          points="150,8 160,20 154,36 146,36 140,20"
-          fill="rgba(48,24,4,0.22)"
-          stroke="rgba(36,18,2,0.32)"
-          strokeWidth="0.85"
-        />
-        <polygon
-          points="150,14 155,22 150,30 145,22"
-          fill="rgba(255,252,232,0.68)"
-        />
-      </g>
-
-      {/* Lower Art Deco symmetrical chevron coffer accents (mirroring the door's bottom panels!) */}
+      {/* Subtle central compass rosette & overlapping guilloché arcs behind center text */}
       {variant === 'front' ? (
-        <g fill="none" stroke="rgba(48,24,4,0.16)" strokeWidth="0.9">
-          <polyline points="42,360 88,266 134,360" />
-          <polyline points="166,360 212,266 258,360" />
-          <line x1="42" y1="252" x2="132" y2="252" strokeOpacity="0.6" />
-          <line x1="168" y1="252" x2="258" y2="252" strokeOpacity="0.6" />
-          {/* Tiny center keyhole motif echoing the unlocked door seam */}
-          <circle cx="150" cy="252" r="2.6" fill="rgba(48,24,4,0.26)" stroke="none" />
-          <circle cx="150" cy="252" r="6" stroke="rgba(48,24,4,0.2)" strokeWidth="0.7" />
+        <g transform="translate(150, 206)" fill="none">
+          <circle r="102" stroke="rgba(42,20,2,0.12)" strokeWidth="0.9" />
+          <circle r="95" stroke="rgba(255,252,226,0.34)" strokeWidth="0.8" strokeDasharray="2 6" />
+          <circle r="86" stroke="rgba(42,20,2,0.11)" strokeWidth="0.8" />
+          {Array.from({ length: 24 }, (_, i) => {
+            const a = (i * 15 * Math.PI) / 180;
+            const inner = 78;
+            const outer = i % 2 === 0 ? 112 : 98;
+            return (
+              <line
+                key={i}
+                x1={(Math.cos(a) * inner).toFixed(1)}
+                y1={(Math.sin(a) * inner).toFixed(1)}
+                x2={(Math.cos(a) * outer).toFixed(1)}
+                y2={(Math.sin(a) * outer).toFixed(1)}
+                stroke="rgba(42,20,2,0.14)"
+                strokeWidth={i % 2 === 0 ? '0.9' : '0.6'}
+              />
+            );
+          })}
+          {/* Delicate horizontal ornamental brackets flanking the main title zone */}
+          <line x1="-108" y1="-88" x2="-46" y2="-88" stroke="rgba(42,20,2,0.22)" strokeWidth="0.8" />
+          <line x1="46" y1="-88" x2="108" y2="-88" stroke="rgba(42,20,2,0.22)" strokeWidth="0.8" />
+          <line x1="-108" y1="88" x2="-46" y2="88" stroke="rgba(42,20,2,0.22)" strokeWidth="0.8" />
+          <line x1="46" y1="88" x2="108" y2="88" stroke="rgba(42,20,2,0.22)" strokeWidth="0.8" />
         </g>
       ) : (
-        <g fill="none" stroke="rgba(48,24,4,0.15)" strokeWidth="0.85">
-          <polyline points="52,354 150,298 248,354" opacity="0.65" />
-          <line x1="68" y1="92" x2="232" y2="92" opacity="0.55" />
-          <circle cx="150" cy="92" r="2.4" fill="rgba(48,24,4,0.24)" stroke="none" />
+        <g transform="translate(150, 200)" fill="none">
+          <circle r="108" stroke="rgba(42,20,2,0.11)" strokeWidth="0.85" />
+          <circle r="98" stroke="rgba(255,252,226,0.3)" strokeWidth="0.75" strokeDasharray="3 5" />
+          <line x1="-88" y1="-112" x2="88" y2="-112" stroke="rgba(42,20,2,0.18)" strokeWidth="0.8" />
+          <line x1="-88" y1="112" x2="88" y2="112" stroke="rgba(42,20,2,0.18)" strokeWidth="0.8" />
         </g>
       )}
     </svg>
