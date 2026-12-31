@@ -220,24 +220,48 @@ const fireCelebrationConfetti = () => {
   } catch {}
 };
 
-// Branching glowing golden fissure veins surrounding the portal door (fills the black screen!)
-const OUTER_CRACKS = [
-  { d: 'M 195,120 L 165,78 L 118,52 L 58,20', delay: 0.2, dur: 2.2 },
-  { d: 'M 195,120 L 232,74 L 288,48 L 352,18', delay: 0.35, dur: 2.3 },
-  { d: 'M 72,285 L 44,262 L 16,232 L 0,218', delay: 0.6, dur: 2.1 },
-  { d: 'M 72,392 L 38,412 L 12,452 L 0,478', delay: 0.9, dur: 2.0 },
-  { d: 'M 318,278 L 348,252 L 378,228 L 390,208', delay: 0.7, dur: 2.1 },
-  { d: 'M 318,402 L 356,424 L 376,468 L 390,498', delay: 1.0, dur: 2.0 },
-  { d: 'M 72,542 L 44,586 L 24,648 L 8,720', delay: 1.25, dur: 2.2 },
-  { d: 'M 318,542 L 348,592 L 368,652 L 382,728', delay: 1.35, dur: 2.2 },
-  { d: 'M 142,608 L 122,672 L 96,748 L 82,840', delay: 1.5, dur: 2.1 },
-  { d: 'M 252,608 L 274,678 L 298,754 L 312,844', delay: 1.55, dur: 2.1 },
-  { d: 'M 118,52 L 94,104', delay: 1.1, dur: 1.5 },
-  { d: 'M 288,48 L 306,96', delay: 1.2, dur: 1.5 },
-  { d: 'M 44,262 L 26,312', delay: 1.45, dur: 1.4 },
-  { d: 'M 348,252 L 366,304', delay: 1.5, dur: 1.4 },
-  { d: 'M 44,586 L 90,618', delay: 1.8, dur: 1.3 },
-  { d: 'M 348,592 L 302,624', delay: 1.85, dur: 1.3 },
+// Graceful symmetrical golden arch ripples & filigree framing the royal vault door
+const OUTER_ARCH_TRACES = [
+  // Inner stepped arch echo hugging the vault silhouette
+  { d: 'M 40,636 L 40,342 C 40,224 106,158 195,158 C 284,158 350,224 350,342 L 350,636', w: 1.4, opacity: 0.62, delay: 0.25, dur: 2.6 },
+  // Outer sweeping cathedral arch halo
+  { d: 'M 18,644 L 18,334 C 18,196 96,120 195,120 C 294,120 372,196 372,334 L 372,644', w: 1.0, opacity: 0.36, delay: 0.55, dur: 2.9 },
+  // Crown apex decorative arc above the diamond keystone
+  { d: 'M 96,164 C 124,116 158,92 195,92 C 232,92 266,116 294,164', w: 1.2, opacity: 0.5, delay: 1.0, dur: 2.0 },
+  // Symmetrical S-curve filigree scrolls left & right of the door pillars
+  { d: 'M 44,412 C 18,392 12,356 26,326 C 36,304 26,274 8,256', w: 1.15, opacity: 0.45, delay: 0.85, dur: 2.1 },
+  { d: 'M 346,412 C 372,392 378,356 364,326 C 354,304 364,274 382,256', w: 1.15, opacity: 0.45, delay: 0.85, dur: 2.1 },
+  { d: 'M 44,488 C 16,506 10,544 26,574 C 36,594 28,622 10,638', w: 1.1, opacity: 0.42, delay: 1.15, dur: 2.0 },
+  { d: 'M 346,488 C 374,506 380,544 364,574 C 354,594 362,622 380,638', w: 1.1, opacity: 0.42, delay: 1.15, dur: 2.0 },
+];
+
+// Fine celestial sunburst rays radiating softly from behind the vault arch
+const CROWN_RAYS = Array.from({ length: 13 }, (_, i) => {
+  const angleDeg = -170 + i * (160 / 12); // Fan smoothly across upper half (-170° to -10°)
+  const rad = (angleDeg * Math.PI) / 180;
+  const cx = 195;
+  const cy = 285;
+  const r1 = 128;
+  const r2 = i % 2 === 0 ? 255 : 212;
+  return {
+    x1: (cx + Math.cos(rad) * r1).toFixed(1),
+    y1: (cy + Math.sin(rad) * r1).toFixed(1),
+    x2: (cx + Math.cos(rad) * r2).toFixed(1),
+    y2: (cy + Math.sin(rad) * r2).toFixed(1),
+    w: i % 2 === 0 ? 1.15 : 0.7,
+    delay: 0.6 + Math.abs(i - 6) * 0.08,
+  };
+});
+
+// Subtle diamond ornaments twinkling along the outer arch halo
+const HALO_DIAMONDS = [
+  { cx: 195, cy: 92, r: 4.5, delay: 1.8 },
+  { cx: 102, cy: 158, r: 3.2, delay: 2.1 },
+  { cx: 288, cy: 158, r: 3.2, delay: 2.1 },
+  { cx: 40, cy: 342, r: 3.2, delay: 2.3 },
+  { cx: 350, cy: 342, r: 3.2, delay: 2.3 },
+  { cx: 18, cy: 488, r: 2.6, delay: 2.5 },
+  { cx: 372, cy: 488, r: 2.6, delay: 2.5 },
 ];
 
 export default function Dec31FinalEnding({
@@ -550,64 +574,99 @@ export default function Dec31FinalEnding({
                 hasKey && stage === 'locked' ? 'cursor-pointer' : 'pointer-events-none'
               }`}
             >
-              {/* Full-screen dark stone wall & glowing golden lightning fissures */}
+              {/* Symmetrical royal Art Deco golden archwork, crown rays & filigree framing the vault door */}
               <svg
                 viewBox="0 0 390 844"
                 preserveAspectRatio="xMidYMid slice"
                 className="absolute inset-0 w-full h-full pointer-events-none z-0"
               >
                 <defs>
-                  <linearGradient id="d31VeinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#fcd34d" />
-                    <stop offset="50%" stopColor="#d97706" />
-                    <stop offset="100%" stopColor="#92400e" />
+                  <linearGradient id="d31ArchGoldGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#fef08a" />
+                    <stop offset="48%" stopColor="#d97706" />
+                    <stop offset="100%" stopColor="#78350f" stopOpacity="0.35" />
                   </linearGradient>
+                  <radialGradient id="d31RayFade" cx="195" cy="285" r="240" gradientUnits="userSpaceOnUse">
+                    <stop offset="45%" stopColor="#fcd34d" stopOpacity="0.58" />
+                    <stop offset="78%" stopColor="#d97706" stopOpacity="0.22" />
+                    <stop offset="100%" stopColor="#78350f" stopOpacity="0" />
+                  </radialGradient>
                   <radialGradient id="d31WallGlow" cx="50%" cy="51%" r="54%">
                     <stop offset="0%" stopColor="rgba(180, 83, 9, 0.22)" />
                     <stop offset="50%" stopColor="rgba(69, 26, 3, 0.08)" />
                     <stop offset="100%" stopColor="rgba(0, 0, 0, 0)" />
                   </radialGradient>
                   <radialGradient id="d31FloorGlow" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stopColor="rgba(217, 119, 6, 0.26)" />
-                    <stop offset="55%" stopColor="rgba(120, 53, 15, 0.08)" />
+                    <stop offset="0%" stopColor="rgba(217, 119, 6, 0.28)" />
+                    <stop offset="55%" stopColor="rgba(120, 53, 15, 0.09)" />
                     <stop offset="100%" stopColor="rgba(0, 0, 0, 0)" />
                   </radialGradient>
                 </defs>
 
                 <rect x="0" y="0" width="390" height="844" fill="url(#d31WallGlow)" />
 
-                {/* Branching glowing golden fissures spreading from the vault */}
-                {OUTER_CRACKS.map((cr, idx) => (
-                  <g key={idx} style={isSolidDoor ? { animation: `d31-crack-pulse ${2.4 + (idx % 3) * 0.6}s ease-in-out ${idx * 0.12}s infinite` } : undefined}>
-                    <motion.path
-                      d={cr.d}
-                      fill="none"
-                      stroke="rgba(245,158,11,0.34)"
-                      strokeWidth="5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      initial={{ pathLength: 0, opacity: 0 }}
-                      animate={{ pathLength: 1, opacity: 0.65 }}
-                      transition={{ duration: cr.dur, delay: cr.delay, ease: [0.32, 0.05, 0.28, 1] }}
-                    />
-                    <motion.path
-                      d={cr.d}
-                      fill="none"
-                      stroke="url(#d31VeinGrad)"
-                      strokeWidth="1.4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      initial={{ pathLength: 0, opacity: 0 }}
-                      animate={{ pathLength: 1, opacity: 0.95 }}
-                      transition={{ duration: cr.dur, delay: cr.delay, ease: [0.32, 0.05, 0.28, 1] }}
-                    />
-                  </g>
+                {/* Fine celestial sunburst rays radiating softly upward behind the arch */}
+                {CROWN_RAYS.map((ray, idx) => (
+                  <motion.line
+                    key={`ray-${idx}`}
+                    x1={ray.x1}
+                    y1={ray.y1}
+                    x2={ray.x2}
+                    y2={ray.y2}
+                    stroke="url(#d31RayFade)"
+                    strokeWidth={ray.w}
+                    strokeLinecap="round"
+                    initial={{ pathLength: 0, opacity: 0 }}
+                    animate={{ pathLength: 1, opacity: 0.9 }}
+                    transition={{ duration: 1.9, delay: ray.delay, ease: [0.22, 0.8, 0.3, 1] }}
+                  />
                 ))}
+
+                {/* Graceful concentric arch halos & symmetrical side filigree scrolls */}
+                {OUTER_ARCH_TRACES.map((tr, idx) => (
+                  <motion.path
+                    key={`arch-${idx}`}
+                    d={tr.d}
+                    fill="none"
+                    stroke="url(#d31ArchGoldGrad)"
+                    strokeWidth={tr.w}
+                    strokeLinecap="round"
+                    initial={{ pathLength: 0, opacity: 0 }}
+                    animate={{ pathLength: 1, opacity: tr.opacity }}
+                    transition={{ duration: tr.dur, delay: tr.delay, ease: [0.28, 0.05, 0.25, 1] }}
+                  />
+                ))}
+
+                {/* Twinkling golden diamond points crowning the outer arch halo */}
+                {HALO_DIAMONDS.map((dm, idx) => (
+                  <motion.polygon
+                    key={`dm-${idx}`}
+                    points={`${dm.cx},${dm.cy - dm.r} ${dm.cx + dm.r * 0.72},${dm.cy} ${dm.cx},${dm.cy + dm.r} ${dm.cx - dm.r * 0.72},${dm.cy}`}
+                    fill="#fde68a"
+                    initial={{ opacity: 0, scale: 0.5 }}
+                    animate={{ opacity: 0.85, scale: 1 }}
+                    transition={{ duration: 0.7, delay: dm.delay }}
+                    style={{
+                      transformOrigin: `${dm.cx}px ${dm.cy}px`,
+                      animation: isSolidDoor ? `d31-crack-pulse ${2.8 + (idx % 3) * 0.6}s ease-in-out ${idx * 0.2}s infinite` : undefined,
+                    }}
+                  />
+                ))}
+
+                {/* Perspective golden floor lines fanning cleanly beneath the sharp square door base */}
+                <g stroke="url(#d31ArchGoldGrad)" strokeWidth="0.9" opacity="0.42">
+                  <motion.line x1="18" y1="644" x2="195" y2="644" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.4, delay: 1.1 }} />
+                  <motion.line x1="372" y1="644" x2="195" y2="644" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.4, delay: 1.1 }} />
+                  <motion.line x1="68" y1="644" x2="16" y2="754" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.6, delay: 1.4 }} />
+                  <motion.line x1="322" y1="644" x2="374" y2="754" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.6, delay: 1.4 }} />
+                  <motion.line x1="130" y1="644" x2="104" y2="778" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.6, delay: 1.5 }} />
+                  <motion.line x1="260" y1="644" x2="286" y2="778" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.6, delay: 1.5 }} />
+                </g>
 
                 {/* Reflective warm gold pool beneath the sharp square door threshold */}
                 <motion.ellipse
                   cx="195"
-                  cy="642"
+                  cy="644"
                   rx="155"
                   ry="26"
                   fill="url(#d31FloorGlow)"
