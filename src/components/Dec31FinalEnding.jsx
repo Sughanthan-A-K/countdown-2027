@@ -1063,97 +1063,50 @@ export default function Dec31FinalEnding({
                         <polygon points="40,73 43,67 40,64 37,67" fill="#fef08a" />
                         <polygon points="7,40 13,37 16,40 13,43" fill="#fef08a" />
                         <polygon points="73,40 67,37 64,40 67,43" fill="#fef08a" />
-                        {/* STILL keyhole cylinder — exact dead center (40, 40) so the key slides straight into it! */}
+                        {/* STILL keyhole cylinder — centered cleanly at (40, 38) so the key shaft locks dead-center inside it! */}
                         <circle cx="40" cy="40" r="18" fill="#070507" stroke="url(#d31RingGold)" strokeWidth="2.2" />
-                        <circle cx="40" cy="39" r="5.2" fill="#fde047" style={{ filter: 'drop-shadow(0 0 6px #f59e0b)' }} />
-                        <polygon points="36.8,42 43.2,42 44.5,53 35.5,53" fill="#fde047" style={{ filter: 'drop-shadow(0 0 6px #f59e0b)' }} />
+                        <circle cx="40" cy="38" r="5" fill="#fde047" style={{ filter: 'drop-shadow(0 0 6px #f59e0b)' }} />
+                        <polygon points="37,41 43,41 44.5,52 35.5,52" fill="#fde047" style={{ filter: 'drop-shadow(0 0 6px #f59e0b)' }} />
                       </svg>
                     </motion.div>
                   )}
                 </motion.div>
 
-                {/* Upright ornate Golden Key: flies in TEETH-FIRST from upper-right -> slides straight INTO the dead-center keyhole -> turns RIGHT 90° -> "THA-DAK!" */}
+                {/* Summoned Golden Key: flies in from OFF-SCREEN -> slides straight INTO the dead-center STILL keyhole -> turns RIGHT! */}
                 {showKey && (
                   <motion.div
-                    initial={{ x: 165, y: -155, scale: 1.32, rotate: -32, opacity: 0 }}
+                    initial={{ x: '48vw', y: '56vh', scale: 1.35, rotate: -14, opacity: 0.2 }}
                     animate={
                       stage === 'key_fly'
-                        ? { x: 0, y: -44, scale: 1.0, rotate: 0, opacity: 1 }
+                        ? { x: 0, y: -14, scale: 0.9, rotate: 45, opacity: 1 }
                         : stage === 'key_insert'
-                        ? { x: 0, y: 0, scale: 0.9, rotate: 0, opacity: 1 }
+                        ? { x: 0, y: 0, scale: 0.74, rotate: 45, opacity: 1 }
                         : stage === 'key_turn'
-                        ? { x: 0, y: 0, scale: 0.9, rotate: 90, opacity: 1 }
-                        : { x: 0, y: 0, scale: 0.86, rotate: 90, opacity: 1 }
+                        ? { x: 0, y: 0, scale: 0.74, rotate: 135, opacity: 1 }
+                        : { x: 0, y: 0, scale: 0.7, rotate: 135, opacity: 1 }
                     }
                     transition={
                       stage === 'key_fly'
-                        ? { duration: 0.82, ease: [0.22, 0.85, 0.32, 1] }
+                        ? { duration: 0.8, ease: [0.22, 0.85, 0.32, 1] }
                         : stage === 'key_insert'
-                        ? { duration: 0.42, ease: [0.32, 0.05, 0.25, 1] }
+                        ? { duration: 0.38, ease: [0.35, 0.05, 0.25, 1] }
                         : stage === 'key_turn'
                         ? { duration: 0.68, ease: [0.32, 0.08, 0.25, 1] }
                         : { duration: 0.2, ease: 'easeOut' }
                     }
                     className="pointer-events-none absolute left-1/2 top-[53.7%] z-40"
                     style={{
-                      width: '64px',
-                      height: '96px',
-                      // Collar (40, 62) in viewBox 80x120 = (32px, 49.6px) -> anchored dead-center on keyhole!
-                      marginLeft: '-32px',
-                      marginTop: '-50px',
-                      transformOrigin: '50% 52%',
+                      // Exact SVG socket (50, 58) after rotate(-45 50 50) -> (55.66%, 55.66%) aligned dead-center on keyhole (40, 38)
+                      marginLeft: '-50px',
+                      marginTop: '-52px',
+                      transformOrigin: '55.66% 55.66%',
                       filter:
                         stage === 'key_thadak'
-                          ? 'drop-shadow(0 0 22px rgba(254,240,138,0.96))'
-                          : 'drop-shadow(0 8px 16px rgba(0,0,0,0.78)) drop-shadow(0 0 12px rgba(251,191,36,0.68))',
+                          ? 'drop-shadow(0 0 26px rgba(254,240,138,0.96))'
+                          : 'drop-shadow(0 6px 16px rgba(0,0,0,0.72)) drop-shadow(0 0 12px rgba(251,191,36,0.7))',
                     }}
                   >
-                    <svg viewBox="0 0 80 120" className="w-full h-full block overflow-visible">
-                      <defs>
-                        <linearGradient id="d31KeyGold" x1="0%" y1="0%" x2="100%" y2="100%">
-                          <stop offset="0%" stopColor="#fffbeb" />
-                          <stop offset="28%" stopColor="#fde047" />
-                          <stop offset="60%" stopColor="#d97706" />
-                          <stop offset="100%" stopColor="#78350f" />
-                        </linearGradient>
-                        <linearGradient id="d31KeyEdge" x1="100%" y1="0%" x2="0%" y2="100%">
-                          <stop offset="0%" stopColor="#fef08a" />
-                          <stop offset="50%" stopColor="#92400e" />
-                          <stop offset="100%" stopColor="#f59e0b" />
-                        </linearGradient>
-                        <clipPath id="d31KeyInsertClip">
-                          <motion.rect
-                            x="0"
-                            y="0"
-                            width="80"
-                            initial={{ height: 120 }}
-                            animate={{ height: isKeyInserted ? 62 : 120 }}
-                            transition={{ duration: 0.36, ease: [0.35, 0.05, 0.25, 1] }}
-                          />
-                        </clipPath>
-                      </defs>
-
-                      <g clipPath="url(#d31KeyInsertClip)">
-                        {/* Ornate Round Golden Bow (Handle — stays clearly ABOVE the keyhole!) */}
-                        <circle cx="40" cy="24" r="18" fill="url(#d31KeyGold)" stroke="url(#d31KeyEdge)" strokeWidth="2.4" />
-                        <circle cx="40" cy="24" r="11" fill="#18100a" stroke="#f59e0b" strokeWidth="1.4" />
-                        <polygon points="40,14 45,24 40,34 35,24" fill="url(#d31KeyGold)" />
-                        <circle cx="40" cy="24" r="2.6" fill="#fffbeb" />
-
-                        {/* Neck Collar Ring (stops flush right at the keyhole face!) */}
-                        <rect x="30" y="42" width="20" height="6" rx="2.5" fill="url(#d31KeyGold)" stroke="#451a03" strokeWidth="1.1" />
-                        <rect x="33" y="48" width="14" height="5" rx="1.5" fill="url(#d31KeyEdge)" />
-
-                        {/* Straight Vertical Shaft + Teeth (pointed straight DOWN into the keyhole, clipped cleanly as inserted!) */}
-                        <rect x="36" y="53" width="8" height="54" rx="2.5" fill="url(#d31KeyGold)" stroke="#451a03" strokeWidth="0.9" />
-                        <rect x="38.6" y="55" width="1.6" height="48" fill="#fffbeb" opacity="0.55" />
-                        {/* Engraved teeth pointing RIGHT */}
-                        <path d="M 44 76 L 60 76 L 60 84 L 52 84 L 52 89 L 44 89 Z" fill="url(#d31KeyGold)" stroke="#451a03" strokeWidth="0.9" />
-                        <path d="M 44 94 L 57 94 L 57 101 L 44 101 Z" fill="url(#d31KeyGold)" stroke="#451a03" strokeWidth="0.9" />
-                        {/* Rounded bottom tip */}
-                        <path d="M 36 105 C 36 112 44 112 44 105 Z" fill="url(#d31KeyEdge)" />
-                      </g>
-                    </svg>
+                    <GoldenKey size={90} isInserted={isKeyInserted} />
                   </motion.div>
                 )}
               </div>
