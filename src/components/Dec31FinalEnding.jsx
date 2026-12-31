@@ -313,9 +313,9 @@ const DEFAULT_TURN_POSE = {
   hideInHole: true,
 };
 
-// Sleek modern luxury golden metal card design (like a modern brushed-gold ATM / metal card)
+// Sleek modern luxury golden metal card design with refined mild matte-black etched lines (limited-edition gold+black aesthetic)
 function GoldenCardFoilPattern({ idPrefix = 'f', variant = 'front' }) {
-  const sheenId = `d31MetalArc-${idPrefix}`;
+  const sheenId = `d31MetalBlack-${idPrefix}`;
   return (
     <svg
       viewBox="0 0 300 400"
@@ -324,36 +324,37 @@ function GoldenCardFoilPattern({ idPrefix = 'f', variant = 'front' }) {
     >
       <defs>
         <linearGradient id={sheenId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="rgba(255,255,255,0.52)" />
-          <stop offset="50%" stopColor="rgba(255,244,178,0.18)" />
-          <stop offset="100%" stopColor="rgba(120,53,15,0.16)" />
+          <stop offset="0%" stopColor="rgba(18,10,2,0.34)" />
+          <stop offset="50%" stopColor="rgba(18,10,2,0.16)" />
+          <stop offset="100%" stopColor="rgba(18,10,2,0.06)" />
         </linearGradient>
       </defs>
 
-      {/* Whisper-thin sweeping modern contour arcs (minimalist luxury metal card aesthetic) */}
-      <g fill="none" stroke={`url(#${sheenId})`}>
+      {/* Ultra-clean matte-black etched sweeping contour lines */}
+      <g fill="none" stroke={`url(#${sheenId})`} strokeLinecap="round">
         {variant === 'front' ? (
           <>
-            <path d="M -20,310 Q 120,175 320,235" strokeWidth="1.2" opacity="0.72" />
-            <path d="M -20,336 Q 125,205 320,262" strokeWidth="0.9" opacity="0.5" />
-            <path d="M -20,362 Q 130,235 320,290" strokeWidth="0.7" opacity="0.32" />
-            <path d="M -20,96 Q 150,24 320,118" strokeWidth="1.0" opacity="0.52" />
-            <path d="M -20,72 Q 155,4 320,94" strokeWidth="0.7" opacity="0.3" />
-            {/* Subtle modern hairline brushed diagonal band */}
-            <polygon points="0,0 135,0 300,240 300,400 185,400 0,145" fill="rgba(255,255,255,0.08)" stroke="none" />
+            <path d="M -24,316 Q 116,178 324,238" strokeWidth="1.3" opacity="0.9" />
+            <path d="M -24,336 Q 124,202 324,260" strokeWidth="0.9" opacity="0.65" />
+            <path d="M -24,356 Q 132,226 324,282" strokeWidth="0.65" opacity="0.42" />
+            <path d="M -24,96 Q 152,22 324,116" strokeWidth="1.15" opacity="0.82" />
+            <path d="M -24,76 Q 156,4 324,94" strokeWidth="0.8" opacity="0.52" />
+            <path d="M -24,58 Q 160,-12 324,74" strokeWidth="0.55" opacity="0.3" />
+            {/* Subtle brushed satin diagonal reflection band */}
+            <polygon points="0,0 132,0 300,248 300,400 182,400 0,148" fill="rgba(18,10,2,0.035)" stroke="none" />
           </>
         ) : (
           <>
-            <path d="M -20,86 Q 140,18 320,104" strokeWidth="1.1" opacity="0.6" />
-            <path d="M -20,112 Q 145,48 320,132" strokeWidth="0.8" opacity="0.38" />
-            <path d="M -20,320 Q 150,235 320,308" strokeWidth="1.1" opacity="0.56" />
-            <path d="M -20,346 Q 155,264 320,336" strokeWidth="0.8" opacity="0.34" />
-            <polygon points="0,240 120,400 300,400 300,190 165,0 0,0" fill="rgba(255,255,255,0.06)" stroke="none" />
+            <path d="M -24,84 Q 140,14 324,100" strokeWidth="1.2" opacity="0.8" />
+            <path d="M -24,106 Q 146,38 324,124" strokeWidth="0.85" opacity="0.55" />
+            <path d="M -24,316 Q 152,232 324,306" strokeWidth="1.2" opacity="0.78" />
+            <path d="M -24,338 Q 158,256 324,328" strokeWidth="0.85" opacity="0.52" />
+            <polygon points="0,238 124,400 300,400 300,192 162,0 0,0" fill="rgba(18,10,2,0.03)" stroke="none" />
           </>
         )}
       </g>
 
-      {/* Ultra-clean sleek single hairline rounded border */}
+      {/* Mild matte-black inner rounded hairline frame */}
       <rect
         x="14"
         y="14"
@@ -361,19 +362,52 @@ function GoldenCardFoilPattern({ idPrefix = 'f', variant = 'front' }) {
         height="372"
         rx="18"
         fill="none"
-        stroke="rgba(255,255,255,0.42)"
-        strokeWidth="1"
+        stroke="rgba(18,10,2,0.26)"
+        strokeWidth="1.15"
       />
       <rect
-        x="15"
-        y="15"
-        width="270"
-        height="370"
-        rx="17"
+        x="19"
+        y="19"
+        width="262"
+        height="362"
+        rx="14"
         fill="none"
-        stroke="rgba(120,53,15,0.16)"
-        strokeWidth="0.8"
+        stroke="rgba(18,10,2,0.12)"
+        strokeWidth="0.7"
       />
+
+      {/* Sleek modern matte-black corner L-bracket accents */}
+      {[
+        '',
+        'translate(300,0) scale(-1,1)',
+        'translate(0,400) scale(1,-1)',
+        'translate(300,400) scale(-1,-1)',
+      ].map((tr, i) => (
+        <g key={i} transform={tr} fill="none" stroke="rgba(18,10,2,0.42)" strokeWidth="1.5" strokeLinecap="round">
+          <path d="M 26,48 L 26,30 C 26,27.5 27.5,26 30,26 L 48,26" />
+        </g>
+      ))}
+
+      {/* Minimal black-etched geometric center dividers */}
+      <g fill="rgba(18,10,2,0.34)" stroke="rgba(18,10,2,0.26)" strokeWidth="0.85">
+        <line x1="88" y1="98" x2="138" y2="98" />
+        <line x1="162" y1="98" x2="212" y2="98" />
+        <polygon points="150,94 154,98 150,102 146,98" stroke="none" />
+
+        <line x1="88" y1="348" x2="138" y2="348" />
+        <line x1="162" y1="348" x2="212" y2="348" />
+        <polygon points="150,344 154,348 150,352 146,348" stroke="none" />
+      </g>
+
+      {/* Subtle side margin registration ticks (modern luxury metal card touch) */}
+      <g stroke="rgba(18,10,2,0.22)" strokeWidth="0.9">
+        <line x1="14" y1="184" x2="22" y2="184" />
+        <line x1="14" y1="200" x2="25" y2="200" />
+        <line x1="14" y1="216" x2="22" y2="216" />
+        <line x1="286" y1="184" x2="278" y2="184" />
+        <line x1="286" y1="200" x2="275" y2="200" />
+        <line x1="286" y1="216" x2="278" y2="216" />
+      </g>
     </svg>
   );
 }
