@@ -198,9 +198,9 @@ const stopGoldenAmbience = () => {
 const startGoldenAmbience = () => {
   stopGoldenAmbience();
   try {
-    const audio = new Audio(encodeURI('/Diwali Audios/Firework/Firework shower.wav'));
+    const audio = new Audio(encodeURI('/Diwali Audios/Ambience.mp3'));
     audio.loop = true;
-    audio.volume = 0.14;
+    audio.volume = 0.18;
     audio.play().catch(() => {});
     ambienceHandle = audio;
   } catch {}
@@ -419,7 +419,16 @@ function RotatingStarSVG({ size = 14, color = '#fffbe6' }) {
   );
 }
 
-// Real-material Brushed Liquid-Gold VIP Card surface (micro-grain, radial spotlight, champagne silk waves & 3D stamped double-bevel!)
+// Living Brushed Liquid-Gold VIP Card surface (micro-grain, radial spotlight, floating champagne bokeh & 3D double-bevel!)
+const CARD_BOKEH_ORBS = [
+  { l: '16%', b: '-6%', s: 26, dur: '8.5s', delay: '0s', op: 0.32 },
+  { l: '42%', b: '-8%', s: 18, dur: '7.2s', delay: '1.6s', op: 0.28 },
+  { l: '74%', b: '-5%', s: 32, dur: '9.4s', delay: '0.8s', op: 0.26 },
+  { l: '28%', b: '-7%', s: 14, dur: '6.8s', delay: '3.1s', op: 0.34 },
+  { l: '62%', b: '-9%', s: 22, dur: '8.1s', delay: '2.4s', op: 0.28 },
+  { l: '86%', b: '-6%', s: 16, dur: '7.6s', delay: '4.0s', op: 0.3 },
+];
+
 function GoldenCardFoilPattern({ idPrefix = 'f', variant = 'front' }) {
   const silkGradId = `d31Silk-${idPrefix}`;
   return (
@@ -429,49 +438,88 @@ function GoldenCardFoilPattern({ idPrefix = 'f', variant = 'front' }) {
         className="absolute inset-0"
         style={{
           backgroundImage:
-            'repeating-linear-gradient(180deg, rgba(255,255,255,0.045) 0px, rgba(255,255,255,0.045) 1px, rgba(120,62,4,0.035) 1px, rgba(120,62,4,0.035) 2px)',
+            'repeating-linear-gradient(180deg, rgba(255,255,255,0.05) 0px, rgba(255,255,255,0.05) 1px, rgba(120,62,4,0.035) 1px, rgba(120,62,4,0.035) 2px)',
         }}
       />
-      {/* Warm specular top-center spotlight catching the brushed gold */}
+      {/* Warm specular spotlight catching the brushed gold */}
       <div
         className="absolute inset-0"
         style={{
           background:
             variant === 'front'
-              ? 'radial-gradient(ellipse at 32% 18%, rgba(255,254,235,0.52) 0%, rgba(255,230,115,0.16) 40%, rgba(146,84,6,0.22) 100%)'
-              : 'radial-gradient(ellipse at 68% 20%, rgba(255,254,235,0.46) 0%, rgba(255,226,105,0.14) 44%, rgba(146,84,6,0.24) 100%)',
+              ? 'radial-gradient(ellipse at 32% 16%, rgba(255,254,235,0.58) 0%, rgba(255,230,115,0.18) 38%, rgba(146,84,6,0.24) 100%)'
+              : 'radial-gradient(ellipse at 68% 18%, rgba(255,254,235,0.5) 0%, rgba(255,226,105,0.16) 42%, rgba(146,84,6,0.26) 100%)',
         }}
       />
-      {/* Soft organic liquid-champagne silk sweep (ZERO harsh dark wireframe lines!) */}
+      {/* Soft organic liquid-champagne silk sweep */}
       <svg viewBox="0 0 300 400" preserveAspectRatio="none" className="absolute inset-0 w-full h-full">
         <defs>
           <linearGradient id={silkGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="rgba(255,253,230,0.42)" />
-            <stop offset="50%" stopColor="rgba(255,244,175,0.14)" />
+            <stop offset="0%" stopColor="rgba(255,253,230,0.46)" />
+            <stop offset="50%" stopColor="rgba(255,244,175,0.15)" />
             <stop offset="100%" stopColor="rgba(160,92,6,0.06)" />
           </linearGradient>
         </defs>
         {variant === 'front' ? (
           <>
-            <path d="M -20,128 C 72,44 198,218 324,84 L 324,0 L -20,0 Z" fill={`url(#${silkGradId})`} opacity="0.52" />
-            <path d="M -20,308 C 86,216 206,360 324,250 L 324,400 L -20,400 Z" fill={`url(#${silkGradId})`} opacity="0.4" />
-            <path d="M -20,128 C 72,44 198,218 324,84" fill="none" stroke="rgba(255,253,232,0.58)" strokeWidth="1.2" />
-            <path d="M -20,308 C 86,216 206,360 324,250" fill="none" stroke="rgba(255,253,232,0.48)" strokeWidth="1.1" />
+            <path d="M -20,128 C 72,44 198,218 324,84 L 324,0 L -20,0 Z" fill={`url(#${silkGradId})`} opacity="0.54" />
+            <path d="M -20,308 C 86,216 206,360 324,250 L 324,400 L -20,400 Z" fill={`url(#${silkGradId})`} opacity="0.42" />
+            <path d="M -20,128 C 72,44 198,218 324,84" fill="none" stroke="rgba(255,253,232,0.62)" strokeWidth="1.25" />
+            <path d="M -20,308 C 86,216 206,360 324,250" fill="none" stroke="rgba(255,253,232,0.5)" strokeWidth="1.15" />
           </>
         ) : (
           <>
-            <path d="M -20,96 C 98,188 214,32 324,142 L 324,0 L -20,0 Z" fill={`url(#${silkGradId})`} opacity="0.46" />
-            <path d="M -20,282 C 94,364 218,210 324,316 L 324,400 L -20,400 Z" fill={`url(#${silkGradId})`} opacity="0.38" />
-            <path d="M -20,96 C 98,188 214,32 324,142" fill="none" stroke="rgba(255,253,232,0.52)" strokeWidth="1.1" />
+            <path d="M -20,96 C 98,188 214,32 324,142 L 324,0 L -20,0 Z" fill={`url(#${silkGradId})`} opacity="0.48" />
+            <path d="M -20,282 C 94,364 218,210 324,316 L 324,400 L -20,400 Z" fill={`url(#${silkGradId})`} opacity="0.4" />
+            <path d="M -20,96 C 98,188 214,32 324,142" fill="none" stroke="rgba(255,253,232,0.54)" strokeWidth="1.1" />
           </>
         )}
       </svg>
+
+      {/* Living soft floating champagne-gold bokeh orbs drifting gently upward inside the card */}
+      {CARD_BOKEH_ORBS.map((orb, idx) => (
+        <span
+          key={idx}
+          style={{
+            left: orb.l,
+            bottom: orb.b,
+            width: orb.s,
+            height: orb.s,
+            opacity: orb.op,
+            background: 'radial-gradient(circle, rgba(255,255,240,0.95) 0%, rgba(255,240,160,0.38) 55%, transparent 100%)',
+            animation: `d31-bokeh-float ${orb.dur} ease-in-out ${orb.delay} infinite`,
+          }}
+          className="absolute rounded-full"
+        />
+      ))}
+
+      {/* Subtle ambient light glint sweeping across the brushed gold */}
+      <div
+        style={{
+          animation: 'd31-gold-foil-sheen 6.4s ease-in-out infinite',
+          background:
+            'linear-gradient(90deg, transparent 0%, rgba(255,255,240,0.34) 50%, transparent 100%)',
+        }}
+        className="absolute inset-y-0 w-24"
+      />
+
+      {/* Luminous warm halo directly behind the centerpiece 2027 */}
+      {variant === 'front' && (
+        <div
+          className="absolute left-1/2 top-[53%] -translate-x-1/2 -translate-y-1/2 w-56 h-56 rounded-full"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(255,254,230,0.46) 0%, rgba(255,232,120,0.16) 48%, transparent 74%)',
+          }}
+        />
+      )}
+
       {/* 3D embossed stamped double-bevel inner rim */}
       <div
         className="absolute inset-2.5 rounded-[18px]"
         style={{
           boxShadow:
-            'inset 1.5px 1.5px 0 rgba(255,253,230,0.68), inset -1.5px -1.5px 0 rgba(120,58,4,0.34), 0 0 0 1px rgba(120,58,4,0.18)',
+            'inset 1.5px 1.5px 0 rgba(255,253,230,0.72), inset -1.5px -1.5px 0 rgba(120,58,4,0.36), 0 0 0 1px rgba(120,58,4,0.18)',
         }}
       />
     </div>
@@ -954,6 +1002,12 @@ export default function Dec31FinalEnding({
               0%   { transform: translate3d(0, 0, 0) scale(0.6); opacity: 0; }
               20%  { opacity: 0.9; }
               100% { transform: translate3d(0, -110px, 0) scale(0.2); opacity: 0; }
+            }
+            @keyframes d31-bokeh-float {
+              0%   { transform: translate3d(0, 0, 0) scale(0.75); opacity: 0; }
+              18%  { opacity: 0.34; }
+              82%  { opacity: 0.24; }
+              100% { transform: translate3d(0, -480px, 0) scale(1.22); opacity: 0; }
             }
             @keyframes d31-seam-breathe {
               0%, 100% { opacity: 0.45; }
