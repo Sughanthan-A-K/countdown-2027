@@ -523,31 +523,31 @@ export default function Dec31FinalEnding({
 
     if (withKeyAnim) {
       setLockedLabelVisible(false);
-      // 1) MASS hero intro: Gandhi Key flies up big in front of viewer and spins 2 full times!
+      // 1) MASS Earth-like hero intro: Gandhi Key flies in from off-screen and spins 3 full stylish times on its own axis!
       setStage('key_intro');
       playKeyWhoosh();
-      q(1250, () => {
-        // 2) Shrinks down cleanly straight to tiny keyhole size!
+      q(1750, () => {
+        // 2) Shrinks down cleanly straight to keyhole size!
         setStage('key_fly');
       });
-      q(1950, () => {
-        // 3) Turns edge-on into the keyhole (vertical golden bar |)
+      q(2350, () => {
+        // 3) Turns edge-on into the keyhole (vertical 3D golden edge |)
         setStage('key_insert');
         playKeyInsertClick();
         if (navigator.vibrate) navigator.vibrate(14);
       });
-      q(2350, () => {
-        // 4) From the vertical inserted edge (rotateY: 78), slowly rotate clockwise RIGHT toward horizontal!
+      q(2750, () => {
+        // 4) From the vertical inserted edge, visibly rotates clockwise RIGHT to horizontal (—)!
         setStage('key_turn');
         playKeyTurnGrind();
       });
-      q(3250, () => {
+      q(3650, () => {
         // 5) Unmistakable two-stage heavy "THA-DAK!" bolt unlock snap!
         setStage('key_thadak');
         playThadakUnlock();
         if (navigator.vibrate) navigator.vibrate([52, 26, 38]);
       });
-      q(3750, openPortal);
+      q(4150, openPortal);
     } else {
       openPortal();
     }
@@ -1298,7 +1298,7 @@ export default function Dec31FinalEnding({
                       initial={{ x: '48vw', y: '-34vh', scale: 0.7, rotateZ: 0, opacity: 0 }}
                       animate={
                         stage === 'key_intro'
-                          ? { x: 0, y: -12, scale: 1.55, rotateZ: 0, opacity: 1 }
+                          ? { x: 0, y: -14, scale: 1.72, rotateZ: 0, opacity: 1 }
                           : stage === 'key_fly'
                           ? { x: 0, y: 0, scale: 0.82, rotateZ: 0, opacity: 1 }
                           : stage === 'key_insert'
@@ -1307,9 +1307,9 @@ export default function Dec31FinalEnding({
                       }
                       transition={
                         stage === 'key_intro'
-                          ? { duration: 0.75, ease: [0.22, 0.85, 0.32, 1] }
+                          ? { duration: 0.85, ease: [0.22, 0.85, 0.32, 1] }
                           : stage === 'key_fly'
-                          ? { duration: 0.6, ease: [0.32, 0.08, 0.25, 1] }
+                          ? { duration: 0.58, ease: [0.32, 0.08, 0.25, 1] }
                           : stage === 'key_insert'
                           ? { duration: 0.36, ease: 'easeOut' }
                           : { duration: 0.82, ease: [0.32, 0.08, 0.25, 1] }
@@ -1321,13 +1321,22 @@ export default function Dec31FinalEnding({
                         transformStyle: 'preserve-3d',
                       }}
                     >
-                      {/* Inner wrapper turns the 3D key edge-on FIRST (rotateY: 78°), so outer rotateZ visibly spins | → — ! */}
+                      {/* Inner wrapper: Earth-like 3 full self-spins (0 → 1080°) during intro, then edge-on (+78° = 1158°) for clean | → — unlock turn! */}
                       <motion.div
                         initial={{ rotateY: 0 }}
                         animate={{
-                          rotateY: stage === 'key_intro' || stage === 'key_fly' ? 0 : 78,
+                          rotateY:
+                            stage === 'key_intro' || stage === 'key_fly'
+                              ? 1080
+                              : 1158,
                         }}
-                        transition={{ duration: 0.36, ease: 'easeOut' }}
+                        transition={
+                          stage === 'key_intro'
+                            ? { duration: 1.65, ease: [0.22, 0.78, 0.28, 1] }
+                            : stage === 'key_fly'
+                            ? { duration: 0.2, ease: 'linear' }
+                            : { duration: 0.36, ease: 'easeOut' }
+                        }
                         style={{
                           width: '100%',
                           height: '100%',
