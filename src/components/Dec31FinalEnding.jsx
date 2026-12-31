@@ -4,12 +4,29 @@ import { Sparkles, Star, PartyPopper } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import GoldenKey from './GoldenKey';
 
-// Web Audio SFX: slow glowing forge rumble, metallic locked thud, crisp "THADAK!" latch unlock & chime
-const playForgeGlow = () => {
+// Single shared AudioContext (Chrome silently blocks after ~6 separate AudioContext instances!)
+let sharedAudioCtx = null;
+const getAudioCtx = () => {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    if (!AudioCtx) return null;
+    if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+      sharedAudioCtx = new AudioCtx();
+    }
+    if (sharedAudioCtx.state === 'suspended') {
+      sharedAudioCtx.resume().catch(() => {});
+    }
+    return sharedAudioCtx;
+  } catch {
+    return null;
+  }
+};
+
+// Web Audio SFX: slow glowing forge rumble, metallic locked thud, key insert, right-turn, crisp "THADAK!" & chime
+const playForgeGlow = () => {
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
@@ -17,7 +34,7 @@ const playForgeGlow = () => {
     osc.frequency.setValueAtTime(92, now);
     osc.frequency.exponentialRampToValueAtTime(340, now + 3.6);
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(0.048, now + 1.2);
+    g.gain.linearRampToValueAtTime(0.05, now + 1.2);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 4.1);
     osc.connect(g);
     g.connect(ctx.destination);
@@ -28,16 +45,15 @@ const playForgeGlow = () => {
 
 const playLockedThud = () => {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    const ctx = getAudioCtx();
+    if (!ctx) return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(140, now);
     osc.frequency.exponentialRampToValueAtTime(52, now + 0.14);
-    g.gain.setValueAtTime(0.09, now);
+    g.gain.setValueAtTime(0.11, now);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
     osc.connect(g);
     g.connect(ctx.destination);
@@ -48,9 +64,8 @@ const playLockedThud = () => {
 
 const playKeyWhoosh = () => {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    const ctx = getAudioCtx();
+    if (!ctx) return;
     const now = ctx.currentTime;
     const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.65), ctx.sampleRate);
     const d = buf.getChannelData(0);
@@ -63,12 +78,12 @@ const playKeyWhoosh = () => {
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
     bp.frequency.setValueAtTime(320, now);
-    bp.frequency.exponentialRampToValueAtTime(1400, now + 0.35);
+    bp.frequency.exponentialRampToValueAtTime(1450, now + 0.35);
     bp.frequency.exponentialRampToValueAtTime(520, now + 0.62);
     bp.Q.setValueAtTime(1.6, now);
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.11, now + 0.25);
+    g.gain.linearRampToValueAtTime(0.14, now + 0.25);
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.64);
     src.connect(bp);
     bp.connect(g);
@@ -79,117 +94,130 @@ const playKeyWhoosh = () => {
 
 const playKeyInsertClick = () => {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    const ctx = getAudioCtx();
+    if (!ctx) return;
     const now = ctx.currentTime;
-    [920, 1480].forEach((freq, i) => {
+    [980, 1560].forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now + i * 0.035);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.65, now + i * 0.035 + 0.06);
-      g.gain.setValueAtTime(0.09, now + i * 0.035);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.035 + 0.09);
+      osc.frequency.setValueAtTime(freq, now + i * 0.04);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.62, now + i * 0.04 + 0.07);
+      g.gain.setValueAtTime(0.12, now + i * 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.04 + 0.1);
       osc.connect(g);
       g.connect(ctx.destination);
-      osc.start(now + i * 0.035);
-      osc.stop(now + i * 0.035 + 0.1);
+      osc.start(now + i * 0.04);
+      osc.stop(now + i * 0.04 + 0.12);
     });
   } catch {}
 };
 
 const playKeyTurnGrind = () => {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    const ctx = getAudioCtx();
+    if (!ctx) return;
     const now = ctx.currentTime;
-    [0, 0.14, 0.28, 0.42].forEach((offset, i) => {
+    [0, 0.16, 0.32, 0.48].forEach((offset, i) => {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(240 + i * 55, now + offset);
-      osc.frequency.exponentialRampToValueAtTime(110, now + offset + 0.05);
-      g.gain.setValueAtTime(0.032, now + offset);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.07);
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220 + i * 50, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(105, now + offset + 0.06);
+      g.gain.setValueAtTime(0.048, now + offset);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.08);
       osc.connect(g);
       g.connect(ctx.destination);
       osc.start(now + offset);
-      osc.stop(now + offset + 0.08);
+      osc.stop(now + offset + 0.09);
     });
   } catch {}
 };
 
-// Crisp heavy metallic "THADAK!" lock click sound
+// Crisp heavy two-stage metallic "THA-DAK!" vault latch unlock sound
 const playThadakUnlock = () => {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    const ctx = getAudioCtx();
+    if (!ctx) return;
     const now = ctx.currentTime;
 
-    // Sharp mechanical snap noise burst
-    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.12), ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.2);
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    const bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(980, now);
-    bp.Q.setValueAtTime(1.8, now);
-    const ng = ctx.createGain();
-    ng.gain.setValueAtTime(0.18, now);
-    ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
-    src.connect(bp);
-    bp.connect(ng);
-    ng.connect(ctx.destination);
-    src.start(now);
+    // 1) "THA-" sharp brass pin release snap
+    const snapBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.08), ctx.sampleRate);
+    const sd = snapBuf.getChannelData(0);
+    for (let i = 0; i < sd.length; i++) sd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / sd.length, 2.4);
+    const sSrc = ctx.createBufferSource();
+    sSrc.buffer = snapBuf;
+    const sBp = ctx.createBiquadFilter();
+    sBp.type = 'bandpass';
+    sBp.frequency.setValueAtTime(1450, now);
+    sBp.Q.setValueAtTime(1.5, now);
+    const sG = ctx.createGain();
+    sG.gain.setValueAtTime(0.28, now);
+    sG.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+    sSrc.connect(sBp);
+    sBp.connect(sG);
+    sG.connect(ctx.destination);
+    sSrc.start(now);
 
-    // Deep heavy iron bolt clunk
+    // 2) "-DAK!" heavy iron deadbolt clunk (+0.075s later)
+    const t2 = now + 0.075;
+    const clunkBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.14), ctx.sampleRate);
+    const cd = clunkBuf.getChannelData(0);
+    for (let i = 0; i < cd.length; i++) cd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / cd.length, 2.0);
+    const cSrc = ctx.createBufferSource();
+    cSrc.buffer = clunkBuf;
+    const cBp = ctx.createBiquadFilter();
+    cBp.type = 'bandpass';
+    cBp.frequency.setValueAtTime(680, t2);
+    cBp.Q.setValueAtTime(1.4, t2);
+    const cG = ctx.createGain();
+    cG.gain.setValueAtTime(0.32, t2);
+    cG.gain.exponentialRampToValueAtTime(0.0001, t2 + 0.13);
+    cSrc.connect(cBp);
+    cBp.connect(cG);
+    cG.connect(ctx.destination);
+    cSrc.start(t2);
+
     const osc = ctx.createOscillator();
     const og = ctx.createGain();
     osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(195, now);
-    osc.frequency.exponentialRampToValueAtTime(48, now + 0.18);
-    og.gain.setValueAtTime(0.14, now);
-    og.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+    osc.frequency.setValueAtTime(210, t2);
+    osc.frequency.exponentialRampToValueAtTime(44, t2 + 0.22);
+    og.gain.setValueAtTime(0.26, t2);
+    og.gain.exponentialRampToValueAtTime(0.0001, t2 + 0.26);
     osc.connect(og);
     og.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.24);
+    osc.start(t2);
+    osc.stop(t2 + 0.28);
   } catch {}
 };
 
 const playDoorOpenSweep = () => {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    const ctx = getAudioCtx();
+    if (!ctx) return;
     const now = ctx.currentTime;
-    // Deep majestic golden chord swell as the vault swings open
+    // Deep majestic golden chord swell as the vault swings slowly open
     [130.81, 196.0, 261.63, 329.63, 392.0, 523.25].forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = i < 2 ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(freq, now + i * 0.09);
-      g.gain.setValueAtTime(0.0001, now + i * 0.09);
-      g.gain.linearRampToValueAtTime(i < 2 ? 0.042 : 0.036, now + i * 0.09 + 0.45);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.09 + 2.8);
+      osc.frequency.setValueAtTime(freq, now + i * 0.1);
+      g.gain.setValueAtTime(0.0001, now + i * 0.1);
+      g.gain.linearRampToValueAtTime(i < 2 ? 0.055 : 0.048, now + i * 0.1 + 0.5);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.1 + 3.4);
       osc.connect(g);
       g.connect(ctx.destination);
-      osc.start(now + i * 0.09);
-      osc.stop(now + i * 0.09 + 2.85);
+      osc.start(now + i * 0.1);
+      osc.stop(now + i * 0.1 + 3.5);
     });
   } catch {}
 };
 
 const playCelebrationFanfare = () => {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    const ctx = getAudioCtx();
+    if (!ctx) return;
     const now = ctx.currentTime;
     const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5];
     notes.forEach((freq, i) => {
@@ -199,12 +227,12 @@ const playCelebrationFanfare = () => {
       const t = now + i * 0.11;
       osc.frequency.setValueAtTime(freq, t);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(0.055, t + 0.04);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.15);
+      g.gain.linearRampToValueAtTime(0.065, t + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.25);
       osc.connect(g);
       g.connect(ctx.destination);
       osc.start(t);
-      osc.stop(t + 1.2);
+      osc.stop(t + 1.3);
     });
   } catch {}
 };
@@ -302,9 +330,9 @@ export default function Dec31FinalEnding({
     const openPortal = () => {
       setStage('opening');
       playDoorOpenSweep();
-      // Seamless warm golden light floods viewport as camera glides inside the vault!
-      q(1050, () => setGoldFlood(1));
-      q(2750, () => {
+      // Slow majestic walk inside the golden light as doors swing wide open
+      q(1550, () => setGoldFlood(1));
+      q(3400, () => {
         setStage('card');
         setGoldFlood(0);
         playCelebrationFanfare();
@@ -319,23 +347,23 @@ export default function Dec31FinalEnding({
       setStage('key_fly');
       playKeyWhoosh();
       q(820, () => {
-        // 2) Slides straight INTO the keyhole (clipped so shaft enters inside the lock!)
+        // 2) Slides straight INTO the keyhole (shaft physically enters inside the lock slot!)
         setStage('key_insert');
         playKeyInsertClick();
         if (navigator.vibrate) navigator.vibrate(14);
       });
-      q(1180, () => {
-        // 3) Turns firmly clockwise to the RIGHT inside the lock with brass tumbler sound!
+      q(1240, () => {
+        // 3) ONLY the key rotates firmly clockwise to the RIGHT inside the still keyhole!
         setStage('key_turn');
         playKeyTurnGrind();
       });
-      q(1860, () => {
-        // 4) Heavy "THADAK!" latch unlock snap!
+      q(1960, () => {
+        // 4) Unmistakable two-stage heavy "THA-DAK!" bolt unlock snap!
         setStage('key_thadak');
         playThadakUnlock();
-        if (navigator.vibrate) navigator.vibrate([48, 22, 34]);
+        if (navigator.vibrate) navigator.vibrate([52, 26, 38]);
       });
-      q(2260, openPortal);
+      q(2480, openPortal);
     } else {
       openPortal();
     }
@@ -568,7 +596,7 @@ export default function Dec31FinalEnding({
               onClick={handleDoorTap}
               onDoubleClick={() => hasKey && stage === 'locked' && startUnlockAndZoom(true)}
               animate={isDoorOpen ? { scale: 5.4 } : { scale: 1 }}
-              transition={isDoorOpen ? { duration: 2.55, ease: [0.45, 0.02, 0.25, 1] } : { duration: 0.2 }}
+              transition={isDoorOpen ? { duration: 3.25, ease: [0.4, 0.02, 0.25, 1] } : { duration: 0.2 }}
               style={{ perspective: '1300px', transformOrigin: '50% 51%' }}
               className={`absolute inset-0 bg-[#040305] flex items-center justify-center overflow-hidden ${
                 hasKey && stage === 'locked' ? 'cursor-pointer' : 'pointer-events-none'
@@ -853,7 +881,7 @@ export default function Dec31FinalEnding({
                     <motion.div
                       initial={{ rotateY: 0 }}
                       animate={isDoorOpen ? { rotateY: -116 } : { rotateY: 0 }}
-                      transition={{ duration: 1.85, ease: [0.22, 0.8, 0.3, 1] }}
+                      transition={{ duration: 2.6, ease: [0.22, 0.78, 0.28, 1] }}
                       style={{ transformOrigin: 'left center', backfaceVisibility: 'hidden' }}
                       className="w-1/2 h-full relative"
                     >
@@ -930,7 +958,7 @@ export default function Dec31FinalEnding({
                     <motion.div
                       initial={{ rotateY: 0 }}
                       animate={isDoorOpen ? { rotateY: 116 } : { rotateY: 0 }}
-                      transition={{ duration: 1.85, ease: [0.22, 0.8, 0.3, 1] }}
+                      transition={{ duration: 2.6, ease: [0.22, 0.78, 0.28, 1] }}
                       style={{ transformOrigin: 'right center', backfaceVisibility: 'hidden' }}
                       className="w-1/2 h-full relative"
                     >
@@ -1035,47 +1063,47 @@ export default function Dec31FinalEnding({
                         <polygon points="40,73 43,67 40,64 37,67" fill="#fef08a" />
                         <polygon points="7,40 13,37 16,40 13,43" fill="#fef08a" />
                         <polygon points="73,40 67,37 64,40 67,43" fill="#fef08a" />
-                        {/* STILL keyhole cylinder — NEVER rotates sideways; only the key turns cleanly inside it! */}
+                        {/* STILL keyhole cylinder — centered cleanly at (40, 38) so the key shaft locks dead-center inside it! */}
                         <circle cx="40" cy="40" r="18" fill="#070507" stroke="url(#d31RingGold)" strokeWidth="2.2" />
-                        <circle cx="40" cy="35" r="4.8" fill="#fde047" style={{ filter: 'drop-shadow(0 0 6px #f59e0b)' }} />
-                        <polygon points="37,38.5 43,38.5 44.5,51 35.5,51" fill="#fde047" style={{ filter: 'drop-shadow(0 0 6px #f59e0b)' }} />
+                        <circle cx="40" cy="38" r="5" fill="#fde047" style={{ filter: 'drop-shadow(0 0 6px #f59e0b)' }} />
+                        <polygon points="37,41 43,41 44.5,52 35.5,52" fill="#fde047" style={{ filter: 'drop-shadow(0 0 6px #f59e0b)' }} />
                       </svg>
                     </motion.div>
                   )}
                 </motion.div>
 
-                {/* Summoned Golden Key: flies in from OFF-SCREEN -> slides straight INTO the STILL keyhole -> turns cleanly around the exact shaft socket! */}
+                {/* Summoned Golden Key: flies in from OFF-SCREEN -> slides straight INTO the dead-center STILL keyhole -> turns RIGHT! */}
                 {showKey && (
                   <motion.div
-                    initial={{ x: '48vw', y: '56vh', scale: 1.4, rotate: -14, opacity: 0.2 }}
+                    initial={{ x: '48vw', y: '56vh', scale: 1.35, rotate: -14, opacity: 0.2 }}
                     animate={
                       stage === 'key_fly'
-                        ? { x: 0, y: -12, scale: 0.92, rotate: 45, opacity: 1 }
+                        ? { x: 0, y: -14, scale: 0.9, rotate: 45, opacity: 1 }
                         : stage === 'key_insert'
-                        ? { x: 0, y: 0, scale: 0.72, rotate: 45, opacity: 1 }
+                        ? { x: 0, y: 0, scale: 0.74, rotate: 45, opacity: 1 }
                         : stage === 'key_turn'
-                        ? { x: 0, y: 0, scale: 0.72, rotate: 135, opacity: 1 }
-                        : { x: 0, y: 0, scale: 0.68, rotate: 135, opacity: 1 }
+                        ? { x: 0, y: 0, scale: 0.74, rotate: 135, opacity: 1 }
+                        : { x: 0, y: 0, scale: 0.7, rotate: 135, opacity: 1 }
                     }
                     transition={
                       stage === 'key_fly'
                         ? { duration: 0.8, ease: [0.22, 0.85, 0.32, 1] }
                         : stage === 'key_insert'
-                        ? { duration: 0.34, ease: [0.35, 0.05, 0.25, 1] }
+                        ? { duration: 0.38, ease: [0.35, 0.05, 0.25, 1] }
                         : stage === 'key_turn'
-                        ? { duration: 0.62, ease: [0.32, 0.08, 0.25, 1] }
-                        : { duration: 0.18, ease: 'easeOut' }
+                        ? { duration: 0.68, ease: [0.32, 0.08, 0.25, 1] }
+                        : { duration: 0.2, ease: 'easeOut' }
                     }
                     className="pointer-events-none absolute left-1/2 top-[53.7%] z-40"
                     style={{
-                      // Exact SVG coordinate (50, 58) after rotate(-45 50 50) -> (55.66%, 55.66%) stays locked dead-center in the STILL keyhole!
+                      // Exact SVG socket (50, 58) after rotate(-45 50 50) -> (55.66%, 55.66%) aligned dead-center on keyhole (40, 38)
                       marginLeft: '-50px',
-                      marginTop: '-50px',
+                      marginTop: '-52px',
                       transformOrigin: '55.66% 55.66%',
                       filter:
                         stage === 'key_thadak'
-                          ? 'drop-shadow(0 0 24px rgba(254,240,138,0.95))'
-                          : 'drop-shadow(0 6px 16px rgba(0,0,0,0.72)) drop-shadow(0 0 12px rgba(251,191,36,0.68))',
+                          ? 'drop-shadow(0 0 26px rgba(254,240,138,0.96))'
+                          : 'drop-shadow(0 6px 16px rgba(0,0,0,0.72)) drop-shadow(0 0 12px rgba(251,191,36,0.7))',
                     }}
                   >
                     <GoldenKey size={90} isInserted={isKeyInserted} />
