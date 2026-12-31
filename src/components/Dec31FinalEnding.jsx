@@ -1072,42 +1072,61 @@ export default function Dec31FinalEnding({
                   )}
                 </motion.div>
 
-                {/* Summoned Golden Key: flies in from OFF-SCREEN -> slides straight INTO the dead-center STILL keyhole -> turns RIGHT! */}
+                {/* Original Gandhi Key (GoldenKey.jsx): 3D approach from camera/off-screen -> pushes straight INTO the dead-center keyhole -> turns RIGHT 90° -> "THA-DAK!" */}
                 {showKey && (
-                  <motion.div
-                    initial={{ x: '48vw', y: '56vh', scale: 1.35, rotate: -14, opacity: 0.2 }}
-                    animate={
-                      stage === 'key_fly'
-                        ? { x: 0, y: -14, scale: 0.9, rotate: 45, opacity: 1 }
-                        : stage === 'key_insert'
-                        ? { x: 0, y: 0, scale: 0.74, rotate: 45, opacity: 1 }
-                        : stage === 'key_turn'
-                        ? { x: 0, y: 0, scale: 0.74, rotate: 135, opacity: 1 }
-                        : { x: 0, y: 0, scale: 0.7, rotate: 135, opacity: 1 }
-                    }
-                    transition={
-                      stage === 'key_fly'
-                        ? { duration: 0.8, ease: [0.22, 0.85, 0.32, 1] }
-                        : stage === 'key_insert'
-                        ? { duration: 0.38, ease: [0.35, 0.05, 0.25, 1] }
-                        : stage === 'key_turn'
-                        ? { duration: 0.68, ease: [0.32, 0.08, 0.25, 1] }
-                        : { duration: 0.2, ease: 'easeOut' }
-                    }
+                  <div
                     className="pointer-events-none absolute left-1/2 top-[53.7%] z-40"
                     style={{
-                      // Exact SVG socket (50, 58) after rotate(-45 50 50) -> (55.66%, 55.66%) aligned dead-center on keyhole (40, 38)
-                      marginLeft: '-50px',
-                      marginTop: '-52px',
-                      transformOrigin: '55.66% 55.66%',
-                      filter:
-                        stage === 'key_thadak'
-                          ? 'drop-shadow(0 0 26px rgba(254,240,138,0.96))'
-                          : 'drop-shadow(0 6px 16px rgba(0,0,0,0.72)) drop-shadow(0 0 12px rgba(251,191,36,0.7))',
+                      width: '92px',
+                      height: '92px',
+                      // Exact SVG socket (50, 58) after rotate(-45 50 50) = (55.66%, 55.66%) of 92px = (51.2px, 51.2px)
+                      marginLeft: '-51px',
+                      marginTop: '-51px',
+                      perspective: '700px',
                     }}
                   >
-                    <GoldenKey size={90} isInserted={isKeyInserted} />
-                  </motion.div>
+                    <motion.div
+                      initial={{
+                        x: '38vw',
+                        y: '28vh',
+                        scale: 1.95,
+                        rotateZ: 18,
+                        rotateX: 28,
+                        rotateY: -18,
+                        opacity: 0.15,
+                      }}
+                      animate={
+                        stage === 'key_fly'
+                          ? { x: 0, y: 0, scale: 1.06, rotateZ: 45, rotateX: 48, rotateY: 0, opacity: 1 }
+                          : stage === 'key_insert'
+                          ? { x: 0, y: 0, scale: 0.76, rotateZ: 45, rotateX: 58, rotateY: 0, opacity: 1 }
+                          : stage === 'key_turn'
+                          ? { x: 0, y: 0, scale: 0.76, rotateZ: 135, rotateX: 42, rotateY: 16, opacity: 1 }
+                          : { x: 0, y: 0, scale: 0.72, rotateZ: 135, rotateX: 42, rotateY: 16, opacity: 1 }
+                      }
+                      transition={
+                        stage === 'key_fly'
+                          ? { duration: 0.82, ease: [0.22, 0.85, 0.32, 1] }
+                          : stage === 'key_insert'
+                          ? { duration: 0.38, ease: [0.35, 0.05, 0.25, 1] }
+                          : stage === 'key_turn'
+                          ? { duration: 0.68, ease: [0.32, 0.08, 0.25, 1] }
+                          : { duration: 0.2, ease: 'easeOut' }
+                      }
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        transformOrigin: '55.66% 55.66%',
+                        transformStyle: 'preserve-3d',
+                        filter:
+                          stage === 'key_thadak'
+                            ? 'drop-shadow(0 0 26px rgba(254,240,138,0.96))'
+                            : 'drop-shadow(0 12px 22px rgba(0,0,0,0.75)) drop-shadow(0 0 12px rgba(251,191,36,0.7))',
+                      }}
+                    >
+                      <GoldenKey size={92} isInserted={isKeyInserted} />
+                    </motion.div>
+                  </div>
                 )}
               </div>
 
