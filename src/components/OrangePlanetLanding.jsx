@@ -692,13 +692,13 @@ export default function OrangePlanetLanding({
     if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
   }, []);
 
-  // Automatic Hero Voice Dubbing: plays natural Tanglish before language choice, then switches to EN/Tanglish as chosen!
+  // Automatic Hero Voice Dubbing: speaks English Neural MP3 before language choice & whenever user picks English
   useEffect(() => {
     if (povPhase !== 'lang_pick') return;
     if (langSubStep === 0) {
-      speakHeroLine('Oh no! Ellame glitch aagudhu… naan yaarune marakkudhu!', { clipId: 'tn_op_lang_01' });
+      speakHeroLine("Oh no! Everything is glitching… I'm starting to forget who I am!", { emotion: 'shock' });
     } else {
-      speakHeroLine('En language-eh marakkudhu! Edha nyabagam vachikalaam?', { clipId: 'tn_op_lang_02' });
+      speakHeroLine("I'm even forgetting my language! Which one should I keep?", { emotion: 'calm' });
     }
   }, [povPhase, langSubStep]);
 
