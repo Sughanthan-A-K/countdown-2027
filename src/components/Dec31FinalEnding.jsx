@@ -239,7 +239,7 @@ const playCelebrationFanfare = () => {
 
 const fireCelebrationConfetti = () => {
   try {
-    const colors = ['#fef08a', '#f59e0b', '#ec4899', '#38bdf8', '#a855f7', '#ffffff'];
+    const colors = ['#fffbeb', '#fef08a', '#fde047', '#f59e0b', '#d97706', '#ffffff'];
     confetti({ particleCount: 90, spread: 80, startVelocity: 40, origin: { y: 0.54 }, colors, zIndex: 640 });
     setTimeout(() => {
       confetti({ particleCount: 50, angle: 60, spread: 68, origin: { x: 0, y: 0.62 }, colors, zIndex: 640 });
@@ -531,7 +531,7 @@ export default function Dec31FinalEnding({
           spread: 72,
           startVelocity: 26,
           origin: { x: 0.15 + Math.random() * 0.7, y: 0.28 },
-          colors: ['#fef08a', '#f59e0b', '#ec4899', '#38bdf8', '#a855f7'],
+          colors: ['#fffbeb', '#fef08a', '#fde047', '#f59e0b', '#d97706', '#ffffff'],
           zIndex: 640,
         });
       } catch {}
@@ -611,7 +611,7 @@ export default function Dec31FinalEnding({
         size: i % 4 === 0 ? 4 : i % 2 === 0 ? 2.6 : 1.8,
         delay: `${(i * 0.28).toFixed(2)}s`,
         dur: `${2.4 + (i % 4) * 0.65}s`,
-        color: i % 3 === 0 ? '#fef08a' : i % 3 === 1 ? '#f9a8d4' : '#7dd3fc',
+        color: i % 3 === 0 ? '#fef08a' : i % 3 === 1 ? '#fde047' : '#fffbeb',
       })),
     []
   );
@@ -1459,17 +1459,17 @@ export default function Dec31FinalEnding({
               transition={{ duration: 0.9, ease: 'easeOut' }}
               style={{
                 background:
-                  'radial-gradient(ellipse at 50% 38%, #3b0764 0%, #14082a 48%, #04020a 100%)',
+                  'radial-gradient(ellipse at 50% 38%, #2e1804 0%, #140a02 48%, #040200 100%)',
               }}
               className="absolute inset-0 flex flex-col items-center justify-center px-5 overflow-hidden"
             >
-              {/* Multi-Color Sweeping Disco Light Beams across the entire screen */}
+              {/* All-Golden Sweeping Disco Light Beams across the entire screen */}
               <div
                 style={{
                   transformOrigin: 'top center',
                   animation: 'd31-beam-l 3.4s ease-in-out infinite',
                   background:
-                    'linear-gradient(180deg, rgba(250, 204, 21, 0.48) 0%, rgba(236, 72, 153, 0.28) 52%, transparent 100%)',
+                    'linear-gradient(180deg, rgba(254, 240, 138, 0.46) 0%, rgba(245, 158, 11, 0.24) 52%, transparent 100%)',
                   clipPath: 'polygon(40% 0%, 60% 0%, 100% 100%, 0% 100%)',
                 }}
                 className="pointer-events-none absolute -top-6 left-[4%] w-72 h-[112vh]"
@@ -1479,7 +1479,7 @@ export default function Dec31FinalEnding({
                   transformOrigin: 'top center',
                   animation: 'd31-beam-r 2.9s ease-in-out infinite',
                   background:
-                    'linear-gradient(180deg, rgba(56, 189, 248, 0.48) 0%, rgba(168, 85, 247, 0.28) 52%, transparent 100%)',
+                    'linear-gradient(180deg, rgba(255, 251, 235, 0.44) 0%, rgba(217, 119, 6, 0.24) 52%, transparent 100%)',
                   clipPath: 'polygon(40% 0%, 60% 0%, 100% 100%, 0% 100%)',
                 }}
                 className="pointer-events-none absolute -top-6 right-[4%] w-72 h-[112vh]"
@@ -1489,7 +1489,7 @@ export default function Dec31FinalEnding({
                   transformOrigin: 'bottom center',
                   animation: 'd31-beam-l 4.6s ease-in-out infinite reverse',
                   background:
-                    'linear-gradient(0deg, rgba(244, 114, 182, 0.32) 0%, rgba(251, 191, 36, 0.16) 48%, transparent 100%)',
+                    'linear-gradient(0deg, rgba(253, 224, 71, 0.34) 0%, rgba(180, 83, 9, 0.16) 48%, transparent 100%)',
                   clipPath: 'polygon(0% 0%, 100% 0%, 62% 100%, 38% 100%)',
                 }}
                 className="pointer-events-none absolute -bottom-6 left-[18%] w-64 h-[85vh]"
@@ -1499,7 +1499,7 @@ export default function Dec31FinalEnding({
                   transformOrigin: 'bottom center',
                   animation: 'd31-beam-r 4.2s ease-in-out infinite reverse',
                   background:
-                    'linear-gradient(0deg, rgba(192, 132, 252, 0.32) 0%, rgba(56, 189, 248, 0.16) 48%, transparent 100%)',
+                    'linear-gradient(0deg, rgba(254, 243, 199, 0.32) 0%, rgba(245, 158, 11, 0.16) 48%, transparent 100%)',
                   clipPath: 'polygon(0% 0%, 100% 0%, 62% 100%, 38% 100%)',
                 }}
                 className="pointer-events-none absolute -bottom-6 right-[18%] w-64 h-[85vh]"
@@ -1588,16 +1588,16 @@ export default function Dec31FinalEnding({
                         className="pointer-events-none absolute inset-y-0 w-24 z-10"
                       />
 
-                      <motion.div className="absolute top-8 left-6 text-amber-950/75" animate={{ opacity: [0.35, 1, 0.35], scale: [0.85, 1.2, 0.85], rotate: [0, 90, 180] }} transition={{ repeat: Infinity, duration: 2, ease: 'linear' }}>
+                      <motion.div className="absolute top-8 left-6 text-amber-950/75" animate={{ opacity: [0.4, 1, 0.4], scale: [0.9, 1.15, 0.9] }} transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}>
                         <Sparkles size={24} />
                       </motion.div>
-                      <motion.div className="absolute top-16 right-8 text-amber-950/70" animate={{ opacity: [1, 0.3, 1], scale: [1.15, 0.85, 1.15], rotate: [0, -90, -180] }} transition={{ repeat: Infinity, duration: 3, ease: 'linear' }}>
+                      <motion.div className="absolute top-16 right-8 text-amber-950/70" animate={{ opacity: [1, 0.35, 1], scale: [1.1, 0.9, 1.1] }} transition={{ repeat: Infinity, duration: 2.8, ease: 'easeInOut' }}>
                         <Star size={20} fill="currentColor" />
                       </motion.div>
-                      <motion.div className="absolute bottom-24 left-8 text-amber-950/70" animate={{ opacity: [0.5, 1, 0.5], scale: [1, 1.3, 1], rotate: [0, 45, 90] }} transition={{ repeat: Infinity, duration: 2.5, ease: 'linear' }}>
+                      <motion.div className="absolute bottom-24 left-8 text-amber-950/70" animate={{ opacity: [0.5, 1, 0.5], scale: [0.95, 1.2, 0.95] }} transition={{ repeat: Infinity, duration: 2.5, ease: 'easeInOut' }}>
                         <Star size={16} fill="currentColor" />
                       </motion.div>
-                      <motion.div className="absolute bottom-32 right-6 text-amber-950/75" animate={{ opacity: [0.35, 1, 0.35], scale: [0.9, 1.35, 0.9], rotate: [0, -45, -90] }} transition={{ repeat: Infinity, duration: 1.8, ease: 'linear' }}>
+                      <motion.div className="absolute bottom-32 right-6 text-amber-950/75" animate={{ opacity: [0.35, 1, 0.35], scale: [0.92, 1.25, 0.92] }} transition={{ repeat: Infinity, duration: 2.0, ease: 'easeInOut' }}>
                         <Sparkles size={28} />
                       </motion.div>
 
@@ -1625,10 +1625,16 @@ export default function Dec31FinalEnding({
 
                       <motion.div
                         className="mb-2 px-6 py-3 rounded-full flex items-center gap-2 shadow-lg z-20 bg-[#1f1204] border border-amber-200/60"
-                        animate={{ y: [0, -5, 0] }}
-                        transition={{ repeat: Infinity, duration: 1.5, ease: 'easeInOut' }}
+                        animate={{ y: [0, -4, 0] }}
+                        transition={{ repeat: Infinity, duration: 1.8, ease: 'easeInOut' }}
                       >
-                        <PartyPopper size={16} className="text-amber-300" />
+                        <motion.span
+                          className="inline-flex"
+                          animate={{ rotate: 360 }}
+                          transition={{ repeat: Infinity, duration: 3.2, ease: 'linear' }}
+                        >
+                          <PartyPopper size={16} className="text-amber-300" />
+                        </motion.span>
                         <span className="text-[10px] sm:text-xs font-bold tracking-[0.2em] uppercase text-amber-100">
                           Journey Complete
                         </span>
