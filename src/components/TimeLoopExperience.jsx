@@ -19,6 +19,7 @@ import {
   playMachineSpinUp,
   setSpaceAmbience,
 } from '../utils/spaceSoundEngine';
+import { unlockHeroVoice, speakHeroLine, stopHeroVoice } from '../utils/heroVoice';
 
 const PRELOAD_IMAGES = [
   '/Christmas/christmas_tree.png',
@@ -1171,6 +1172,7 @@ export default function TimeLoopExperience({
     // Shift + N Direct Galaxy jump: start at FULL Dec 31 scale & run entire automatic arc!
     if (initialStage === 'galaxy') {
       unlockSpaceAudio();
+      unlockHeroVoice();
       setSpaceAmbience('galaxy');
       deckStopRef.current = true;
       if (deckTimerRef.current) { clearTimeout(deckTimerRef.current); deckTimerRef.current = null; }
@@ -1285,6 +1287,7 @@ export default function TimeLoopExperience({
     // 0.0s -> 1.6s: ONLY Dec 31 card (NO Time Machine yet!).
     // Initial bright thunder flash lights up BEHIND the Dec 31 card -> first subtitle!
     unlockSpaceAudio();
+    unlockHeroVoice();
     setSpaceAmbience('off');
     playGlitchDisturbance();
     playThunderFlash(false);
@@ -1482,8 +1485,25 @@ export default function TimeLoopExperience({
       }
       clearCrashTimers();
       setSpaceAmbience('off');
+      stopHeroVoice();
     };
   }, [active, initialStage, stageJumpNonce]);
+
+  // Automatic Hero Voice Dubbing for English lines across Intro, Blackout & Galaxy
+  useEffect(() => {
+    if (!active || galaxyCutReady || !reverseSub?.en) return;
+    speakHeroLine(reverseSub.en);
+  }, [active, galaxyCutReady, reverseSub]);
+
+  useEffect(() => {
+    if (!active || !blackoutOhNo) return;
+    speakHeroLine('Oh no', { emotion: 'whisper' });
+  }, [active, blackoutOhNo]);
+
+  useEffect(() => {
+    if (!active || !galaxyCutReady || enteredPlanetIdx !== null || !galaxySub?.en) return;
+    speakHeroLine(galaxySub.en);
+  }, [active, galaxyCutReady, enteredPlanetIdx, galaxySub]);
 
   // Precision mechanical clockwork tick synced live to Time Machine clockSpeed during intro
   useEffect(() => {

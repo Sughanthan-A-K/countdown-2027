@@ -4,6 +4,7 @@ import SignatureTimeMachine, { SHARED_TIMELINE_LABEL } from './SignatureTimeMach
 import PlanetPanoramaCanvas from './PlanetPanoramaCanvas';
 import EmberGuideEntity from './EmberGuideEntity';
 import { setSpaceAmbience } from '../utils/spaceSoundEngine';
+import { unlockHeroVoice, speakHeroLine, stopHeroVoice } from '../utils/heroVoice';
 
 const wrapRad = (angle) => {
   let a = angle % (Math.PI * 2);
@@ -476,6 +477,8 @@ export default function OrangePlanetLanding({
 
   useEffect(() => {
     subShownAtRef.current = performance.now();
+    unlockHeroVoice();
+    return () => stopHeroVoice();
   }, []);
 
   const saySubtitle = (lines) => {
@@ -566,6 +569,7 @@ export default function OrangePlanetLanding({
     if (performance.now() - subShownAtRef.current < 800) return;
     subShownAtRef.current = performance.now();
     setLang(choice);
+    if (choice !== 'en') stopHeroVoice();
     setPovPhase('grab_fall');
     setGrabTaps(0);
     setFallReadyToGrab(false);
@@ -688,6 +692,27 @@ export default function OrangePlanetLanding({
     wakeTimersRef.current.forEach(clearTimeout);
     if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
   }, []);
+
+  // Automatic Hero Voice Dubbing: speaks English before language choice & whenever user picks English
+  useEffect(() => {
+    if (povPhase !== 'lang_pick') return;
+    if (langSubStep === 0) {
+      speakHeroLine('My mind is glitching… I am forgetting who I am!', { emotion: 'shock' });
+    } else {
+      speakHeroLine('I am forgetting my language… which one should I remember?', { emotion: 'calm' });
+    }
+  }, [povPhase, langSubStep]);
+
+  useEffect(() => {
+    if (lang !== 'en' || !fallSubText) return;
+    if (povPhase !== 'grab_fall' && povPhase !== 'crashing') return;
+    speakHeroLine(fallSubText);
+  }, [lang, povPhase, fallSubText]);
+
+  useEffect(() => {
+    if (lang !== 'en' || !subtitle || encounterPhase === 'building') return;
+    speakHeroLine(subtitle);
+  }, [lang, subtitle, encounterPhase]);
 
   // Live smooth 360° camera + cylindrical projection loop
   useEffect(() => {
