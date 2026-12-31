@@ -735,7 +735,7 @@ export default function Dec31FinalEnding({
       if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
       return undefined;
     }
-    const t = setTimeout(() => setShareStarReady(true), 2200);
+    const t = setTimeout(() => setShareStarReady(true), 4500);
     return () => {
       clearTimeout(t);
       if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
