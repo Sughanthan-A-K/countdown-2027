@@ -305,6 +305,19 @@ export default function Dec31FinalEnding({
   const [doorShake, setDoorShake] = useState(false);
   const [goldFlood, setGoldFlood] = useState(0);
 
+  // Interactive Key Angle Tuner (for user to dial exact insertion angle & copy values)
+  const [showKeyTuner, setShowKeyTuner] = useState(false);
+  const [tuner, setTuner] = useState({
+    x: 0,
+    y: 0,
+    scale: 0.72,
+    rotateX: 0,
+    rotateY: 0,
+    rotateZ: 0,
+    isInserted: false,
+  });
+  const [tunerCopied, setTunerCopied] = useState(false);
+
   // Interactive 3D inertia card spinner (drag/swipe left-right to whirl like a key/coin!)
   const spinAngleRef = useRef(0);
   const spinVelRef = useRef(0);
@@ -1177,7 +1190,101 @@ export default function Dec31FinalEnding({
                     )}
                   </>
                 )}
+
+                {/* Live Key Angle Tuner preview */}
+                {showKeyTuner && (
+                  <div
+                    className="pointer-events-none absolute left-1/2 top-[53.7%] z-40"
+                    style={{
+                      width: '92px',
+                      height: '92px',
+                      marginLeft: '-46px',
+                      marginTop: '-46px',
+                      perspective: '650px',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        transformOrigin: '50% 50%',
+                        transform: `translate(${tuner.x}px, ${tuner.y}px) scale(${tuner.scale}) rotateX(${tuner.rotateX}deg) rotateY(${tuner.rotateY}deg) rotateZ(${tuner.rotateZ}deg)`,
+                        filter: 'drop-shadow(0 0 16px rgba(254,240,138,0.85))',
+                      }}
+                    >
+                      <GoldenKey size={92} isInserted={tuner.isInserted} />
+                    </div>
+                  </div>
+                )}
               </div>
+
+              {/* Key Tuner Toggle & Floating Panel */}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowKeyTuner((v) => !v);
+                }}
+                className="fixed top-4 right-4 z-[550] px-3 py-1.5 rounded-full bg-black/80 border border-amber-400/50 text-amber-200 text-[10px] font-bold tracking-wider uppercase cursor-pointer"
+              >
+                {showKeyTuner ? 'Close Tuner' : 'Key Tuner'}
+              </button>
+
+              {showKeyTuner && (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[550] w-[92vw] max-w-[340px] p-3.5 rounded-2xl bg-neutral-950/95 border border-amber-400/45 text-white text-[11px] shadow-2xl backdrop-blur-md space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-amber-300 uppercase tracking-wider text-[10px]">
+                      Gandhi Key Angle Tuner
+                    </span>
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={tuner.isInserted}
+                        onChange={(e) => setTuner((t) => ({ ...t, isInserted: e.target.checked }))}
+                      />
+                      <span>Hide in Hole</span>
+                    </label>
+                  </div>
+
+                  {[
+                    ['x', -80, 80, 1],
+                    ['y', -80, 80, 1],
+                    ['scale', 0.3, 1.5, 0.02],
+                    ['rotateX', -90, 90, 1],
+                    ['rotateY', -90, 90, 1],
+                    ['rotateZ', -180, 180, 1],
+                  ].map(([key, min, max, step]) => (
+                    <div key={key} className="flex items-center gap-2">
+                      <span className="w-14 text-amber-200/85 font-mono text-[10px]">{key}</span>
+                      <input
+                        type="range"
+                        min={min}
+                        max={max}
+                        step={step}
+                        value={tuner[key]}
+                        onChange={(e) => setTuner((t) => ({ ...t, [key]: parseFloat(e.target.value) }))}
+                        className="flex-1 accent-amber-400"
+                      />
+                      <span className="w-10 text-right font-mono text-[10px]">{tuner[key]}</span>
+                    </div>
+                  ))}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(JSON.stringify(tuner));
+                      setTunerCopied(true);
+                      setTimeout(() => setTunerCopied(false), 1500);
+                    }}
+                    className="w-full py-1.5 rounded-lg bg-amber-400 text-black font-bold text-[11px] uppercase tracking-wider cursor-pointer"
+                  >
+                    {tunerCopied ? 'Copied!' : 'Copy Angle Values'}
+                  </button>
+                </div>
+              )}
 
               {/* Minimal "Door Locked" pill ONLY — ZERO double-tap clue! */}
               {hasKey && stage === 'locked' && lockedLabelVisible && (
