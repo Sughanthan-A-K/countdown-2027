@@ -1278,16 +1278,17 @@ export default function Dec31FinalEnding({
                           : 'drop-shadow(0 10px 22px rgba(0,0,0,0.78)) drop-shadow(0 0 14px rgba(251,191,36,0.72))',
                     }}
                   >
+                    {/* Outer wrapper does x/y/scale + VISIBLE clockwise screen rotation (rotateZ: 0 → 90°)! */}
                     <motion.div
-                      initial={{ x: '48vw', y: '-34vh', scale: 0.7, rotateY: 0, rotateZ: 0, opacity: 0 }}
+                      initial={{ x: '48vw', y: '-34vh', scale: 0.7, rotateZ: 0, opacity: 0 }}
                       animate={
                         stage === 'key_intro'
-                          ? { x: 0, y: -12, scale: 1.55, rotateY: 0, rotateZ: 0, opacity: 1 }
+                          ? { x: 0, y: -12, scale: 1.55, rotateZ: 0, opacity: 1 }
                           : stage === 'key_fly'
-                          ? { x: 0, y: 0, scale: 0.82, rotateY: 0, rotateZ: 0, opacity: 1 }
+                          ? { x: 0, y: 0, scale: 0.82, rotateZ: 0, opacity: 1 }
                           : stage === 'key_insert'
-                          ? { x: 0, y: 0, scale: 0.68, rotateY: 78, rotateZ: 0, opacity: 1 }
-                          : { x: 0, y: 0, scale: 0.68, rotateY: 78, rotateZ: 84, opacity: 1 }
+                          ? { x: 0, y: 0, scale: 0.68, rotateZ: 0, opacity: 1 }
+                          : { x: 0, y: 0, scale: 0.68, rotateZ: 90, opacity: 1 }
                       }
                       transition={
                         stage === 'key_intro'
@@ -1305,7 +1306,22 @@ export default function Dec31FinalEnding({
                         transformStyle: 'preserve-3d',
                       }}
                     >
-                      <GoldenKey3D size={92} isInserted={isKeyInserted} />
+                      {/* Inner wrapper turns the 3D key edge-on FIRST (rotateY: 78°), so outer rotateZ visibly spins | → — ! */}
+                      <motion.div
+                        initial={{ rotateY: 0 }}
+                        animate={{
+                          rotateY: stage === 'key_intro' || stage === 'key_fly' ? 0 : 78,
+                        }}
+                        transition={{ duration: 0.36, ease: 'easeOut' }}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          transformOrigin: '50% 50%',
+                          transformStyle: 'preserve-3d',
+                        }}
+                      >
+                        <GoldenKey3D size={92} isInserted={isKeyInserted} />
+                      </motion.div>
                     </motion.div>
                   </div>
                 )}
