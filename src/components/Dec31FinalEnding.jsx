@@ -1072,59 +1072,84 @@ export default function Dec31FinalEnding({
                   )}
                 </motion.div>
 
-                {/* Original Gandhi Key (GoldenKey.jsx): flies straight in -> inserts into keyhole -> TWISTS on its own shaft axis (rotateY, like a real hand turning a door key!) -> "THA-DAK!" */}
+                {/* Original Gandhi Key (GoldenKey.jsx): flies in -> turns edge-on into a small vertical golden line (|) inside the keyhole -> rotates 90° to horizontal (—) -> "THA-DAK!" */}
                 {showKey && (
-                  <motion.div
-                    initial={{ x: '36vw', y: '24vh', scale: 1.75, opacity: 0 }}
-                    animate={
-                      stage === 'key_fly'
-                        ? { x: 0, y: 0, scale: 1.0, opacity: 1 }
-                        : stage === 'key_insert'
-                        ? { x: 0, y: 2, scale: 0.84, opacity: 1 }
-                        : stage === 'key_turn'
-                        ? { x: 0, y: 2, scale: 0.84, opacity: 1 }
-                        : { x: 0, y: 2, scale: 0.8, opacity: 1 }
-                    }
-                    transition={
-                      stage === 'key_fly'
-                        ? { duration: 0.8, ease: [0.22, 0.85, 0.32, 1] }
-                        : stage === 'key_insert'
-                        ? { duration: 0.36, ease: [0.35, 0.05, 0.25, 1] }
-                        : { duration: 0.2, ease: 'easeOut' }
-                    }
-                    className="pointer-events-none absolute left-1/2 top-[53.7%] z-40"
-                    style={{
-                      width: '92px',
-                      height: '92px',
-                      marginLeft: '-46px',
-                      marginTop: '-53px',
-                      perspective: '600px',
-                    }}
-                  >
-                    {/* Middle wrapper handles pure 3D hand-twist (rotateY) strictly around the vertical shaft centerline — NO clock-hand swing! */}
-                    <motion.div
-                      initial={{ rotateY: 0 }}
-                      animate={{
-                        rotateY: stage === 'key_turn' || stage === 'key_thadak' ? 180 : 0,
-                      }}
-                      transition={{ duration: 0.7, ease: [0.35, 0.05, 0.25, 1] }}
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        transformOrigin: '50% 50%',
-                        transformStyle: 'preserve-3d',
-                        filter:
-                          stage === 'key_thadak'
-                            ? 'drop-shadow(0 0 26px rgba(254,240,138,0.96))'
-                            : 'drop-shadow(0 10px 20px rgba(0,0,0,0.75)) drop-shadow(0 0 12px rgba(251,191,36,0.72))',
-                      }}
-                    >
-                      {/* Fixed +45° cancels GoldenKey's internal -45° so the Gandhi Key stands 100% straight upright */}
-                      <div style={{ width: '100%', height: '100%', transform: 'rotate(45deg)' }}>
-                        <GoldenKey size={92} isInserted={isKeyInserted} />
-                      </div>
-                    </motion.div>
-                  </motion.div>
+                  <>
+                    {/* Phase 1 & 2: Gandhi Key flies in and turns edge-on into the keyhole */}
+                    {(stage === 'key_fly' || stage === 'key_insert') && (
+                      <motion.div
+                        initial={{ x: '36vw', y: '24vh', scale: 1.75, opacity: 0 }}
+                        animate={
+                          stage === 'key_fly'
+                            ? { x: 0, y: 0, scale: 1.0, opacity: 1 }
+                            : { x: 0, y: 0, scale: 0.62, opacity: 0 }
+                        }
+                        transition={
+                          stage === 'key_fly'
+                            ? { duration: 0.8, ease: [0.22, 0.85, 0.32, 1] }
+                            : { duration: 0.36, ease: [0.35, 0.05, 0.25, 1] }
+                        }
+                        className="pointer-events-none absolute left-1/2 top-[53.7%] z-40"
+                        style={{
+                          width: '92px',
+                          height: '92px',
+                          marginLeft: '-46px',
+                          marginTop: '-46px',
+                          perspective: '600px',
+                        }}
+                      >
+                        <motion.div
+                          initial={{ rotateY: 0 }}
+                          animate={{ rotateY: stage === 'key_insert' ? 84 : 0 }}
+                          transition={{ duration: 0.36, ease: [0.35, 0.05, 0.25, 1] }}
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            transformOrigin: '50% 50%',
+                            filter: 'drop-shadow(0 10px 20px rgba(0,0,0,0.75)) drop-shadow(0 0 12px rgba(251,191,36,0.72))',
+                          }}
+                        >
+                          <div style={{ width: '100%', height: '100%', transform: 'rotate(45deg)' }}>
+                            <GoldenKey size={92} isInserted={isKeyInserted} />
+                          </div>
+                        </motion.div>
+                      </motion.div>
+                    )}
+
+                    {/* Phase 2b, 3 & 4: Real front-view edge of inserted key — small vertical golden bar (|) turning 90° to horizontal (—)! */}
+                    {(stage === 'key_insert' || stage === 'key_turn' || stage === 'key_thadak') && (
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.8, rotate: 0 }}
+                        animate={{
+                          opacity: 1,
+                          scale: stage === 'key_thadak' ? 1.08 : 1,
+                          rotate: stage === 'key_turn' || stage === 'key_thadak' ? 90 : 0,
+                        }}
+                        transition={
+                          stage === 'key_insert'
+                            ? { duration: 0.26, delay: 0.14, ease: 'easeOut' }
+                            : stage === 'key_turn'
+                            ? { duration: 0.68, ease: [0.32, 0.08, 0.25, 1] }
+                            : { duration: 0.18, ease: 'easeOut' }
+                        }
+                        className="pointer-events-none absolute left-1/2 top-[53.7%] z-40"
+                        style={{
+                          width: '9px',
+                          height: '44px',
+                          marginLeft: '-4.5px',
+                          marginTop: '-22px',
+                          borderRadius: '999px',
+                          transformOrigin: '50% 50%',
+                          background: 'linear-gradient(90deg, #92400e 0%, #fde047 45%, #fffbeb 55%, #b45309 100%)',
+                          border: '1px solid rgba(254,240,138,0.85)',
+                          boxShadow:
+                            stage === 'key_thadak'
+                              ? '0 0 22px rgba(254,240,138,0.98), 0 0 8px rgba(245,158,11,0.9)'
+                              : '0 4px 12px rgba(0,0,0,0.8), 0 0 10px rgba(251,191,36,0.65)',
+                        }}
+                      />
+                    )}
+                  </>
                 )}
               </div>
 
