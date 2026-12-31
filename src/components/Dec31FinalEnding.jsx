@@ -419,7 +419,7 @@ function RotatingStarSVG({ size = 14, color = '#fffbe6' }) {
   );
 }
 
-// Living Brushed Liquid-Gold VIP Card surface (micro-grain, radial spotlight, floating champagne bokeh & 3D double-bevel!)
+// Faceted Mirror-Gold Prism Luxury surface (diagonal satin light planes, glowing bokeh orbs & 3D stamped double-bevel!)
 const CARD_BOKEH_ORBS = [
   { l: '16%', b: '-6%', s: 26, dur: '8.5s', delay: '0s', op: 0.32 },
   { l: '42%', b: '-8%', s: 18, dur: '7.2s', delay: '1.6s', op: 0.28 },
@@ -429,52 +429,27 @@ const CARD_BOKEH_ORBS = [
   { l: '86%', b: '-6%', s: 16, dur: '7.6s', delay: '4.0s', op: 0.3 },
 ];
 
-function GoldenCardFoilPattern({ idPrefix = 'f', variant = 'front' }) {
-  const silkGradId = `d31Silk-${idPrefix}`;
+function GoldenCardFoilPattern({ variant = 'front' }) {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden z-0 rounded-3xl">
-      {/* Fine horizontal brushed solid-gold metal grain */}
-      <div
-        className="absolute inset-0"
-        style={{
-          backgroundImage:
-            'repeating-linear-gradient(180deg, rgba(255,255,255,0.05) 0px, rgba(255,255,255,0.05) 1px, rgba(120,62,4,0.035) 1px, rgba(120,62,4,0.035) 2px)',
-        }}
-      />
-      {/* Warm specular spotlight catching the brushed gold */}
+      {/* Crisp multi-faceted diagonal gold-foil prism planes (catching real light!) */}
       <div
         className="absolute inset-0"
         style={{
           background:
             variant === 'front'
-              ? 'radial-gradient(ellipse at 32% 16%, rgba(255,254,235,0.58) 0%, rgba(255,230,115,0.18) 38%, rgba(146,84,6,0.24) 100%)'
-              : 'radial-gradient(ellipse at 68% 18%, rgba(255,254,235,0.5) 0%, rgba(255,226,105,0.16) 42%, rgba(146,84,6,0.26) 100%)',
+              ? 'linear-gradient(128deg, rgba(255,254,235,0.48) 0%, rgba(255,232,120,0.06) 34%, rgba(168,98,8,0.18) 34.4%, rgba(255,244,175,0.28) 62%, rgba(132,70,4,0.16) 62.4%, rgba(255,250,210,0.34) 100%)'
+              : 'linear-gradient(232deg, rgba(255,254,235,0.42) 0%, rgba(255,232,120,0.06) 38%, rgba(168,98,8,0.16) 38.4%, rgba(255,244,175,0.24) 68%, rgba(132,70,4,0.18) 68.4%, rgba(255,250,210,0.3) 100%)',
         }}
       />
-      {/* Soft organic liquid-champagne silk sweep */}
-      <svg viewBox="0 0 300 400" preserveAspectRatio="none" className="absolute inset-0 w-full h-full">
-        <defs>
-          <linearGradient id={silkGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="rgba(255,253,230,0.46)" />
-            <stop offset="50%" stopColor="rgba(255,244,175,0.15)" />
-            <stop offset="100%" stopColor="rgba(160,92,6,0.06)" />
-          </linearGradient>
-        </defs>
-        {variant === 'front' ? (
-          <>
-            <path d="M -20,128 C 72,44 198,218 324,84 L 324,0 L -20,0 Z" fill={`url(#${silkGradId})`} opacity="0.54" />
-            <path d="M -20,308 C 86,216 206,360 324,250 L 324,400 L -20,400 Z" fill={`url(#${silkGradId})`} opacity="0.42" />
-            <path d="M -20,128 C 72,44 198,218 324,84" fill="none" stroke="rgba(255,253,232,0.62)" strokeWidth="1.25" />
-            <path d="M -20,308 C 86,216 206,360 324,250" fill="none" stroke="rgba(255,253,232,0.5)" strokeWidth="1.15" />
-          </>
-        ) : (
-          <>
-            <path d="M -20,96 C 98,188 214,32 324,142 L 324,0 L -20,0 Z" fill={`url(#${silkGradId})`} opacity="0.48" />
-            <path d="M -20,282 C 94,364 218,210 324,316 L 324,400 L -20,400 Z" fill={`url(#${silkGradId})`} opacity="0.4" />
-            <path d="M -20,96 C 98,188 214,32 324,142" fill="none" stroke="rgba(255,253,232,0.54)" strokeWidth="1.1" />
-          </>
-        )}
-      </svg>
+      {/* Ultra-fine satin micro-grain for tactile metal finish */}
+      <div
+        className="absolute inset-0"
+        style={{
+          backgroundImage:
+            'repeating-linear-gradient(135deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 1px, rgba(120,62,4,0.025) 1px, rgba(120,62,4,0.025) 3px)',
+        }}
+      />
 
       {/* Living soft floating champagne-gold bokeh orbs drifting gently upward inside the card */}
       {CARD_BOKEH_ORBS.map((orb, idx) => (
@@ -493,12 +468,12 @@ function GoldenCardFoilPattern({ idPrefix = 'f', variant = 'front' }) {
         />
       ))}
 
-      {/* Subtle ambient light glint sweeping across the brushed gold */}
+      {/* Subtle ambient light glint sweeping across the faceted gold */}
       <div
         style={{
           animation: 'd31-gold-foil-sheen 6.4s ease-in-out infinite',
           background:
-            'linear-gradient(90deg, transparent 0%, rgba(255,255,240,0.34) 50%, transparent 100%)',
+            'linear-gradient(90deg, transparent 0%, rgba(255,255,240,0.38) 50%, transparent 100%)',
         }}
         className="absolute inset-y-0 w-24"
       />
@@ -509,17 +484,22 @@ function GoldenCardFoilPattern({ idPrefix = 'f', variant = 'front' }) {
           className="absolute left-1/2 top-[53%] -translate-x-1/2 -translate-y-1/2 w-56 h-56 rounded-full"
           style={{
             background:
-              'radial-gradient(circle, rgba(255,254,230,0.46) 0%, rgba(255,232,120,0.16) 48%, transparent 74%)',
+              'radial-gradient(circle, rgba(255,254,230,0.5) 0%, rgba(255,232,120,0.18) 48%, transparent 74%)',
           }}
         />
       )}
+
+      {/* Clean modern corner diamond bevel accents */}
+      <span className="absolute top-5 left-5 w-2 h-2 rotate-45 bg-[#fffbe6]/85 shadow-[0_0_8px_rgba(255,252,226,0.9)]" />
+      <span className="absolute bottom-5 left-5 w-2 h-2 rotate-45 bg-[#fffbe6]/85 shadow-[0_0_8px_rgba(255,252,226,0.9)]" />
+      <span className="absolute bottom-5 right-5 w-2 h-2 rotate-45 bg-[#fffbe6]/85 shadow-[0_0_8px_rgba(255,252,226,0.9)]" />
 
       {/* 3D embossed stamped double-bevel inner rim */}
       <div
         className="absolute inset-2.5 rounded-[18px]"
         style={{
           boxShadow:
-            'inset 1.5px 1.5px 0 rgba(255,253,230,0.72), inset -1.5px -1.5px 0 rgba(120,58,4,0.36), 0 0 0 1px rgba(120,58,4,0.18)',
+            'inset 1.5px 1.5px 0 rgba(255,253,230,0.76), inset -1.5px -1.5px 0 rgba(120,58,4,0.38), 0 0 0 1px rgba(120,58,4,0.18)',
         }}
       />
     </div>
@@ -2014,13 +1994,13 @@ export default function Dec31FinalEnding({
                                 />
                               </>
                             )}
-                            {/* Clean frosted obsidian-gold circular Paper-Plane Share button (NO key, NO weird star!) */}
+                            {/* Gleaming solid 24K Gold circular Paper-Plane Share icon */}
                             <motion.span
                               animate={isShareSpinning ? { rotate: 360, scale: [1, 1.15, 1] } : { rotate: 0, scale: 1 }}
                               transition={{ duration: 0.95, ease: 'easeInOut' }}
-                              className="relative w-8 h-8 rounded-full bg-[#1a1003]/90 border border-[#fff3a1]/85 shadow-[0_3px_10px_rgba(44,21,3,0.45),0_0_12px_rgba(255,235,120,0.45)] flex items-center justify-center backdrop-blur-sm"
+                              className="relative w-8 h-8 rounded-full bg-gradient-to-br from-[#fff7c2] via-[#f5c43a] to-[#c98b09] border border-[#fffdf0] shadow-[0_3px_12px_rgba(120,58,4,0.45),0_0_14px_rgba(255,228,100,0.85)] flex items-center justify-center"
                             >
-                              <Send size={13} className="text-[#fff3a1] -ml-0.5 mt-0.5" strokeWidth={2.2} />
+                              <Send size={13} className="text-[#3b1d04] -ml-0.5 mt-0.5" strokeWidth={2.4} />
                             </motion.span>
                           </motion.button>
                         )}
