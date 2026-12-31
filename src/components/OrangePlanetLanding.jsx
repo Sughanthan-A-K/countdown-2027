@@ -17,235 +17,73 @@ const MIN_PITCH = deg(-18);
 const MAX_PITCH = deg(52);
 const COMPASS_LABELS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
-// Exact verbatim 80-line story script across Sections 3 -> 8 (both EN & Tanglish)!
+// Full bilingual script — trimmed to the exact needed story beats in natural EN & Tanglish!
 const LANG_TEXT = {
   en: {
-    // 3. Free Fall (23–30)
     fallIntro: 'I need that Time Machine to get back home!',
     fallGrab1: "I've got to grab it, no matter what!",
-    fallGrab2a: "Let's bring it a little closer.",
-    fallGrab2b: "Hold on! I've got to hold it tight!",
-    fallGotIt: 'Oh my God! We got it! Got it!',
-    fallCrash: "Oh my God! We're going to fall! We're going to crash!",
-
-    // 4. Landing & Optional Power Drain (31–47)
-    wakeLines: [
-      'Oh my God! Where am I?',
-      'What planet is this?',
-      "I have no idea what's happening here!",
-      "I don't even know how this Time Machine got here!",
-    ],
-    machineTapLines: [
-      'Oh my God! The Time Machine is broken!',
-      'All these parts are scattered into pieces!',
-      'Oh no! But the battery level is still at 16%.',
-      "Let's try turning it on one more time.",
-    ],
-    lever1Lines: [
-      'Oh shit! The battery is really low now!',
-      'Only 8% left!',
-      'No balance!',
-      "Okay, if I try one more time, it'll drop to zero.",
-    ],
-    lever2Lines: [
-      "Oh no! It's zero now!",
-      'How am I going to escape from here?',
-      "Let's try to find another solution.",
-      'I think all the power is gone.',
-      "Okay, let's look around this planet and see if we can find anything useful.",
-    ],
-    lever3Lines: [
-      'I think all the power is gone.',
-      "Okay, let's look around this planet and see if we can find anything useful.",
-    ],
-
-    // 5. Finding the Parts (48–54)
-    firstPartLead: 'Okay, looking at these broken pieces…',
-    pickDisplay: 'Found a Monitor!',
-    pickMic: 'Found a Mic!',
-    pickAntenna: 'Found an Antenna!',
-    pickChip: 'Found a Chip!',
-    allPartsNoVaelLines: [
-      "There's a Mic, an Antenna, a Chip, and a Monitor!",
-      'Okay, we can use these to build something!',
-      'With these four parts, we can at least build a Translator.',
-    ],
-    allPartsWithVaelLines: [
-      'Okay, looking at these broken pieces…',
-      "There's a Mic, an Antenna, a Chip, and a Monitor!",
-      'Okay, we can use these to build something!',
-      'With these four parts, we can at least build a Translator.',
-      'Then I can translate whatever language that alien is speaking into a language I understand.',
-      "Based on the basic science I know, I'll try to build one.",
-      'I think this might actually work!',
-    ],
-
-    // 6. First Encounter With Alien (55–60)
-    vaelFirstLines: [
-      'Oh no! Who is that?!',
-      'Who are you?',
-      'Oh my God! Are there aliens on this planet too?',
-      "I can't understand what you're saying!",
-      'Okay, let me see if I can build something using these broken parts.',
-      'Wait… I think I can create a small Translator!',
-    ],
-    vaelNeedPartsLines: [
-      "I can't understand what you're saying!",
-      'Okay, let me see if I can build something using these broken parts.',
-      'Wait… I think I can create a small Translator!',
-    ],
-    vaelHavePartsLines: [
-      'Then I can translate whatever language that alien is speaking into a language I understand.',
-      "Based on the basic science I know, I'll try to build one.",
-      'I think this might actually work!',
-    ],
-
-    // 7. Building the Translator (61–72)
+    fallGrab2: 'Bring it a little closer… hold it tight!',
+    fallImpact: "Got it! Oh my God… we're going to crash!",
+    wake1: 'Oh my God! Where am I? What planet is this?',
+    wake2: "I don't know how this Time Machine got here…",
+    wake3: 'Let me check it.',
+    machineTap: "The Time Machine is broken! Battery is at 16%… let's try turning it on.",
+    lever1: 'Oh shit! Only 8% left! One more try will hit zero.',
+    lever2: "Oh no! It's zero now… how am I going to escape?",
+    lever3: "All the power is gone. Let's look around this planet.",
+    pickDisplay: "A broken Monitor. Let's keep it.",
+    pickMic: 'A small Mic. Might be useful!',
+    pickAntenna: "An Antenna! Let's keep it safe.",
+    pickChip: 'A Chip! It can work as the motherboard.',
+    allPartsNoVael: 'Mic, Antenna, Chip & Monitor—we can build something with these!',
+    allPartsWithVael: 'With these four parts, I can build a Translator!',
+    vaelFirst: "Oh no! Who is that?! I can't understand what you're saying!",
+    vaelNeedParts: 'Wait… maybe I can build a small Translator from the broken parts.',
+    vaelHaveParts: "Let's build a Translator and translate his language!",
     buildBtn: 'Build Translator',
-    build1a: "Okay, first, let's build the Translator.",
-    build1b: "I'll connect the Monitor to the Chip using these wires.",
-    build1c: 'The Chip will work as the motherboard.',
-    build2: "Now, let's connect the Antenna.",
-    build3a: 'And most importantly, the Mic!',
-    build3b: 'Okay, the Mic is attached too.',
-    build4a: 'Locking this Antenna signal!',
-    build4b: 'Let me adjust the signal properly.',
-    build4c: 'Okay, just a little more adjustment!',
-    buildDoneLines: [
-      'The Translator is ready!',
-      'Okay, I hope everything works correctly now.',
-      "Let's test it!",
-    ],
-
-    // 8. Translator – Signal Testing (73–80)
-    transHeader: 'Translator status…',
-    transLocked: 'Signal received!',
+    build1: 'Connecting the Chip as motherboard…',
+    build2: 'Wiring the Monitor to the Chip…',
+    build3: 'Attaching the Mic…',
+    build4: 'Locking & adjusting the Antenna signal!',
+    buildDone: "The Translator is ready! Let's test it!",
+    transHeader: 'Translator Status',
+    transLocked: 'Signal Received!',
     transTurn: 'Turn 180° S',
-    transReadyHint: 'The Translator is showing a signal!',
-    transTurnHint: "Okay, let's tune it and see if it's working correctly.",
-    transTestBtn: 'Receive & Tune Signal',
-    transTestLines: [
-      "Let's receive the alien voice signal and process it.",
-      'Okay, signal received!',
-      'Now, it should display the translation in just two seconds.',
-      'Okay… now!',
-      "Oh! It's displaying correctly!",
-    ],
-    transVerified: "Oh! It's displaying correctly!",
+    transReady: "Signal received! Oh, it's displaying the translation!",
+    transHint: 'Turn to him (180° S) to receive & tune the signal.',
   },
   tanglish: {
-    // 3. Free Fall (23–30)
     fallIntro: 'Veetuku poga enakku andha Time Machine venum!',
     fallGrab1: 'Eppadiyaachum adha pidikkanum!',
-    fallGrab2a: 'Innum konjam kitta kondu varalaam.',
-    fallGrab2b: 'Wait! Adha tight-aa pidikkanum!',
-    fallGotIt: 'Oh my God! Pidichitom! Pidichiten!',
-    fallCrash: 'Oh my God! Namma keela vizha porom! Crash aaga porom!',
-
-    // 4. Landing & Optional Power Drain (31–47)
-    wakeLines: [
-      'Oh my God! Naan enga irukken?',
-      'Idhu enna planet?',
-      'Inga enna nadakkudhune enakku onnume theriyala!',
-      'Indha Time Machine inga eppadi vandhuchune theriyala!',
-    ],
-    machineTapLines: [
-      'Oh my God! Time Machine odanju pochu!',
-      'Indha parts ellam thundu thundaa sidhari kedakku!',
-      'Oh no! Aana battery level innum 16%-la irukku.',
-      'Innum oru vaati on panni paapom.',
-    ],
-    lever1Lines: [
-      'Oh shit! Battery romba low aayiduchu!',
-      '8% thaan irukku!',
-      'Balance-eh illa!',
-      'Okay, innum oru vaati try panna zero aayidum.',
-    ],
-    lever2Lines: [
-      'Oh no! Ippo zero aayiduchu!',
-      'Inga irundhu naan eppadi thappikka poren?',
-      'Vera solution thedi paapom.',
-      'Power ellam poiduchu nu ninaikkiren.',
-      'Okay, indha planet-a suthi paathu edhaachum useful-aa kedakkudhanu paapom.',
-    ],
-    lever3Lines: [
-      'Power ellam poiduchu nu ninaikkiren.',
-      'Okay, indha planet-a suthi paathu edhaachum useful-aa kedakkudhanu paapom.',
-    ],
-
-    // 5. Finding the Parts (48–54)
-    firstPartLead: 'Okay, indha odanja pieces-a paakumbodhu…',
-    pickDisplay: 'Oru Monitor kedachiduchu!',
-    pickMic: 'Oru Mic kedachiduchu!',
-    pickAntenna: 'Oru Antenna kedachiduchu!',
-    pickChip: 'Oru Chip kedachiduchu!',
-    allPartsNoVaelLines: [
-      'Mic, Antenna, Chip, apparam oru Monitor irukku!',
-      'Okay, idha vachi edhaachum build pannalaam!',
-      'Indha naalu parts vachi oru Translator-aavadhu build pannalaam.',
-    ],
-    allPartsWithVaelLines: [
-      'Okay, indha odanja pieces-a paakumbodhu…',
-      'Mic, Antenna, Chip, apparam oru Monitor irukku!',
-      'Okay, idha vachi edhaachum build pannalaam!',
-      'Indha naalu parts vachi oru Translator-aavadhu build pannalaam.',
-      'Appo andha alien pesura language-a enaku puriyura maadhiri translate pannalaam.',
-      'Enaku therinja basic science vachi onnu build panni paapom.',
-      'Idhu nijamave work aagum nu ninaikkiren!',
-    ],
-
-    // 6. First Encounter With Alien (55–60)
-    vaelFirstLines: [
-      'Oh no! Adhu yaaru?!',
-      'Neenga yaaru?',
-      'Oh my God! Indha planet-layum aliens irukkaangala?',
-      'Neenga solradhu enakku puriyala!',
-      'Okay, indha broken parts vachi edhaachum build panna mudiyumanu paapom.',
-      'Wait… oru chinna Translator create pannalaam nu ninaikkiren!',
-    ],
-    vaelNeedPartsLines: [
-      'Neenga solradhu enakku puriyala!',
-      'Okay, indha broken parts vachi edhaachum build panna mudiyumanu paapom.',
-      'Wait… oru chinna Translator create pannalaam nu ninaikkiren!',
-    ],
-    vaelHavePartsLines: [
-      'Appo andha alien pesura language-a enaku puriyura maadhiri translate pannalaam.',
-      'Enaku therinja basic science vachi onnu build panni paapom.',
-      'Idhu nijamave work aagum nu ninaikkiren!',
-    ],
-
-    // 7. Building the Translator (61–72)
+    fallGrab2: 'Innum konjam kitta… tight-aa pidichuko!',
+    fallImpact: 'Pidichiten! Oh my God… crash aaga porom!',
+    wake1: 'Oh my God! Naan enga irukken? Idhu enna planet?',
+    wake2: 'Indha Time Machine inga eppadi vandhuchune theriyala…',
+    wake3: 'Check panni paapom.',
+    machineTap: 'Time Machine odanju pochu! Battery 16% thaan… on panni paapom.',
+    lever1: 'Oh shit! 8% thaan irukku! Innum oru try-la zero aayidum.',
+    lever2: 'Oh no! Zero aayiduchu… eppadi thappikka porom?',
+    lever3: 'Power ellam poiduchu. Indha planet-a suthi paapom.',
+    pickDisplay: 'Oru odanja Monitor. Eduthu vachikalaam.',
+    pickMic: 'Oru chinna Mic. Use aagalaam!',
+    pickAntenna: 'Oru Antenna! Safe-aa vachikalaam.',
+    pickChip: 'Oru Chip! Idha motherboard-aa use pannalaam.',
+    allPartsNoVael: 'Mic, Antenna, Chip & Monitor—idha vachi edhaachum build pannalaam!',
+    allPartsWithVael: 'Indha naalu parts vachi oru Translator build pannalaam!',
+    vaelFirst: 'Oh no! Adhu yaaru?! Nee solradhu enakku puriyala!',
+    vaelNeedParts: 'Wait… andha broken parts vachi oru chinna Translator pannalaam.',
+    vaelHaveParts: 'Oru Translator build panni avan language-a translate pannalaam!',
     buildBtn: 'Translator Build Pannu',
-    build1a: 'Okay, first Translator build pannalaam.',
-    build1b: 'Indha wires vachi Monitor-a Chip-oda connect panren.',
-    build1c: 'Indha Chip motherboard maadhiri work aagum.',
-    build2: 'Ippo Antenna-va connect pannalaam.',
-    build3a: 'Mukkiyamana onnu—Mic!',
-    build3b: 'Okay, Mic-um attach aayiduchu.',
-    build4a: 'Indha Antenna signal-a lock panren!',
-    build4b: 'Signal-a correct-aa adjust pannalaam.',
-    build4c: 'Okay, innum konjam adjustment!',
-    buildDoneLines: [
-      'Translator ready aayiduchu!',
-      'Okay, ellam correct-aa work aagum nu namburen.',
-      'Test panni paapom!',
-    ],
-
-    // 8. Translator – Signal Testing (73–80)
-    transHeader: 'Translator status…',
-    transLocked: 'Signal received!',
+    build1: 'Chip-a motherboard-aa fix panrom…',
+    build2: 'Monitor-a Chip-oda connect panrom…',
+    build3: 'Mic-a attach panrom…',
+    build4: 'Antenna signal-a lock panni adjust panrom!',
+    buildDone: 'Translator ready! Ippo test panni paapom!',
+    transHeader: 'Translator Status',
+    transLocked: 'Signal Received!',
     transTurn: '180° S Thirumbu',
-    transReadyHint: 'Translator oru signal kaatudhu!',
-    transTurnHint: 'Okay, tune panni correct-aa work aagudhanu paapom.',
-    transTestBtn: 'Signal Receive & Tune Pannu',
-    transTestLines: [
-      'Alien voice signal-a receive panni process pannalaam.',
-      'Okay, signal received!',
-      'Ippo rendu second-la translation kaatanum.',
-      'Okay… ippo!',
-      'Oh! Correct-aa display aagudhu!',
-    ],
-    transVerified: 'Oh! Correct-aa display aagudhu!',
+    transReady: 'Signal received! Oh, translation correct-aa kaatudhu!',
+    transHint: 'Signal receive & tune panna avan pakkam (180° S) thirumbu.',
   },
 };
 
@@ -329,7 +167,7 @@ function TranslatorAssemblyOverlay({ step, t }) {
         <div
           className="absolute inset-4 rounded-full transition-opacity duration-500"
           style={{
-            opacity: step >= 7 ? 0.95 : 0.3,
+            opacity: step >= 4 ? 0.95 : 0.3,
             background: 'radial-gradient(circle, rgba(16,185,129,0.42) 0%, rgba(16,185,129,0) 72%)',
           }}
         />
@@ -356,12 +194,12 @@ function TranslatorAssemblyOverlay({ step, t }) {
             animate={step >= 2 ? { scale: 1, opacity: 1 } : { scale: 0.7, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 220, damping: 19 }}
             className={`absolute top-[16px] w-[112px] h-[64px] rounded-xl border flex flex-col items-center justify-center px-2 transition-colors duration-300 ${
-              step >= 7
+              step >= 4
                 ? 'bg-[#041f19] border-emerald-300/80 shadow-[0_0_16px_rgba(52,211,153,0.45)]'
                 : 'bg-[#120b08] border-amber-300/60'
             }`}
           >
-            {step >= 7 ? (
+            {step >= 4 ? (
               <>
                 <div className="flex items-center gap-0.5 mb-1">
                   {[6, 12, 8, 16, 10, 14, 7].map((h, i) => (
@@ -379,7 +217,7 @@ function TranslatorAssemblyOverlay({ step, t }) {
         </div>
         <motion.div
           initial={{ x: 52, opacity: 0 }}
-          animate={step >= 5 ? { x: 0, opacity: 1 } : { x: 52, opacity: 0 }}
+          animate={step >= 3 ? { x: 0, opacity: 1 } : { x: 52, opacity: 0 }}
           transition={{ type: 'spring', stiffness: 220, damping: 18 }}
           className="absolute right-[10px] top-[120px] p-1.5 rounded-xl bg-black/80 border border-orange-300/60"
         >
@@ -387,15 +225,10 @@ function TranslatorAssemblyOverlay({ step, t }) {
         </motion.div>
       </div>
       <div className="mt-2 px-4 py-1.5 rounded-full bg-black/70 border border-emerald-300/40 text-emerald-200 text-[11px] font-mono font-bold tracking-[0.18em] uppercase text-center">
-        {step === 1 && t.build1a}
-        {step === 2 && t.build1b}
-        {step === 3 && t.build1c}
-        {step === 4 && t.build2}
-        {step === 5 && t.build3a}
-        {step === 6 && t.build3b}
-        {step === 7 && t.build4a}
-        {step === 8 && t.build4b}
-        {step >= 9 && t.build4c}
+        {step === 1 && t.build1}
+        {step === 2 && t.build2}
+        {step === 3 && t.build3}
+        {step >= 4 && t.build4}
       </div>
     </div>
   );
@@ -608,7 +441,6 @@ export default function OrangePlanetLanding({
 
   const [encounterPhase, setEncounterPhase] = useState('exploring'); // 'exploring' | 'met_vael' | 'building' | 'translated'
   const [buildStep, setBuildStep] = useState(0);
-  const [signalTested, setSignalTested] = useState(false); // Sections 8: lines 73-75 -> button -> 76-80!
   const [vaelVisible, setVaelVisible] = useState(false);
   const [vaelJustRevealed, setVaelJustRevealed] = useState(false);
   const [facingSouth, setFacingSouth] = useState(false);
@@ -719,15 +551,15 @@ export default function OrangePlanetLanding({
     } catch (_) {}
   };
 
-  const [langSubStep, setLangSubStep] = useState(0); // 0: line 18 -> 1: line 19 -> 2: lines 20-22 + buttons
+  const [langSubStep, setLangSubStep] = useState(0); // 0: "My mind is glitching…" -> 1: "Which language?" + buttons
   const [fallSubText, setFallSubText] = useState('');
   const [fallReadyToGrab, setFallReadyToGrab] = useState(false);
 
   const advanceLangSub = () => {
-    if (povPhase !== 'lang_pick' || langSubStep >= 2) return;
+    if (povPhase !== 'lang_pick' || langSubStep !== 0) return;
     if (performance.now() - subShownAtRef.current < 1500) return;
     subShownAtRef.current = performance.now();
-    setLangSubStep((s) => Math.min(2, s + 1));
+    setLangSubStep(1);
   };
 
   const handleChooseLanguage = (choice) => {
@@ -766,16 +598,14 @@ export default function OrangePlanetLanding({
     if (navigator.vibrate) navigator.vibrate([22, 18]);
 
     if (next === 1) {
-      setFallSubText(dict.fallGrab2a);
-      wakeTimersRef.current.push(setTimeout(() => setFallSubText(dict.fallGrab2b), 1400));
+      setFallSubText(dict.fallGrab2);
       return;
     }
 
     if (next >= 2) {
       setPovPhase('crashing');
-      setFallSubText(dict.fallGotIt);
+      setFallSubText(dict.fallImpact);
       const at = (ms, fn) => wakeTimersRef.current.push(setTimeout(fn, ms));
-      at(1050, () => setFallSubText(dict.fallCrash));
 
       at(2100, () => {
         setPovPhase('impact');
@@ -795,7 +625,7 @@ export default function OrangePlanetLanding({
         setPovPhase('standing');
         riseAnimRef.current = { active: true, startTs: performance.now(), dur: 4.8 };
       });
-      // Finish slowly rising (~4.8s later) -> subtle pause -> wake subtitles (31–34)!
+      // Finish slowly rising (~4.8s later) -> subtle pause -> wake subtitle (+0.5s after standing straight!)
       at(12150, () => {
         riseAnimRef.current.active = false;
         cameraRef.current.yaw = 0;
@@ -805,16 +635,16 @@ export default function OrangePlanetLanding({
         setPovPhase('awake');
         setShowEntryFx(false);
       });
-      at(12650, () => saySubtitle(dict.wakeLines));
+      at(12650, () => saySubtitle([dict.wake1, dict.wake2, dict.wake3]));
     }
   };
 
-  const handleMachineBodyTap = () => saySubtitle(t.machineTapLines);
+  const handleMachineBodyTap = () => saySubtitle(t.machineTap, 4400);
 
   const handleLeverResult = (pullNumber) => {
-    if (pullNumber === 1) saySubtitle(t.lever1Lines);
-    else if (pullNumber === 2) saySubtitle(t.lever2Lines);
-    else saySubtitle(t.lever3Lines);
+    if (pullNumber === 1) saySubtitle(t.lever1, 3800);
+    else if (pullNumber === 2) saySubtitle(t.lever2, 4500);
+    else saySubtitle(t.lever3, 4000);
   };
 
   const collectPart = (part) => {
@@ -824,11 +654,9 @@ export default function OrangePlanetLanding({
     if (navigator.vibrate) navigator.vibrate(16);
     const nextCount = collectedCount + 1;
     if (nextCount === SALVAGE_PARTS.length) {
-      saySubtitle(vaelRevealedRef.current ? t.allPartsWithVaelLines : t.allPartsNoVaelLines);
-    } else if (collectedCount === 0) {
-      saySubtitle([t.firstPartLead, t[part.textKey]]);
+      saySubtitle(vaelRevealedRef.current ? t.allPartsWithVael : t.allPartsNoVael, 4400);
     } else {
-      saySubtitle(t[part.textKey]);
+      saySubtitle(t[part.textKey], 4000);
     }
   };
 
@@ -836,39 +664,24 @@ export default function OrangePlanetLanding({
     if (encounterPhase === 'exploring' || encounterPhase === 'met_vael') {
       setEncounterPhase('met_vael');
       playVaelSting();
-      saySubtitle(allPartsCollected ? t.vaelHavePartsLines : t.vaelNeedPartsLines);
+      saySubtitle(allPartsCollected ? t.vaelHaveParts : t.vaelNeedParts, 4400);
     }
   };
 
   const handleBuildTranslator = () => {
     if (!allPartsCollected || encounterPhase === 'building' || encounterPhase === 'translated') return;
     setEncounterPhase('building');
-    setSignalTested(false);
     setSubtitle('');
     setBuildStep(1);
     playTone(360, 480, 0.22, 'triangle', 0.05);
     if (navigator.vibrate) navigator.vibrate([18, 25]);
-    const q = (ms, fn) => wakeTimersRef.current.push(setTimeout(fn, ms));
-    q(1300, () => { setBuildStep(2); playTone(420, 540, 0.2, 'sine', 0.045); });
-    q(2700, () => { setBuildStep(3); playTone(470, 590, 0.2, 'sine', 0.045); });
-    q(4100, () => { setBuildStep(4); playTone(520, 660, 0.22, 'sine', 0.048); });
-    q(5500, () => { setBuildStep(5); playTone(560, 720, 0.22, 'sine', 0.05); });
-    q(6800, () => { setBuildStep(6); playTone(600, 760, 0.22, 'sine', 0.05); });
-    q(8100, () => { setBuildStep(7); playTone(680, 880, 0.28, 'triangle', 0.055); });
-    q(9500, () => { setBuildStep(8); playTone(740, 920, 0.25, 'sine', 0.05); });
-    q(10800, () => { setBuildStep(9); playTone(780, 1020, 0.35, 'triangle', 0.058); if (navigator.vibrate) navigator.vibrate([22, 35, 30]); });
-    q(12300, () => {
+    wakeTimersRef.current.push(setTimeout(() => { setBuildStep(2); playTone(460, 620, 0.22, 'sine', 0.05); }, 680));
+    wakeTimersRef.current.push(setTimeout(() => { setBuildStep(3); playTone(560, 720, 0.22, 'sine', 0.05); }, 1360));
+    wakeTimersRef.current.push(setTimeout(() => { setBuildStep(4); playTone(680, 960, 0.35, 'triangle', 0.055); if (navigator.vibrate) navigator.vibrate([22, 35, 30]); }, 2040));
+    wakeTimersRef.current.push(setTimeout(() => {
       setEncounterPhase('translated');
-      saySubtitle(t.buildDoneLines);
-    });
-  };
-
-  const handleTestSignal = () => {
-    if (signalTested) return;
-    setSignalTested(true);
-    playTone(540, 820, 0.28, 'sine', 0.055);
-    if (navigator.vibrate) navigator.vibrate([18, 22, 18]);
-    saySubtitle(t.transTestLines);
+      saySubtitle(t.buildDone, 4500);
+    }, 2880));
   };
 
   useEffect(() => () => {
@@ -935,7 +748,7 @@ export default function OrangePlanetLanding({
         setTimeout(() => setVaelJustRevealed(false), 750);
         // Subtitle +0.5s AFTER Vael visibly materializes!
         wakeTimersRef.current.push(setTimeout(() => {
-          saySubtitle(LANG_TEXT[lang || 'en'].vaelFirstLines);
+          saySubtitle(LANG_TEXT[lang || 'en'].vaelFirst, 4500);
         }, 500));
       }
 
@@ -1289,22 +1102,13 @@ export default function OrangePlanetLanding({
                 <div className="flex items-center justify-between mb-1">
                   <span className="flex items-center gap-1.5 text-[9px] font-mono font-bold tracking-[0.2em] uppercase text-emerald-300">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    {t.transHeader} · {signalTested ? t.transLocked : facingSouth ? t.transReadyHint : t.transTurn}
+                    {t.transHeader} · {facingSouth ? t.transLocked : t.transTurn}
                   </span>
                   <span className="text-[8px] font-mono text-amber-200/75 uppercase">{lang === 'tanglish' ? 'TN/EN' : 'EN'}</span>
                 </div>
-                <p className="text-[11.5px] font-mono text-emerald-100/95 leading-snug">
-                  {signalTested ? t.transVerified : t.transTurnHint}
+                <p className="text-[11px] font-mono text-emerald-100/95 leading-snug">
+                  {facingSouth ? t.transReady : t.transHint}
                 </p>
-                {facingSouth && !signalTested && (
-                  <button
-                    type="button"
-                    onClick={handleTestSignal}
-                    className="mt-2 w-full py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-black font-black text-[10.5px] tracking-[0.18em] uppercase cursor-pointer transition active:scale-95"
-                  >
-                    {t.transTestBtn}
-                  </button>
-                )}
               </div>
             )}
           </>
@@ -1400,11 +1204,11 @@ export default function OrangePlanetLanding({
                 </motion.button>
               </div>
 
-              {/* Step 1: Bilingual Free-Fall Lines 18 -> 19 -> 20-22 (EXACT SAME font size for EN & Tanglish!) */}
+              {/* Step 1: Calm user-paced fading memory/language subtitle -> English / Tanglish choice */}
               {povPhase === 'lang_pick' && (
                 <>
-                  {/* Tapping ANYWHERE on the screen (or directly on the subtitle) advances lines 18 -> 19 -> choice */}
-                  {langSubStep < 2 && (
+                  {/* Tapping ANYWHERE on the screen (or directly on the subtitle) advances to the next subtitle! */}
+                  {langSubStep === 0 && (
                     <div
                       onClick={advanceLangSub}
                       className="fixed inset-0 z-[56] pointer-events-auto cursor-pointer"
@@ -1415,35 +1219,22 @@ export default function OrangePlanetLanding({
                       <button
                         type="button"
                         onClick={advanceLangSub}
-                        className="w-full max-w-[360px] rounded-3xl bg-black/84 border border-amber-300/45 p-4 text-center shadow-[0_0_40px_rgba(0,0,0,0.82)] backdrop-blur-sm cursor-pointer transition active:scale-98"
+                        className="w-full max-w-[350px] rounded-3xl bg-black/84 border border-amber-300/45 p-4 text-center shadow-[0_0_40px_rgba(0,0,0,0.82)] backdrop-blur-sm cursor-pointer transition active:scale-98"
                       >
-                        <p className="text-[13px] font-semibold text-amber-50 leading-snug">
-                          Oh no! Everything is glitching!
-                        </p>
-                        <p className="text-[13px] font-semibold text-amber-200/90 leading-snug mt-1">
-                          Oh no! Ellame glitch aagudhu!
-                        </p>
-                      </button>
-                    ) : langSubStep === 1 ? (
-                      <button
-                        type="button"
-                        onClick={advanceLangSub}
-                        className="w-full max-w-[360px] rounded-3xl bg-black/84 border border-amber-300/45 p-4 text-center shadow-[0_0_40px_rgba(0,0,0,0.82)] backdrop-blur-sm cursor-pointer transition active:scale-98"
-                      >
-                        <p className="text-[13px] font-semibold text-amber-50 leading-snug">
-                          My mind is glitching… I&apos;m starting to forget who I am!
-                        </p>
-                        <p className="text-[13px] font-semibold text-amber-200/90 leading-snug mt-1">
-                          En mind glitch aagudhu… naan yaarune marakkudhu!
+                        <p className="text-[13px] font-semibold text-amber-50 leading-relaxed">
+                          Oh no! Everything is glitching… I'm starting to forget who I am!
+                          <span className="block text-[11px] font-medium text-amber-200/85 mt-1">
+                            Oh no! Ellame glitch aagudhu… naan yaarune marakkudhu!
+                          </span>
                         </p>
                       </button>
                     ) : (
-                      <div className="w-full max-w-[360px] rounded-3xl bg-black/84 border border-amber-300/45 p-4 text-center shadow-[0_0_40px_rgba(0,0,0,0.82)] backdrop-blur-sm">
-                        <p className="text-[13px] font-semibold text-amber-50 leading-snug mb-1.5">
-                          Oh my God! I&apos;m even forgetting my own language! I need to remember at least one language for now. Which one should I choose? English or Tanglish?
+                      <div className="w-full max-w-[350px] rounded-3xl bg-black/84 border border-amber-300/45 p-4 text-center shadow-[0_0_40px_rgba(0,0,0,0.82)] backdrop-blur-sm">
+                        <p className="text-[12.5px] font-semibold text-amber-50 leading-relaxed mb-1">
+                          I'm even forgetting my language! Which one should I keep?
                         </p>
-                        <p className="text-[13px] font-semibold text-amber-200/90 leading-snug mb-3.5">
-                          Oh my God! En sontha language-eh marakkudhu! Ippodhaiku oru language-aavadhu nyabagam vachikkanum. Edha choose pannalaam? English-aa illa Tanglish-aa?
+                        <p className="text-[11px] font-medium text-amber-200/85 leading-relaxed mb-3.5">
+                          En language-eh marakkudhu! Edha nyabagam vachikalaam?
                         </p>
                         <div className="grid grid-cols-2 gap-2.5">
                           <button
