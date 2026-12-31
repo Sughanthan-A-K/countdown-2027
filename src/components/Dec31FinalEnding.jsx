@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Star, PartyPopper } from 'lucide-react';
+import { Sparkles, Star, PartyPopper, Share2, Volume2, VolumeX } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import GoldenKey from './GoldenKey';
 
@@ -181,6 +181,72 @@ const playCardSpinWhoosh = (speed = 500) => {
     bp.connect(g);
     g.connect(ctx.destination);
     src.start(now);
+  } catch {}
+};
+
+// Lush continuous warm golden harmonic ambience (C major 9 shimmer pad matching the golden 2027 finale)
+let ambienceHandle = null;
+const stopGoldenAmbience = () => {
+  if (!ambienceHandle) return;
+  try {
+    const { ctx, master, oscs } = ambienceHandle;
+    const now = ctx.currentTime;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), now);
+    master.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+    setTimeout(() => {
+      oscs.forEach((o) => {
+        try {
+          o.stop();
+        } catch {}
+      });
+    }, 600);
+  } catch {}
+  ambienceHandle = null;
+};
+
+const startGoldenAmbience = () => {
+  stopGoldenAmbience();
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(0.0001, now);
+    master.gain.linearRampToValueAtTime(0.036, now + 1.4);
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(920, now);
+    master.connect(lp);
+    lp.connect(ctx.destination);
+
+    // Subtle breathing shimmer LFO
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.type = 'sine';
+    lfo.frequency.setValueAtTime(0.18, now);
+    lfoGain.gain.setValueAtTime(280, now);
+    lfo.connect(lfoGain);
+    lfoGain.connect(lp.frequency);
+    lfo.start(now);
+
+    const freqs = [130.81, 196.0, 261.63, 329.63, 493.88, 587.33];
+    const oscs = [lfo];
+    freqs.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = i < 2 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.detune.setValueAtTime((i % 2 === 0 ? -1 : 1) * 4, now);
+      g.gain.setValueAtTime(i < 2 ? 0.24 : 0.14, now);
+      osc.connect(g);
+      g.connect(master);
+      osc.start(now);
+      oscs.push(osc);
+    });
+
+    ambienceHandle = { ctx, master, oscs };
   } catch {}
 };
 
@@ -469,6 +535,8 @@ export default function Dec31FinalEnding({
   const [lockedLabelVisible, setLockedLabelVisible] = useState(false);
   const [doorShake, setDoorShake] = useState(false);
   const [goldFlood, setGoldFlood] = useState(0);
+  const [ambienceMuted, setAmbienceMuted] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
 
   // Interactive Key Angle Tuner (Shortcut: Shift + K — tune Insert & Turn poses, Preview live, Copy JSON!)
   const [showKeyTuner, setShowKeyTuner] = useState(false);
@@ -632,6 +700,32 @@ export default function Dec31FinalEnding({
     startFormation();
     return clearTimers;
   }, [isOpen, hasKey, startAtCard, forceOpenKeyTuner]);
+
+  // Start warm golden ambience shimmer when the golden 2027 card opens (respects mute toggle!)
+  useEffect(() => {
+    if (!isOpen || stage !== 'card' || ambienceMuted) {
+      stopGoldenAmbience();
+      return undefined;
+    }
+    startGoldenAmbience();
+    return () => stopGoldenAmbience();
+  }, [isOpen, stage, ambienceMuted]);
+
+  const handleShareFinale = async () => {
+    const shareText = 'Happy New Year 2027! I completed the 100 Days Countdown 2027 calendar!';
+    const shareUrl = window.location.origin;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Happy New Year 2027', text: shareText, url: shareUrl });
+        return;
+      }
+    } catch {}
+    try {
+      await navigator.clipboard.writeText(`${shareText} ${shareUrl}`);
+      setShareCopied(true);
+      setTimeout(() => setShareCopied(false), 1800);
+    } catch {}
+  };
 
   // Periodic gentle celebratory confetti shimmer while enjoying the final disco New Year card
   useEffect(() => {
@@ -1786,6 +1880,20 @@ export default function Dec31FinalEnding({
                         </p>
                       </div>
 
+                      {/* Subtle corner golden jikna / star sparkles */}
+                      <motion.span className="pointer-events-none absolute top-6 left-5 text-[#fff9d6] drop-shadow-[0_0_8px_rgba(255,255,255,0.9)] z-10" animate={{ opacity: [0.35, 1, 0.35], scale: [0.85, 1.2, 0.85] }} transition={{ repeat: Infinity, duration: 2.1, ease: 'easeInOut' }}>
+                        <Sparkles size={18} />
+                      </motion.span>
+                      <motion.span className="pointer-events-none absolute top-14 right-6 text-[#fff9d6] drop-shadow-[0_0_8px_rgba(255,255,255,0.9)] z-10" animate={{ opacity: [1, 0.35, 1], scale: [1.1, 0.82, 1.1] }} transition={{ repeat: Infinity, duration: 2.7, ease: 'easeInOut' }}>
+                        <Star size={14} fill="currentColor" />
+                      </motion.span>
+                      <motion.span className="pointer-events-none absolute bottom-12 left-6 text-[#fff9d6] drop-shadow-[0_0_8px_rgba(255,255,255,0.9)] z-10" animate={{ opacity: [0.45, 1, 0.45], scale: [0.85, 1.18, 0.85] }} transition={{ repeat: Infinity, duration: 2.4, ease: 'easeInOut' }}>
+                        <Star size={13} fill="currentColor" />
+                      </motion.span>
+                      <motion.span className="pointer-events-none absolute bottom-10 right-5 text-[#fff9d6] drop-shadow-[0_0_8px_rgba(255,255,255,0.9)] z-10" animate={{ opacity: [0.35, 1, 0.35], scale: [0.9, 1.24, 0.9] }} transition={{ repeat: Infinity, duration: 1.9, ease: 'easeInOut' }}>
+                        <Sparkles size={20} />
+                      </motion.span>
+
                       <motion.div
                         className="flex flex-col items-center justify-center w-full my-auto z-20"
                         animate={{ scale: [1, 1.05, 1] }}
@@ -1886,6 +1994,26 @@ export default function Dec31FinalEnding({
                   </div>
                 </div>
               </motion.div>
+
+              {/* Golden Ambience Mute/Unmute Toggle */}
+              <button
+                type="button"
+                onClick={() => setAmbienceMuted((m) => !m)}
+                aria-label={ambienceMuted ? 'Unmute golden ambience' : 'Mute golden ambience'}
+                className="fixed top-5 right-5 z-30 w-10 h-10 rounded-full bg-black/55 border border-amber-300/45 text-amber-200 hover:bg-black/75 flex items-center justify-center backdrop-blur-sm cursor-pointer transition active:scale-95"
+              >
+                {ambienceMuted ? <VolumeX size={17} /> : <Volume2 size={17} />}
+              </button>
+
+              {/* Sleek Golden Share Button */}
+              <button
+                type="button"
+                onClick={handleShareFinale}
+                className="relative z-20 mt-7 px-6 py-2.5 rounded-full bg-gradient-to-r from-[#fef08a] via-[#f5c43a] to-[#d99a14] text-[#2a1503] border border-[#fff7c2] shadow-[0_10px_28px_rgba(245,196,58,0.35)] text-[11px] font-black tracking-[0.2em] uppercase flex items-center gap-2 cursor-pointer transition hover:brightness-105 active:scale-95"
+              >
+                <Share2 size={14} />
+                <span>{shareCopied ? 'Link Copied!' : 'Share'}</span>
+              </button>
             </motion.div>
           )}
         </motion.div>
