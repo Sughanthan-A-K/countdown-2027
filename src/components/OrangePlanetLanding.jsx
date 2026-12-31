@@ -569,6 +569,7 @@ export default function OrangePlanetLanding({
     if (performance.now() - subShownAtRef.current < 800) return;
     subShownAtRef.current = performance.now();
     setLang(choice);
+    if (choice !== 'en') stopHeroVoice();
     setPovPhase('grab_fall');
     setGrabTaps(0);
     setFallReadyToGrab(false);
@@ -703,13 +704,13 @@ export default function OrangePlanetLanding({
   }, [povPhase, langSubStep]);
 
   useEffect(() => {
-    if (!lang || !fallSubText) return;
+    if (lang !== 'en' || !fallSubText) return;
     if (povPhase !== 'grab_fall' && povPhase !== 'crashing') return;
     speakHeroLine(fallSubText);
   }, [lang, povPhase, fallSubText]);
 
   useEffect(() => {
-    if (!lang || !subtitle || encounterPhase === 'building') return;
+    if (lang !== 'en' || !subtitle || encounterPhase === 'building') return;
     speakHeroLine(subtitle);
   }, [lang, subtitle, encounterPhase]);
 

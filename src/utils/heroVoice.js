@@ -63,33 +63,6 @@ const CLIP_MAP = {
 
   // 7. Translator Done
   [normalize("The Translator is ready! Let's test it!")]: 'op_build_done',
-
-  // --- Tanglish (ta-IN-ValluvarNeural natural Tamil + English tech words!) ---
-  [normalize('Veetuku poga enakku andha Time Machine venum!')]: 'tn_op_fall_intro',
-  [normalize('Eppadiyaachum adha pidikkanum!')]: 'tn_op_fall_grab1',
-  [normalize('Innum konjam kitta… tight-aa pidichuko!')]: 'tn_op_fall_grab2',
-  [normalize('Pidichiten! Oh my God… crash aaga porom!')]: 'tn_op_fall_impact',
-
-  [normalize('Oh my God! Naan enga irukken? Idhu enna planet?')]: 'tn_op_wake_1',
-  [normalize('Indha Time Machine inga eppadi vandhuchune theriyala…')]: 'tn_op_wake_2',
-  [normalize('Check panni paapom.')]: 'tn_op_wake_3',
-  [normalize('Time Machine odanju pochu! Battery 16% thaan… on panni paapom.')]: 'tn_op_machine_tap',
-  [normalize('Oh shit! 8% thaan irukku! Innum oru try-la zero aayidum.')]: 'tn_op_lever_1',
-  [normalize('Oh no! Zero aayiduchu… eppadi thappikka porom?')]: 'tn_op_lever_2',
-  [normalize('Power ellam poiduchu. Indha planet-a suthi paapom.')]: 'tn_op_lever_3',
-
-  [normalize('Oru odanja Monitor. Eduthu vachikalaam.')]: 'tn_op_pick_display',
-  [normalize('Oru chinna Mic. Use aagalaam!')]: 'tn_op_pick_mic',
-  [normalize('Oru Antenna! Safe-aa vachikalaam.')]: 'tn_op_pick_antenna',
-  [normalize('Oru Chip! Idha motherboard-aa use pannalaam.')]: 'tn_op_pick_chip',
-  [normalize('Mic, Antenna, Chip & Monitor—idha vachi edhaachum build pannalaam!')]: 'tn_op_all_no_vael',
-  [normalize('Indha naalu parts vachi oru Translator build pannalaam!')]: 'tn_op_all_with_vael',
-
-  [normalize('Oh no! Adhu yaaru?! Nee solradhu enakku puriyala!')]: 'tn_op_vael_first',
-  [normalize('Wait… andha broken parts vachi oru chinna Translator pannalaam.')]: 'tn_op_vael_need',
-  [normalize('Oru Translator build panni avan language-a translate pannalaam!')]: 'tn_op_vael_have',
-
-  [normalize('Translator ready! Ippo test panni paapom!')]: 'tn_op_build_done',
 };
 
 const audioCache = new Map();
