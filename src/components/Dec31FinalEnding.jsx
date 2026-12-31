@@ -419,87 +419,154 @@ function RotatingStarSVG({ size = 14, color = '#fffbe6' }) {
   );
 }
 
-// Faceted Mirror-Gold Prism Luxury surface (diagonal satin light planes, glowing bokeh orbs & 3D stamped double-bevel!)
-const CARD_BOKEH_ORBS = [
-  { l: '16%', b: '-6%', s: 26, dur: '8.5s', delay: '0s', op: 0.32 },
-  { l: '42%', b: '-8%', s: 18, dur: '7.2s', delay: '1.6s', op: 0.28 },
-  { l: '74%', b: '-5%', s: 32, dur: '9.4s', delay: '0.8s', op: 0.26 },
-  { l: '28%', b: '-7%', s: 14, dur: '6.8s', delay: '3.1s', op: 0.34 },
-  { l: '62%', b: '-9%', s: 22, dur: '8.1s', delay: '2.4s', op: 0.28 },
-  { l: '86%', b: '-6%', s: 16, dur: '7.6s', delay: '4.0s', op: 0.3 },
+// Living 24K Gold Display surface — continuously evolving glowing gold bubbles, ripples, drifting light pools & live crossfading patterns!
+const CARD_LIVE_BUBBLES = [
+  { l: '10%', s: 24, dur: '7.8s', delay: '0.0s' },
+  { l: '22%', s: 12, dur: '6.2s', delay: '1.4s' },
+  { l: '34%', s: 30, dur: '9.1s', delay: '2.6s' },
+  { l: '48%', s: 16, dur: '6.8s', delay: '0.7s' },
+  { l: '60%', s: 22, dur: '8.4s', delay: '3.2s' },
+  { l: '72%', s: 14, dur: '6.5s', delay: '1.9s' },
+  { l: '84%', s: 28, dur: '8.9s', delay: '0.4s' },
+  { l: '90%', s: 11, dur: '5.9s', delay: '4.1s' },
+  { l: '18%', s: 18, dur: '7.4s', delay: '4.8s' },
+  { l: '66%', s: 10, dur: '6.1s', delay: '5.5s' },
 ];
 
 function GoldenCardFoilPattern({ variant = 'front' }) {
+  const isFront = variant === 'front';
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden z-0 rounded-3xl">
-      {/* Crisp multi-faceted diagonal gold-foil prism planes (catching real light!) */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            variant === 'front'
-              ? 'linear-gradient(128deg, rgba(255,254,235,0.48) 0%, rgba(255,232,120,0.06) 34%, rgba(168,98,8,0.18) 34.4%, rgba(255,244,175,0.28) 62%, rgba(132,70,4,0.16) 62.4%, rgba(255,250,210,0.34) 100%)'
-              : 'linear-gradient(232deg, rgba(255,254,235,0.42) 0%, rgba(255,232,120,0.06) 38%, rgba(168,98,8,0.16) 38.4%, rgba(255,244,175,0.24) 68%, rgba(132,70,4,0.18) 68.4%, rgba(255,250,210,0.3) 100%)',
-        }}
-      />
-      {/* Ultra-fine satin micro-grain for tactile metal finish */}
+      {/* Fine brushed gold satin base grain */}
       <div
         className="absolute inset-0"
         style={{
           backgroundImage:
-            'repeating-linear-gradient(135deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 1px, rgba(120,62,4,0.025) 1px, rgba(120,62,4,0.025) 3px)',
+            'repeating-linear-gradient(135deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 1px, rgba(120,62,4,0.028) 1px, rgba(120,62,4,0.028) 3px)',
         }}
       />
 
-      {/* Living soft floating champagne-gold bokeh orbs drifting gently upward inside the card */}
-      {CARD_BOKEH_ORBS.map((orb, idx) => (
+      {/* Drifting liquid-gold aurora glow pools (alive shifting lighting!) */}
+      <div
+        className="absolute -left-16 -top-12 w-56 h-56 rounded-full"
+        style={{
+          background: 'radial-gradient(circle, rgba(255,254,230,0.62) 0%, rgba(255,228,105,0.22) 48%, transparent 74%)',
+          animation: 'd31-aura-a 9s ease-in-out infinite',
+        }}
+      />
+      <div
+        className="absolute -right-16 -bottom-12 w-60 h-60 rounded-full"
+        style={{
+          background: 'radial-gradient(circle, rgba(255,248,200,0.5) 0%, rgba(217,138,14,0.26) 46%, transparent 74%)',
+          animation: 'd31-aura-b 11s ease-in-out infinite',
+        }}
+      />
+
+      {/* LIVE CROSSFADING GOLDEN DISPLAY PATTERNS (morphs smoothly every ~4.5s inside the card!) */}
+      {/* Live Layer 1: Diagonal Mirror Prism Planes */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            'linear-gradient(128deg, rgba(255,254,235,0.34) 0%, transparent 32%, rgba(168,98,8,0.14) 32.6%, rgba(255,244,175,0.24) 60%, rgba(132,70,4,0.14) 60.6%, rgba(255,250,210,0.28) 100%)',
+          animation: 'd31-live-cycle-1 18s ease-in-out infinite',
+        }}
+      />
+
+      {/* Live Layer 2: Luminous Champagne Silk Waves */}
+      <svg
+        viewBox="0 0 300 400"
+        preserveAspectRatio="none"
+        className="absolute inset-0 w-full h-full"
+        style={{ animation: 'd31-live-cycle-2 18s ease-in-out infinite' }}
+      >
+        <path d="M -20,120 C 70,30 200,220 324,80" fill="none" stroke="rgba(255,253,232,0.52)" strokeWidth="2.2" />
+        <path d="M -20,210 C 80,120 210,290 324,180" fill="none" stroke="rgba(255,253,232,0.36)" strokeWidth="1.4" />
+        <path d="M -20,300 C 90,210 210,360 324,260" fill="none" stroke="rgba(255,253,232,0.46)" strokeWidth="1.8" />
+        <path d="M -20,60 C 90,150 200,10 324,110" fill="none" stroke="rgba(146,84,6,0.18)" strokeWidth="1.2" />
+      </svg>
+
+      {/* Live Layer 3: Expanding Golden Concentric Ripple Rings radiating from center */}
+      <div
+        className="absolute inset-0"
+        style={{ animation: 'd31-live-cycle-3 18s ease-in-out infinite' }}
+      >
+        {[0, 1.5, 3.0, 4.5].map((delay, i) => (
+          <span
+            key={i}
+            className="absolute left-1/2 top-[52%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#fffbe6]/70"
+            style={{
+              width: '48px',
+              height: '48px',
+              boxShadow: '0 0 12px rgba(255,250,210,0.45)',
+              animation: `d31-ripple-wave 6s ease-out ${delay}s infinite`,
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Live Layer 4: Subtle Fine Geometric Diamond Grid Glow */}
+      <svg
+        viewBox="0 0 300 400"
+        preserveAspectRatio="none"
+        className="absolute inset-0 w-full h-full"
+        style={{ animation: 'd31-live-cycle-4 18s ease-in-out infinite' }}
+      >
+        <defs>
+          <pattern id={`d31LiveDiam-${variant}`} width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M20 0 L40 20 L20 40 L0 20 Z" fill="none" stroke="rgba(255,253,232,0.34)" strokeWidth="0.9" />
+            <circle cx="20" cy="20" r="1.4" fill="rgba(255,253,232,0.55)" />
+          </pattern>
+        </defs>
+        <rect x="0" y="0" width="300" height="400" fill={`url(#d31LiveDiam-${variant})`} />
+      </svg>
+
+      {/* Always-on Rising Luminous Glassy Champagne Bubbles */}
+      {CARD_LIVE_BUBBLES.map((b, idx) => (
         <span
           key={idx}
           style={{
-            left: orb.l,
-            bottom: orb.b,
-            width: orb.s,
-            height: orb.s,
-            opacity: orb.op,
-            background: 'radial-gradient(circle, rgba(255,255,240,0.95) 0%, rgba(255,240,160,0.38) 55%, transparent 100%)',
-            animation: `d31-bokeh-float ${orb.dur} ease-in-out ${orb.delay} infinite`,
+            left: b.l,
+            bottom: '-34px',
+            width: b.s,
+            height: b.s,
+            background:
+              'radial-gradient(circle at 32% 30%, rgba(255,255,255,0.92) 0%, rgba(255,244,175,0.32) 38%, rgba(255,215,0,0.08) 72%, rgba(255,255,240,0.35) 100%)',
+            border: '1px solid rgba(255,253,230,0.48)',
+            boxShadow: '0 0 12px rgba(255,245,180,0.42)',
+            animation: `d31-bubble-rise ${b.dur} ease-in-out ${b.delay} infinite`,
           }}
           className="absolute rounded-full"
         />
       ))}
 
-      {/* Subtle ambient light glint sweeping across the faceted gold */}
+      {/* Subtle ambient light glint sweeping across the living surface */}
       <div
         style={{
-          animation: 'd31-gold-foil-sheen 6.4s ease-in-out infinite',
+          animation: 'd31-gold-foil-sheen 6.2s ease-in-out infinite',
           background:
-            'linear-gradient(90deg, transparent 0%, rgba(255,255,240,0.38) 50%, transparent 100%)',
+            'linear-gradient(90deg, transparent 0%, rgba(255,255,240,0.34) 50%, transparent 100%)',
         }}
         className="absolute inset-y-0 w-24"
       />
 
       {/* Luminous warm halo directly behind the centerpiece 2027 */}
-      {variant === 'front' && (
+      {isFront && (
         <div
           className="absolute left-1/2 top-[53%] -translate-x-1/2 -translate-y-1/2 w-56 h-56 rounded-full"
           style={{
             background:
-              'radial-gradient(circle, rgba(255,254,230,0.5) 0%, rgba(255,232,120,0.18) 48%, transparent 74%)',
+              'radial-gradient(circle, rgba(255,254,230,0.48) 0%, rgba(255,232,120,0.16) 48%, transparent 74%)',
           }}
         />
       )}
-
-      {/* Clean modern corner diamond bevel accents */}
-      <span className="absolute top-5 left-5 w-2 h-2 rotate-45 bg-[#fffbe6]/85 shadow-[0_0_8px_rgba(255,252,226,0.9)]" />
-      <span className="absolute bottom-5 left-5 w-2 h-2 rotate-45 bg-[#fffbe6]/85 shadow-[0_0_8px_rgba(255,252,226,0.9)]" />
-      <span className="absolute bottom-5 right-5 w-2 h-2 rotate-45 bg-[#fffbe6]/85 shadow-[0_0_8px_rgba(255,252,226,0.9)]" />
 
       {/* 3D embossed stamped double-bevel inner rim */}
       <div
         className="absolute inset-2.5 rounded-[18px]"
         style={{
           boxShadow:
-            'inset 1.5px 1.5px 0 rgba(255,253,230,0.76), inset -1.5px -1.5px 0 rgba(120,58,4,0.38), 0 0 0 1px rgba(120,58,4,0.18)',
+            'inset 1.5px 1.5px 0 rgba(255,253,230,0.74), inset -1.5px -1.5px 0 rgba(120,58,4,0.36), 0 0 0 1px rgba(120,58,4,0.16)',
         }}
       />
     </div>
@@ -744,13 +811,20 @@ export default function Dec31FinalEnding({
 
   const handleShareButtonTap = () => {
     if (isShareSpinning) return;
+    setShareStarReady(true); // ensure visible while rotating if tapped via hidden corner hitbox
     setIsShareSpinning(true);
     playKeyInsertClick();
     if (navigator.vibrate) navigator.vibrate([18, 12]);
+    if (shareTimerRef.current) clearTimeout(shareTimerRef.current);
+    // Rotate ONCE cleanly (360°) -> hide smoothly -> reappear automatically after ~8s (or tap corner anytime!)
     shareTimerRef.current = setTimeout(() => {
       setIsShareSpinning(false);
+      setShareStarReady(false);
       handleShareFinale();
-    }, 950);
+      shareTimerRef.current = setTimeout(() => {
+        setShareStarReady(true);
+      }, 8000);
+    }, 760);
   };
 
   const handleShareFinale = async () => {
@@ -987,6 +1061,45 @@ export default function Dec31FinalEnding({
               18%  { opacity: 0.34; }
               82%  { opacity: 0.24; }
               100% { transform: translate3d(0, -480px, 0) scale(1.22); opacity: 0; }
+            }
+            @keyframes d31-bubble-rise {
+              0%   { transform: translate3d(0, 0, 0) scale(0.65); opacity: 0; }
+              14%  { opacity: 0.62; }
+              50%  { transform: translate3d(8px, -230px, 0) scale(1.0); opacity: 0.55; }
+              86%  { opacity: 0.42; }
+              100% { transform: translate3d(-6px, -490px, 0) scale(1.25); opacity: 0; }
+            }
+            @keyframes d31-aura-a {
+              0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+              50%      { transform: translate3d(135px, 165px, 0) scale(1.22); }
+            }
+            @keyframes d31-aura-b {
+              0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+              50%      { transform: translate3d(-125px, -175px, 0) scale(1.18); }
+            }
+            @keyframes d31-ripple-wave {
+              0%   { transform: translate(-50%, -50%) scale(0.6); opacity: 0.65; }
+              100% { transform: translate(-50%, -50%) scale(5.6); opacity: 0; }
+            }
+            @keyframes d31-live-cycle-1 {
+              0%, 22%  { opacity: 1; }
+              30%, 92% { opacity: 0; }
+              100%     { opacity: 1; }
+            }
+            @keyframes d31-live-cycle-2 {
+              0%, 20%  { opacity: 0; }
+              28%, 48% { opacity: 1; }
+              56%, 100%{ opacity: 0; }
+            }
+            @keyframes d31-live-cycle-3 {
+              0%, 46%  { opacity: 0; }
+              54%, 74% { opacity: 1; }
+              82%, 100%{ opacity: 0; }
+            }
+            @keyframes d31-live-cycle-4 {
+              0%, 72%  { opacity: 0; }
+              80%, 96% { opacity: 0.9; }
+              100%     { opacity: 0; }
             }
             @keyframes d31-seam-breathe {
               0%, 100% { opacity: 0.45; }
@@ -1951,34 +2064,35 @@ export default function Dec31FinalEnding({
                         </p>
                       </div>
 
-                      {/* Pure Glowing Gold Share Icon ONLY (no circle, no outline ring!) — reveals 4.5s after card */}
-                      <AnimatePresence>
-                        {shareStarReady && (
-                          <motion.button
-                            type="button"
-                            initial={{ opacity: 0, scale: 0.55 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.55 }}
-                            transition={{ duration: 0.5, ease: [0.22, 0.85, 0.32, 1] }}
-                            onPointerDown={(e) => e.stopPropagation()}
-                            onPointerUp={(e) => e.stopPropagation()}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleShareButtonTap();
-                            }}
-                            aria-label="Share New Year 2027 card"
-                            className="absolute top-4 right-4 z-50 w-9 h-9 flex items-center justify-center cursor-pointer focus:outline-none touch-manipulation active:scale-90 transition-transform"
-                          >
+                      {/* Permanent invisible top-right Share tap zone — tap anytime even while icon is hidden! */}
+                      <button
+                        type="button"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onPointerUp={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleShareButtonTap();
+                        }}
+                        aria-label="Share New Year 2027 card"
+                        className="absolute top-2.5 right-2.5 z-50 w-12 h-12 flex items-center justify-center cursor-pointer focus:outline-none touch-manipulation active:scale-90 transition-transform"
+                      >
+                        <AnimatePresence>
+                          {shareStarReady && (
                             <motion.span
+                              initial={{ opacity: 0, scale: 0.55 }}
                               animate={
                                 isShareSpinning
-                                  ? { rotate: 360, scale: [1, 1.25, 1] }
-                                  : { scale: [1, 1.08, 1] }
+                                  ? { opacity: 1, rotate: 360, scale: [1, 1.24, 1] }
+                                  : { opacity: 1, rotate: 0, scale: [1, 1.08, 1] }
                               }
+                              exit={{ opacity: 0, scale: 0.5 }}
                               transition={
                                 isShareSpinning
-                                  ? { duration: 0.95, ease: 'easeInOut' }
-                                  : { repeat: Infinity, duration: 2.6, ease: 'easeInOut' }
+                                  ? { duration: 0.72, ease: 'easeInOut' }
+                                  : {
+                                      opacity: { duration: 0.45 },
+                                      scale: { repeat: Infinity, duration: 2.6, ease: 'easeInOut' },
+                                    }
                               }
                               style={{
                                 filter:
@@ -1988,9 +2102,9 @@ export default function Dec31FinalEnding({
                             >
                               <Send size={19} className="text-[#fff9d6]" fill="rgba(255,245,180,0.35)" strokeWidth={2.2} />
                             </motion.span>
-                          </motion.button>
-                        )}
-                      </AnimatePresence>
+                          )}
+                        </AnimatePresence>
+                      </button>
 
                       {shareCopied && (
                         <div className="pointer-events-none absolute top-14 right-3 z-50 px-2.5 py-1 rounded-full bg-[#1a1003]/95 border border-amber-200/70 text-[#fff3a1] text-[9px] font-bold tracking-wider uppercase shadow-lg">
