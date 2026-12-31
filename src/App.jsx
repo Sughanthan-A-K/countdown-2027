@@ -496,6 +496,14 @@ function App() {
         e.preventDefault();
         setShowNewYearToolbox((prev) => !prev);
       }
+      if (e.shiftKey && (e.key === 'K' || e.key === 'k')) {
+        e.preventDefault();
+        setShowKeyTunerMode((prev) => {
+          const next = !prev;
+          if (next) setShowDec31Ending(true);
+          return next;
+        });
+      }
       if (e.shiftKey && (e.key === 'T' || e.key === 't')) {
         e.preventDefault();
         setShowLightToolbox(prev => {
@@ -530,6 +538,7 @@ function App() {
   const isDec31TimeLoopCard = isDec31Card && (isDevMode || hasGandhiKey);
   const [showTimeLoop, setShowTimeLoop] = useState(false);
   const [showDec31Ending, setShowDec31Ending] = useState(false);
+  const [showKeyTunerMode, setShowKeyTunerMode] = useState(false);
   const [dec31TornAway, setDec31TornAway] = useState(false);
   const [showNewYearToolbox, setShowNewYearToolbox] = useState(false);
   const [timeLoopInitialStage, setTimeLoopInitialStage] = useState('rewind'); // 'rewind' | 'galaxy'
@@ -2523,11 +2532,13 @@ function App() {
 
       {/* Dec 31 Final Ending — simple heartfelt Golden Key unlock & thank-you message */}
       <Dec31FinalEnding
-        isOpen={showDec31Ending || isDec31FinishedNormal}
-        startAtCard={isDec31FinishedNormal && !showDec31Ending}
-        hasKey={hasGandhiKey || isDevMode}
+        isOpen={showDec31Ending || isDec31FinishedNormal || showKeyTunerMode}
+        startAtCard={isDec31FinishedNormal && !showDec31Ending && !showKeyTunerMode}
+        hasKey={hasGandhiKey || isDevMode || showKeyTunerMode}
         isDarkMode={effectiveDarkMode}
         globalLang={globalLang}
+        forceOpenKeyTuner={showKeyTunerMode}
+        onCloseKeyTuner={() => setShowKeyTunerMode(false)}
       />
 
       {/* Dec 31 New Year Time Loop Experience (safely preserved, accessible via Shift+N Dev Toolbox) */}

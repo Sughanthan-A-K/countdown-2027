@@ -292,31 +292,88 @@ const HALO_DIAMONDS = [
   { cx: 372, cy: 488, r: 2.6, delay: 2.5 },
 ];
 
+const DEFAULT_INSERT_POSE = {
+  x: 0,
+  y: 0,
+  scale: 0.72,
+  rotateX: 0,
+  rotateY: 0,
+  rotateZ: 0,
+  hideInHole: true,
+};
+
+const DEFAULT_TURN_POSE = {
+  x: 0,
+  y: 0,
+  scale: 0.72,
+  rotateX: 0,
+  rotateY: 90,
+  rotateZ: 0,
+  hideInHole: true,
+};
+
 export default function Dec31FinalEnding({
   isOpen,
   startAtCard = false,
   hasKey = false,
   isDarkMode = true,
   globalLang = 'english',
+  forceOpenKeyTuner = false,
+  onCloseKeyTuner,
 }) {
-  // Stages: 'forming' -> 'locked' -> 'key_fly' -> 'key_insert' -> 'key_turn' -> 'key_thadak' -> 'opening' -> 'card'
+  // Stages: 'forming' -> 'locked' -> 'key_intro' -> 'key_fly' -> 'key_insert' -> 'key_turn' -> 'key_thadak' -> 'opening' -> 'card'
   const [stage, setStage] = useState(startAtCard ? 'card' : 'forming');
   const [lockedLabelVisible, setLockedLabelVisible] = useState(false);
   const [doorShake, setDoorShake] = useState(false);
   const [goldFlood, setGoldFlood] = useState(0);
 
-  // Interactive Key Angle Tuner (for user to dial exact insertion angle & copy values)
+  // Interactive Key Angle Tuner (Shortcut: Shift + K — tune Insert & Turn poses, Preview live, Copy JSON!)
   const [showKeyTuner, setShowKeyTuner] = useState(false);
-  const [tuner, setTuner] = useState({
-    x: 0,
-    y: 0,
-    scale: 0.72,
-    rotateX: 0,
-    rotateY: 0,
-    rotateZ: 0,
-    isInserted: false,
-  });
+  const [tunerTab, setTunerTab] = useState('insert'); // 'insert' | 'turn'
+  const [insertPose, setInsertPose] = useState(DEFAULT_INSERT_POSE);
+  const [turnPose, setTurnPose] = useState(DEFAULT_TURN_POSE);
+  const [tunerPreviewPhase, setTunerPreviewPhase] = useState(null); // null | 'insert' | 'turn' | 'thadak'
   const [tunerCopied, setTunerCopied] = useState(false);
+  const [tunerJsonFallback, setTunerJsonFallback] = useState('');
+  const previewTimersRef = useRef([]);
+
+  const activePose = tunerTab === 'insert' ? insertPose : turnPose;
+  const setActivePose = (updater) => {
+    if (tunerTab === 'insert') {
+      setInsertPose((prev) => (typeof updater === 'function' ? updater(prev) : updater));
+    } else {
+      setTurnPose((prev) => (typeof updater === 'function' ? updater(prev) : updater));
+    }
+  };
+
+  const clearPreviewTimers = () => {
+    previewTimersRef.current.forEach(clearTimeout);
+    previewTimersRef.current = [];
+  };
+
+  const runTunerPreview = () => {
+    clearPreviewTimers();
+    setTunerPreviewPhase('insert');
+    playKeyInsertClick();
+    previewTimersRef.current.push(
+      setTimeout(() => {
+        setTunerPreviewPhase('turn');
+        playKeyTurnGrind();
+      }, 650)
+    );
+    previewTimersRef.current.push(
+      setTimeout(() => {
+        setTunerPreviewPhase('thadak');
+        playThadakUnlock();
+        if (navigator.vibrate) navigator.vibrate([45, 22, 30]);
+      }, 1450)
+    );
+    previewTimersRef.current.push(
+      setTimeout(() => {
+        setTunerPreviewPhase(null);
+      }, 2400)
+    );
+  };
 
   // Interactive 3D inertia card spinner (drag/swipe left-right to whirl like a key/coin!)
   const spinAngleRef = useRef(0);
@@ -411,7 +468,17 @@ export default function Dec31FinalEnding({
   useEffect(() => {
     if (!isOpen) {
       clearTimers();
+      clearPreviewTimers();
       return;
+    }
+    if (forceOpenKeyTuner) {
+      clearTimers();
+      unlockStartedRef.current = false;
+      setShowKeyTuner(true);
+      setStage('locked');
+      setGoldFlood(0);
+      setLockedLabelVisible(false);
+      return clearTimers;
     }
     if (startAtCard) {
       setStage('card');
@@ -421,7 +488,7 @@ export default function Dec31FinalEnding({
     }
     startFormation();
     return clearTimers;
-  }, [isOpen, hasKey, startAtCard]);
+  }, [isOpen, hasKey, startAtCard, forceOpenKeyTuner]);
 
   // Periodic gentle celebratory confetti shimmer while enjoying the final disco New Year card
   useEffect(() => {
@@ -1191,100 +1258,45 @@ export default function Dec31FinalEnding({
                   </>
                 )}
 
-                {/* Live Key Angle Tuner preview */}
-                {showKeyTuner && (
-                  <div
-                    className="pointer-events-none absolute left-1/2 top-[53.7%] z-40"
-                    style={{
-                      width: '92px',
-                      height: '92px',
-                      marginLeft: '-46px',
-                      marginTop: '-46px',
-                      perspective: '650px',
-                    }}
-                  >
+                {/* Live Key Angle Tuner preview (renders active Insert/Turn pose OR live Preview animation!) */}
+                {showKeyTuner && (() => {
+                  const previewPose =
+                    tunerPreviewPhase === 'insert'
+                      ? insertPose
+                      : tunerPreviewPhase === 'turn' || tunerPreviewPhase === 'thadak'
+                      ? turnPose
+                      : activePose;
+                  return (
                     <div
+                      className="pointer-events-none absolute left-1/2 top-[53.7%] z-40"
                       style={{
-                        width: '100%',
-                        height: '100%',
-                        transformOrigin: '50% 50%',
-                        transform: `translate(${tuner.x}px, ${tuner.y}px) scale(${tuner.scale}) rotateX(${tuner.rotateX}deg) rotateY(${tuner.rotateY}deg) rotateZ(${tuner.rotateZ}deg)`,
-                        filter: 'drop-shadow(0 0 16px rgba(254,240,138,0.85))',
+                        width: '92px',
+                        height: '92px',
+                        marginLeft: '-46px',
+                        marginTop: '-46px',
+                        perspective: '650px',
                       }}
                     >
-                      <GoldenKey size={92} isInserted={tuner.isInserted} />
+                      <div
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          transformOrigin: '50% 50%',
+                          transformStyle: 'preserve-3d',
+                          transition: tunerPreviewPhase ? 'transform 0.62s cubic-bezier(0.32, 0.08, 0.25, 1)' : 'none',
+                          transform: `translate(${previewPose.x}px, ${previewPose.y}px) scale(${previewPose.scale}) rotateX(${previewPose.rotateX}deg) rotateY(${previewPose.rotateY}deg) rotateZ(${previewPose.rotateZ}deg)`,
+                          filter:
+                            tunerPreviewPhase === 'thadak'
+                              ? 'drop-shadow(0 0 26px rgba(254,240,138,0.98))'
+                              : 'drop-shadow(0 0 14px rgba(254,240,138,0.82))',
+                        }}
+                      >
+                        <GoldenKey size={92} isInserted={previewPose.hideInHole} />
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
               </div>
-
-              {/* Key Tuner Toggle & Floating Panel */}
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShowKeyTuner((v) => !v);
-                }}
-                className="fixed top-4 right-4 z-[550] px-3 py-1.5 rounded-full bg-black/80 border border-amber-400/50 text-amber-200 text-[10px] font-bold tracking-wider uppercase cursor-pointer"
-              >
-                {showKeyTuner ? 'Close Tuner' : 'Key Tuner'}
-              </button>
-
-              {showKeyTuner && (
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[550] w-[92vw] max-w-[340px] p-3.5 rounded-2xl bg-neutral-950/95 border border-amber-400/45 text-white text-[11px] shadow-2xl backdrop-blur-md space-y-2"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-amber-300 uppercase tracking-wider text-[10px]">
-                      Gandhi Key Angle Tuner
-                    </span>
-                    <label className="flex items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={tuner.isInserted}
-                        onChange={(e) => setTuner((t) => ({ ...t, isInserted: e.target.checked }))}
-                      />
-                      <span>Hide in Hole</span>
-                    </label>
-                  </div>
-
-                  {[
-                    ['x', -80, 80, 1],
-                    ['y', -80, 80, 1],
-                    ['scale', 0.3, 1.5, 0.02],
-                    ['rotateX', -90, 90, 1],
-                    ['rotateY', -90, 90, 1],
-                    ['rotateZ', -180, 180, 1],
-                  ].map(([key, min, max, step]) => (
-                    <div key={key} className="flex items-center gap-2">
-                      <span className="w-14 text-amber-200/85 font-mono text-[10px]">{key}</span>
-                      <input
-                        type="range"
-                        min={min}
-                        max={max}
-                        step={step}
-                        value={tuner[key]}
-                        onChange={(e) => setTuner((t) => ({ ...t, [key]: parseFloat(e.target.value) }))}
-                        className="flex-1 accent-amber-400"
-                      />
-                      <span className="w-10 text-right font-mono text-[10px]">{tuner[key]}</span>
-                    </div>
-                  ))}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard?.writeText(JSON.stringify(tuner));
-                      setTunerCopied(true);
-                      setTimeout(() => setTunerCopied(false), 1500);
-                    }}
-                    className="w-full py-1.5 rounded-lg bg-amber-400 text-black font-bold text-[11px] uppercase tracking-wider cursor-pointer"
-                  >
-                    {tunerCopied ? 'Copied!' : 'Copy Angle Values'}
-                  </button>
-                </div>
-              )}
 
               {/* Minimal "Door Locked" pill ONLY — ZERO double-tap clue! */}
               {hasKey && stage === 'locked' && lockedLabelVisible && (
@@ -1315,7 +1327,160 @@ export default function Dec31FinalEnding({
             </motion.div>
           )}
 
-          {/* Warm Radiant Golden Light Flood gliding smoothly into the Disco New Year Finale */}
+              {/* Key Tuner Toggle & Floating Panel — ALWAYS clickable outside door pointer-events-none (Shortcut: Shift + K!) */}
+              {showDoorScene && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (showKeyTuner) {
+                      setShowKeyTuner(false);
+                      onCloseKeyTuner?.();
+                    } else {
+                      clearTimers();
+                      setStage('locked');
+                      setShowKeyTuner(true);
+                    }
+                  }}
+                  className="pointer-events-auto fixed top-4 right-4 z-[620] px-3 py-1.5 rounded-full bg-black/85 border border-amber-400/55 text-amber-200 text-[10px] font-bold tracking-wider uppercase cursor-pointer shadow-lg"
+                >
+                  {showKeyTuner ? 'Close (Shift+K)' : 'Key Tuner (Shift+K)'}
+                </button>
+              )}
+
+              {showDoorScene && showKeyTuner && (
+                <div className="pointer-events-auto fixed bottom-3 left-1/2 -translate-x-1/2 z-[620] w-[94vw] max-w-[360px] p-3 rounded-2xl bg-neutral-950/95 border border-amber-400/50 text-white text-[11px] shadow-2xl backdrop-blur-md space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-amber-300 uppercase tracking-wider text-[10px]">
+                      Gandhi Key Tuner · Shift+K
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setTunerTab('insert')}
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer ${
+                          tunerTab === 'insert' ? 'bg-amber-400 text-black' : 'bg-white/10 text-amber-100'
+                        }`}
+                      >
+                        1. Insert
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTunerTab('turn')}
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold cursor-pointer ${
+                          tunerTab === 'turn' ? 'bg-amber-400 text-black' : 'bg-white/10 text-amber-100'
+                        }`}
+                      >
+                        2. Turn
+                      </button>
+                    </div>
+                  </div>
+
+                  <label className="flex items-center justify-between text-[10px] text-amber-100/90 px-0.5">
+                    <span>Hide shaft inside keyhole (isInserted)</span>
+                    <input
+                      type="checkbox"
+                      checked={activePose.hideInHole}
+                      onChange={(e) => setActivePose((t) => ({ ...t, hideInHole: e.target.checked }))}
+                      className="accent-amber-400"
+                    />
+                  </label>
+
+                  {[
+                    ['x', -120, 120, 1],
+                    ['y', -120, 120, 1],
+                    ['scale', 0.2, 2.0, 0.02],
+                    ['rotateX', -180, 180, 1],
+                    ['rotateY', -180, 180, 1],
+                    ['rotateZ', -180, 180, 1],
+                  ].map(([key, min, max, step]) => (
+                    <div key={key} className="flex items-center gap-1.5">
+                      <span className="w-12 text-amber-200/85 font-mono text-[10px]">{key}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActivePose((t) => ({
+                            ...t,
+                            [key]: Number(Math.max(min, t[key] - step).toFixed(2)),
+                          }))
+                        }
+                        className="w-5 h-5 rounded bg-white/10 hover:bg-white/20 text-[12px] leading-none font-bold cursor-pointer"
+                      >
+                        -
+                      </button>
+                      <input
+                        type="range"
+                        min={min}
+                        max={max}
+                        step={step}
+                        value={activePose[key]}
+                        onChange={(e) => setActivePose((t) => ({ ...t, [key]: parseFloat(e.target.value) }))}
+                        className="flex-1 accent-amber-400"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActivePose((t) => ({
+                            ...t,
+                            [key]: Number(Math.min(max, t[key] + step).toFixed(2)),
+                          }))
+                        }
+                        className="w-5 h-5 rounded bg-white/10 hover:bg-white/20 text-[12px] leading-none font-bold cursor-pointer"
+                      >
+                        +
+                      </button>
+                      <span className="w-9 text-right font-mono text-[10px]">{activePose[key]}</span>
+                    </div>
+                  ))}
+
+                  <div className="flex items-center gap-1.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={runTunerPreview}
+                      className="flex-1 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-[10px] uppercase tracking-wider cursor-pointer"
+                    >
+                      {tunerPreviewPhase ? `Playing: ${tunerPreviewPhase}` : '▶ Preview'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInsertPose(DEFAULT_INSERT_POSE);
+                        setTurnPose(DEFAULT_TURN_POSE);
+                        setTunerPreviewPhase(null);
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[10px] uppercase tracking-wider cursor-pointer"
+                    >
+                      Reset
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const json = JSON.stringify({ insert: insertPose, turn: turnPose });
+                        try {
+                          await navigator.clipboard.writeText(json);
+                        } catch {
+                          setTunerJsonFallback(json);
+                        }
+                        setTunerCopied(true);
+                        setTimeout(() => setTunerCopied(false), 1800);
+                      }}
+                      className="flex-1 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-bold text-[10px] uppercase tracking-wider cursor-pointer"
+                    >
+                      {tunerCopied ? 'Copied!' : 'Copy JSON'}
+                    </button>
+                  </div>
+
+                  {tunerJsonFallback && (
+                    <textarea
+                      readOnly
+                      value={tunerJsonFallback}
+                      onFocus={(e) => e.target.select()}
+                      className="w-full h-12 p-1.5 rounded bg-black/80 border border-amber-400/35 text-[9px] font-mono text-amber-100"
+                    />
+                  )}
+                </div>
+              )}
+
+              {/* Warm Radiant Golden Light Flood gliding smoothly into the Disco New Year Finale */}
           <motion.div
             initial={false}
             animate={{ opacity: goldFlood }}
