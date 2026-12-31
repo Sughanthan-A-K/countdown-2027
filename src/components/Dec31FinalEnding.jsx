@@ -313,9 +313,9 @@ const DEFAULT_TURN_POSE = {
   hideInHole: true,
 };
 
-// Sleek modern luxury golden metal card design with refined mild matte-black etched lines (limited-edition gold+black aesthetic)
+// Fresh modern luxury chronograph / geometric orbit pattern in mild matte-black etched gold
 function GoldenCardFoilPattern({ idPrefix = 'f', variant = 'front' }) {
-  const sheenId = `d31MetalBlack-${idPrefix}`;
+  const stripeId = `d31DiagEtch-${idPrefix}`;
   return (
     <svg
       viewBox="0 0 300 400"
@@ -323,38 +323,52 @@ function GoldenCardFoilPattern({ idPrefix = 'f', variant = 'front' }) {
       className="pointer-events-none absolute inset-0 w-full h-full z-0"
     >
       <defs>
-        <linearGradient id={sheenId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="rgba(18,10,2,0.34)" />
-          <stop offset="50%" stopColor="rgba(18,10,2,0.16)" />
-          <stop offset="100%" stopColor="rgba(18,10,2,0.06)" />
-        </linearGradient>
+        <pattern id={stripeId} width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="10" stroke="rgba(18,10,2,0.14)" strokeWidth="1" />
+        </pattern>
       </defs>
 
-      {/* Ultra-clean matte-black etched sweeping contour lines */}
-      <g fill="none" stroke={`url(#${sheenId})`} strokeLinecap="round">
+      {/* Thin laser-etched vertical side bands (modern luxury metal card vibe) */}
+      <rect x="20" y="54" width="6" height="292" rx="3" fill={`url(#${stripeId})`} />
+      <rect x="274" y="54" width="6" height="292" rx="3" fill={`url(#${stripeId})`} />
+
+      {/* Crisp minimal celestial-chronograph intersecting orbit rings */}
+      <g fill="none" stroke="rgba(18,10,2,0.2)">
         {variant === 'front' ? (
           <>
-            <path d="M -24,316 Q 116,178 324,238" strokeWidth="1.3" opacity="0.9" />
-            <path d="M -24,336 Q 124,202 324,260" strokeWidth="0.9" opacity="0.65" />
-            <path d="M -24,356 Q 132,226 324,282" strokeWidth="0.65" opacity="0.42" />
-            <path d="M -24,96 Q 152,22 324,116" strokeWidth="1.15" opacity="0.82" />
-            <path d="M -24,76 Q 156,4 324,94" strokeWidth="0.8" opacity="0.52" />
-            <path d="M -24,58 Q 160,-12 324,74" strokeWidth="0.55" opacity="0.3" />
-            {/* Subtle brushed satin diagonal reflection band */}
-            <polygon points="0,0 132,0 300,248 300,400 182,400 0,148" fill="rgba(18,10,2,0.035)" stroke="none" />
+            <circle cx="255" cy="70" r="88" strokeWidth="1.0" />
+            <circle cx="255" cy="70" r="70" strokeWidth="0.65" strokeDasharray="2 5" />
+            <circle cx="45" cy="330" r="96" strokeWidth="1.0" />
+            <circle cx="45" cy="330" r="76" strokeWidth="0.65" strokeDasharray="2 5" />
+            {/* Thin orbital axis crosslines */}
+            <line x1="150" y1="24" x2="150" y2="54" strokeWidth="0.9" opacity="0.7" />
+            <line x1="150" y1="346" x2="150" y2="376" strokeWidth="0.9" opacity="0.7" />
           </>
         ) : (
           <>
-            <path d="M -24,84 Q 140,14 324,100" strokeWidth="1.2" opacity="0.8" />
-            <path d="M -24,106 Q 146,38 324,124" strokeWidth="0.85" opacity="0.55" />
-            <path d="M -24,316 Q 152,232 324,306" strokeWidth="1.2" opacity="0.78" />
-            <path d="M -24,338 Q 158,256 324,328" strokeWidth="0.85" opacity="0.52" />
-            <polygon points="0,238 124,400 300,400 300,192 162,0 0,0" fill="rgba(18,10,2,0.03)" stroke="none" />
+            <circle cx="48" cy="68" r="82" strokeWidth="1.0" />
+            <circle cx="48" cy="68" r="64" strokeWidth="0.65" strokeDasharray="2 5" />
+            <circle cx="252" cy="332" r="90" strokeWidth="1.0" />
+            <circle cx="252" cy="332" r="72" strokeWidth="0.65" strokeDasharray="2 5" />
           </>
         )}
       </g>
 
-      {/* Mild matte-black inner rounded hairline frame */}
+      {/* Delicate luxury watch-bezel degree ticks along top & bottom edges */}
+      <g stroke="rgba(18,10,2,0.24)" strokeWidth="0.85">
+        {Array.from({ length: 19 }, (_, i) => {
+          const x = 60 + i * 10;
+          const isMajor = i % 3 === 0;
+          return (
+            <React.Fragment key={i}>
+              <line x1={x} y1="16" x2={x} y2={isMajor ? '24' : '20'} />
+              <line x1={x} y1="384" x2={x} y2={isMajor ? '376' : '380'} />
+            </React.Fragment>
+          );
+        })}
+      </g>
+
+      {/* Single razor-sharp matte-black hairline outer border */}
       <rect
         x="14"
         y="14"
@@ -362,51 +376,18 @@ function GoldenCardFoilPattern({ idPrefix = 'f', variant = 'front' }) {
         height="372"
         rx="18"
         fill="none"
-        stroke="rgba(18,10,2,0.26)"
-        strokeWidth="1.15"
-      />
-      <rect
-        x="19"
-        y="19"
-        width="262"
-        height="362"
-        rx="14"
-        fill="none"
-        stroke="rgba(18,10,2,0.12)"
-        strokeWidth="0.7"
+        stroke="rgba(18,10,2,0.28)"
+        strokeWidth="1.1"
       />
 
-      {/* Sleek modern matte-black corner L-bracket accents */}
-      {[
-        '',
-        'translate(300,0) scale(-1,1)',
-        'translate(0,400) scale(1,-1)',
-        'translate(300,400) scale(-1,-1)',
-      ].map((tr, i) => (
-        <g key={i} transform={tr} fill="none" stroke="rgba(18,10,2,0.42)" strokeWidth="1.5" strokeLinecap="round">
-          <path d="M 26,48 L 26,30 C 26,27.5 27.5,26 30,26 L 48,26" />
-        </g>
-      ))}
-
-      {/* Minimal black-etched geometric center dividers */}
-      <g fill="rgba(18,10,2,0.34)" stroke="rgba(18,10,2,0.26)" strokeWidth="0.85">
-        <line x1="88" y1="98" x2="138" y2="98" />
-        <line x1="162" y1="98" x2="212" y2="98" />
-        <polygon points="150,94 154,98 150,102 146,98" stroke="none" />
-
-        <line x1="88" y1="348" x2="138" y2="348" />
-        <line x1="162" y1="348" x2="212" y2="348" />
-        <polygon points="150,344 154,348 150,352 146,348" stroke="none" />
-      </g>
-
-      {/* Subtle side margin registration ticks (modern luxury metal card touch) */}
-      <g stroke="rgba(18,10,2,0.22)" strokeWidth="0.9">
-        <line x1="14" y1="184" x2="22" y2="184" />
-        <line x1="14" y1="200" x2="25" y2="200" />
-        <line x1="14" y1="216" x2="22" y2="216" />
-        <line x1="286" y1="184" x2="278" y2="184" />
-        <line x1="286" y1="200" x2="275" y2="200" />
-        <line x1="286" y1="216" x2="278" y2="216" />
+      {/* Minimal precision diamond studs at exact four cardinal points */}
+      <g fill="rgba(18,10,2,0.34)">
+        <polygon points="150,28 153,32 150,36 147,32" />
+        <polygon points="150,364 153,368 150,372 147,368" />
+        <circle cx="23" cy="38" r="2.1" />
+        <circle cx="277" cy="38" r="2.1" />
+        <circle cx="23" cy="362" r="2.1" />
+        <circle cx="277" cy="362" r="2.1" />
       </g>
     </svg>
   );
