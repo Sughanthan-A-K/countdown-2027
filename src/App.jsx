@@ -1334,10 +1334,11 @@ function App() {
       return false;
     }
 
-    // Dec 31 Simple Final Ending (all Time Loop / Space Exploration files stay preserved safely via Shift+N)
+    // Dec 31 Physically Tears Off -> reveals Golden Door behind it!
+    // (All Time Loop / Space Exploration files stay preserved safely via Shift+N)
     if (isDec31Card) {
-      setShowDec31Ending(true);
-      return false;
+      setTimeout(() => setShowDec31Ending(true), 240);
+      return true;
     }
 
     const isTopGandhi = calendarDate.getMonth() === 9 && calendarDate.getDate() === 2;
@@ -2259,7 +2260,7 @@ function App() {
                       ) : undefined}
                       globalLang={globalLang}
                       isDec16Blocked={page.index === 0 && isDec16Card}
-                      isDec31Blocked={page.index === 0 && isDec31TimeLoopCard}
+                      isDec31Blocked={false}
                       onDec31Trigger={() => {
                         if (isDec31Card && !showDec31Ending) {
                           setShowDec31Ending(true);
