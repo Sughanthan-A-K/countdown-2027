@@ -313,6 +313,96 @@ const DEFAULT_TURN_POSE = {
   hideInHole: true,
 };
 
+// Ornate engraved royal foil pattern (diamond lattice, Art Deco corner filigree, sunburst medallion & crest dividers)
+function GoldenCardFoilPattern({ idPrefix = 'f', variant = 'front' }) {
+  const patId = `d31DiamondLat-${idPrefix}`;
+  return (
+    <svg
+      viewBox="0 0 300 400"
+      preserveAspectRatio="none"
+      className="pointer-events-none absolute inset-0 w-full h-full z-0"
+    >
+      <defs>
+        <pattern id={patId} width="24" height="24" patternUnits="userSpaceOnUse">
+          <path d="M12 0 L24 12 L12 24 L0 12 Z" fill="none" stroke="rgba(120,53,15,0.11)" strokeWidth="0.7" />
+          <circle cx="12" cy="12" r="1.1" fill="rgba(255,255,255,0.28)" />
+        </pattern>
+      </defs>
+
+      {/* Subtle engraved diamond micro-lattice foil texture */}
+      <rect x="14" y="14" width="272" height="372" rx="14" fill={`url(#${patId})`} />
+
+      {/* Double bevelled inner hairline frame with notched Art Deco corners */}
+      <path
+        d="M 28,16 L 272,16 L 284,28 L 284,372 L 272,384 L 28,384 L 16,372 L 16,28 Z"
+        fill="none"
+        stroke="rgba(92,42,4,0.34)"
+        strokeWidth="1.2"
+      />
+      <path
+        d="M 32,22 L 268,22 L 278,32 L 278,368 L 268,378 L 32,378 L 22,368 L 22,32 Z"
+        fill="none"
+        stroke="rgba(255,255,255,0.42)"
+        strokeWidth="0.9"
+      />
+
+      {/* Center guilloché medallion rings + soft sunburst rays behind the headline */}
+      <g transform="translate(150, 200)">
+        <circle r={variant === 'front' ? 98 : 112} fill="none" stroke="rgba(92,42,4,0.16)" strokeWidth="1" />
+        <circle r={variant === 'front' ? 88 : 102} fill="none" stroke="rgba(255,255,255,0.32)" strokeWidth="0.8" strokeDasharray="3 5" />
+        <circle r={variant === 'front' ? 76 : 90} fill="none" stroke="rgba(92,42,4,0.12)" strokeWidth="0.8" />
+        {variant === 'front' &&
+          Array.from({ length: 24 }, (_, i) => {
+            const a = (i * 15 * Math.PI) / 180;
+            const r1 = 80;
+            const r2 = i % 2 === 0 ? 116 : 98;
+            return (
+              <line
+                key={i}
+                x1={(Math.cos(a) * r1).toFixed(1)}
+                y1={(Math.sin(a) * r1).toFixed(1)}
+                x2={(Math.cos(a) * r2).toFixed(1)}
+                y2={(Math.sin(a) * r2).toFixed(1)}
+                stroke="rgba(120,53,15,0.16)"
+                strokeWidth={i % 2 === 0 ? '1' : '0.6'}
+              />
+            );
+          })}
+      </g>
+
+      {/* 4 Ornate symmetrical filigree corner brackets */}
+      {[
+        { transform: '' },
+        { transform: 'translate(300,0) scale(-1,1)' },
+        { transform: 'translate(0,400) scale(1,-1)' },
+        { transform: 'translate(300,400) scale(-1,-1)' },
+      ].map((c, idx) => (
+        <g key={idx} transform={c.transform} fill="none" strokeLinecap="round">
+          <path d="M 22,68 C 22,40 40,22 68,22" stroke="rgba(92,42,4,0.42)" strokeWidth="1.4" />
+          <path d="M 22,52 C 30,36 36,30 52,22" stroke="rgba(255,255,255,0.48)" strokeWidth="1" />
+          <path d="M 28,82 C 34,64 44,54 58,48 C 48,44 38,34 32,26" stroke="rgba(120,53,15,0.28)" strokeWidth="0.9" />
+          <polygon points="34,34 38,30 42,34 38,38" fill="rgba(92,42,4,0.38)" stroke="none" />
+          <circle cx="52" cy="30" r="1.4" fill="rgba(255,255,255,0.55)" stroke="none" />
+          <circle cx="30" cy="52" r="1.4" fill="rgba(255,255,255,0.55)" stroke="none" />
+        </g>
+      ))}
+
+      {/* Top & bottom symmetrical center diamond crest dividers */}
+      <g>
+        <line x1="68" y1="88" x2="136" y2="88" stroke="rgba(92,42,4,0.32)" strokeWidth="0.9" />
+        <line x1="164" y1="88" x2="232" y2="88" stroke="rgba(92,42,4,0.32)" strokeWidth="0.9" />
+        <polygon points="150,82 157,88 150,94 143,88" fill="rgba(92,42,4,0.35)" />
+        <polygon points="150,85 153.5,88 150,91 146.5,88" fill="rgba(255,255,255,0.65)" />
+
+        <line x1="68" y1="342" x2="136" y2="342" stroke="rgba(92,42,4,0.32)" strokeWidth="0.9" />
+        <line x1="164" y1="342" x2="232" y2="342" stroke="rgba(92,42,4,0.32)" strokeWidth="0.9" />
+        <polygon points="150,336 157,342 150,348 143,342" fill="rgba(92,42,4,0.35)" />
+        <polygon points="150,339 153.5,342 150,345 146.5,342" fill="rgba(255,255,255,0.65)" />
+      </g>
+    </svg>
+  );
+}
+
 // Real 3D extruded Gandhi Key (stacks original GoldenKey layers along Z so edge-on view shows a thick solid golden blade!)
 function GoldenKey3D({ size = 92, isInserted = false }) {
   const layers = [
@@ -1585,8 +1675,8 @@ export default function Dec31FinalEnding({
                       }}
                       className="w-full h-full rounded-3xl border-2 border-[#fff7c2] flex flex-col items-center justify-between relative z-20 p-6 text-center overflow-hidden"
                     >
-                      {/* Brushed gold inner engraved border */}
-                      <div className="pointer-events-none absolute inset-2.5 rounded-2xl border border-amber-950/24" />
+                      {/* Engraved royal gold foil pattern */}
+                      <GoldenCardFoilPattern idPrefix="front" variant="front" />
 
                       {/* Subtle sweeping light reflection only while rotating */}
                       <div
@@ -1677,7 +1767,8 @@ export default function Dec31FinalEnding({
                       }}
                       className="w-full h-full rounded-3xl border-2 border-[#fff7c2] flex flex-col items-center justify-between p-7 text-center relative z-20 overflow-hidden"
                     >
-                      <div className="pointer-events-none absolute inset-2.5 rounded-2xl border border-amber-950/24" />
+                      {/* Engraved royal gold foil pattern */}
+                      <GoldenCardFoilPattern idPrefix="back" variant="back" />
                       <div
                         style={{
                           transform: 'translateX(var(--gold-sheen-x, 145%)) skewX(-22deg)',
