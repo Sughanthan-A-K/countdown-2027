@@ -29,6 +29,17 @@ function App() {
     }
   })();
 
+  const isSharedNewYearEntry = (() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const card = (params.get('card') || '').toLowerCase();
+      const dt = params.get('date') || '';
+      return card === 'newyear' || card === 'new' || card === '2027' || card === 'dec31' || dt === '2027-01-01' || dt === '2026-12-31';
+    } catch (_) {
+      return false;
+    }
+  })();
+
   const DEC_31_2026_TIME = new Date(2026, 11, 31).getTime();
   const isDec31DoorUnlocked = () => {
     try {
@@ -58,6 +69,10 @@ function App() {
     // Shared ?card=doomsday always starts on Dec 16 for anyone who hasn't completed the full flow yet
     if (isSharedDoomsdayEntry && !doomsdayDone && (isDev || today.getTime() >= dec17Time)) {
       return new Date(2026, 11, 16);
+    }
+    // Shared ?card=newyear always starts on Dec 31 for anyone who hasn't unlocked the Golden Door yet
+    if (isSharedNewYearEntry && !isDec31DoorUnlocked() && !isDev) {
+      return new Date(2026, 11, 31);
     }
     if (isDev && devStored) {
       return normalizeDate(new Date(parseInt(devStored, 10)));
@@ -247,6 +262,10 @@ function App() {
       shareUrl += '/?card=christmas';
       title = "Merry Christmas — Countdown 2027";
       text = "Wishing you a joyful Merry Christmas on Countdown 2027: ";
+    } else if (type === 'newyear' || (targetDate.getMonth() === 11 && targetDate.getDate() === 31) || (targetDate.getFullYear() === 2027 && targetDate.getMonth() === 0 && targetDate.getDate() === 1)) {
+      shareUrl += '/?card=newyear';
+      title = "Happy New Year 2027 — Countdown 2027";
+      text = "Swipe Dec 31 to unlock Happy New Year 2027: ";
     } else {
       shareUrl += `/?date=${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, '0')}-${String(targetDate.getDate()).padStart(2, '0')}`;
     }
@@ -343,7 +362,7 @@ function App() {
 
   // Tutorial State: -1 (Done), 0 (Onboarding), 1 (Learn), 2 (Tearing), 3 (Double Tap), 4 (Epilogue)
   const [tutorialState, setTutorialState] = useState(() => {
-    if (isSharedDoomsdayEntry) return -1;
+    if (isSharedDoomsdayEntry || isSharedNewYearEntry) return -1;
     if (localStorage.getItem('onboardingDone')) return -1;
     return 0; // Both full and skip tiers start at 0 so user selects their language first
   });
@@ -1304,7 +1323,7 @@ function App() {
       }
     } else if (tutorialState === -1) {
       const isOnDec17Date = calendarDate.getFullYear() === 2026 && calendarDate.getMonth() === 11 && calendarDate.getDate() === 17;
-      if (isSharedDoomsdayEntry || isDec16Card || isOnDec17Date || doomsdaySeqPhase !== 'idle') {
+      if (isSharedDoomsdayEntry || isSharedNewYearEntry || isDec31Card || isDec16Card || isOnDec17Date || doomsdaySeqPhase !== 'idle') {
         if (nagSequence) setNagSequence(null);
         setShowBubble(false);
         return;

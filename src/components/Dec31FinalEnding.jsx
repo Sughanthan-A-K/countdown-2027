@@ -978,7 +978,7 @@ export default function Dec31FinalEnding({
   };
 
   const handleShareFinale = async () => {
-    const shareUrl = window.location.origin;
+    const shareUrl = `${window.location.origin}/?card=newyear`;
     try {
       if (navigator.share) {
         await navigator.share({ url: shareUrl });
