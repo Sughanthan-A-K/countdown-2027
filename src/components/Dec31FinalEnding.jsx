@@ -559,13 +559,14 @@ export default function Dec31FinalEnding({
       if (spinCardElRef.current) {
         const angle = spinAngleRef.current;
         const rad = (angle * Math.PI) / 180;
-        // Shift metallic gold darker as it turns away from the light & sweep specular reflection across the face!
         const facing = Math.abs(Math.cos(rad));
-        const brightness = (0.64 + facing * 0.42).toFixed(3);
-        const sheenShift = (Math.sin(rad) * 145).toFixed(1);
+        const brightness = (0.7 + facing * 0.34).toFixed(3);
+        const sheenShift = (Math.sin(rad) * 180).toFixed(1);
+        const sheenOp = Math.min(1, Math.abs(Math.sin(rad)) * 1.6).toFixed(2);
         spinCardElRef.current.style.transform = `rotateY(${angle.toFixed(2)}deg)`;
         spinCardElRef.current.style.setProperty('--gold-bright', brightness);
         spinCardElRef.current.style.setProperty('--gold-sheen-x', `${sheenShift}%`);
+        spinCardElRef.current.style.setProperty('--gold-sheen-op', sheenOp);
       }
       rafId = requestAnimationFrame(tick);
     };
@@ -1564,45 +1565,36 @@ export default function Dec31FinalEnding({
                     style={{ backfaceVisibility: 'hidden' }}
                     className="absolute inset-0"
                   >
-                    {/* Metallic Bullion Gold Top Binder Rings */}
+                    {/* Golden Top Binder Rings */}
                     <div
-                      style={{ background: 'linear-gradient(180deg, #f3dc9a 0%, #9b6c12 65%, #5c3c05 100%)' }}
-                      className="absolute -top-3 left-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-[#3d2502]/90 z-10"
+                      style={{ background: 'linear-gradient(180deg, #fef08a 0%, #d9971f 100%)' }}
+                      className="absolute -top-3 left-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-amber-950/75 z-10"
                     />
                     <div
-                      style={{ background: 'linear-gradient(180deg, #f3dc9a 0%, #9b6c12 65%, #5c3c05 100%)' }}
-                      className="absolute -top-3 right-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-[#3d2502]/90 z-10"
+                      style={{ background: 'linear-gradient(180deg, #fef08a 0%, #d9971f 100%)' }}
+                      className="absolute -top-3 right-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-amber-950/75 z-10"
                     />
 
                     <div
                       style={{
                         background:
-                          'linear-gradient(138deg, #6b4706 0%, #c89626 16%, #f5e2a3 32%, #a67614 52%, #e8c766 72%, #8a5c09 88%, #4f3204 100%)',
+                          'linear-gradient(145deg, #fff3a1 0%, #ffd700 22%, #e8ad00 48%, #ffe159 74%, #c98e00 100%)',
                         filter: 'brightness(var(--gold-bright, 1))',
                         boxShadow:
-                          '0 0 64px rgba(212,160,36,0.45), 0 26px 68px rgba(0,0,0,0.82), inset 0 1px 1px rgba(255,248,220,0.8), inset 0 -2px 10px rgba(58,34,2,0.55)',
+                          '0 0 60px rgba(255,215,0,0.52), 0 26px 64px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.85)',
                       }}
-                      className="w-full h-full rounded-3xl border-2 border-[#f3dfa2]/90 flex flex-col items-center justify-between relative z-20 p-6 text-center overflow-hidden"
+                      className="w-full h-full rounded-3xl border-2 border-[#fff7c2] flex flex-col items-center justify-between relative z-20 p-6 text-center overflow-hidden"
                     >
                       {/* Brushed gold inner engraved border */}
-                      <div className="pointer-events-none absolute inset-2.5 rounded-2xl border border-[#3d2502]/40 shadow-[inset_0_1px_0_rgba(255,248,220,0.35)]" />
+                      <div className="pointer-events-none absolute inset-2.5 rounded-2xl border border-amber-950/24" />
 
-                      {/* Dynamic specular highlight that sweeps across the metal as you rotate the card */}
+                      {/* Subtle sweeping light reflection only while rotating */}
                       <div
                         style={{
-                          transform: 'translateX(var(--gold-sheen-x, 0%)) skewX(-20deg)',
+                          transform: 'translateX(var(--gold-sheen-x, 145%)) skewX(-22deg)',
                           background:
-                            'linear-gradient(90deg, transparent 0%, rgba(255,248,220,0.38) 50%, transparent 100%)',
-                        }}
-                        className="pointer-events-none absolute inset-y-0 -inset-x-10 z-10"
-                      />
-
-                      {/* Subtle ambient gold foil glint sweep */}
-                      <div
-                        style={{
-                          animation: 'd31-gold-foil-sheen 3.8s ease-in-out infinite',
-                          background:
-                            'linear-gradient(90deg, transparent 0%, rgba(255,252,235,0.42) 50%, transparent 100%)',
+                            'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.34) 50%, transparent 100%)',
+                          opacity: 'var(--gold-sheen-op, 0)',
                         }}
                         className="pointer-events-none absolute inset-y-0 w-24 z-10"
                       />
@@ -1657,34 +1649,7 @@ export default function Dec31FinalEnding({
                         </span>
                       </motion.div>
 
-                      {/* Rotating shimmering celebratory emojis ONLY (removed "Journey Complete" text!) */}
-                      <motion.div
-                        className="mb-3 px-6 py-3 rounded-full flex items-center gap-4 shadow-[0_8px_24px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,240,180,0.3)] z-20 bg-[#1c1002]/95 border border-[#e6c367]/70"
-                        animate={{ y: [0, -4, 0] }}
-                        transition={{ repeat: Infinity, duration: 2.0, ease: 'easeInOut' }}
-                      >
-                        <motion.span
-                          className="inline-flex text-lg leading-none"
-                          animate={{ rotate: 360 }}
-                          transition={{ repeat: Infinity, duration: 3.4, ease: 'linear' }}
-                        >
-                          <PartyPopper size={20} className="text-[#f3d479]" />
-                        </motion.span>
-                        <motion.span
-                          className="inline-flex text-lg leading-none"
-                          animate={{ opacity: [0.55, 1, 0.55], scale: [0.9, 1.25, 0.9] }}
-                          transition={{ repeat: Infinity, duration: 1.8, ease: 'easeInOut' }}
-                        >
-                          ✨
-                        </motion.span>
-                        <motion.span
-                          className="inline-flex text-lg leading-none"
-                          animate={{ rotate: -360 }}
-                          transition={{ repeat: Infinity, duration: 3.8, ease: 'linear' }}
-                        >
-                          🎉
-                        </motion.span>
-                      </motion.div>
+                      <div className="mb-4 z-20" />
                     </div>
                   </div>
 
@@ -1694,38 +1659,31 @@ export default function Dec31FinalEnding({
                     className="absolute inset-0"
                   >
                     <div
-                      style={{ background: 'linear-gradient(180deg, #f3dc9a 0%, #9b6c12 65%, #5c3c05 100%)' }}
-                      className="absolute -top-3 left-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-[#3d2502]/90 z-10"
+                      style={{ background: 'linear-gradient(180deg, #fef08a 0%, #d9971f 100%)' }}
+                      className="absolute -top-3 left-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-amber-950/75 z-10"
                     />
                     <div
-                      style={{ background: 'linear-gradient(180deg, #f3dc9a 0%, #9b6c12 65%, #5c3c05 100%)' }}
-                      className="absolute -top-3 right-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-[#3d2502]/90 z-10"
+                      style={{ background: 'linear-gradient(180deg, #fef08a 0%, #d9971f 100%)' }}
+                      className="absolute -top-3 right-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-amber-950/75 z-10"
                     />
 
                     <div
                       style={{
                         background:
-                          'linear-gradient(148deg, #6b4706 0%, #c89626 18%, #f5e2a3 36%, #a67614 56%, #e8c766 76%, #8a5c09 92%, #4f3204 100%)',
+                          'linear-gradient(155deg, #fff3a1 0%, #ffd700 26%, #e8ad00 54%, #ffdf4d 80%, #c98e00 100%)',
                         filter: 'brightness(var(--gold-bright, 1))',
                         boxShadow:
-                          '0 0 64px rgba(212,160,36,0.45), 0 26px 68px rgba(0,0,0,0.82), inset 0 1px 1px rgba(255,248,220,0.8), inset 0 -2px 10px rgba(58,34,2,0.55)',
+                          '0 0 60px rgba(255,215,0,0.5), 0 26px 64px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.8)',
                       }}
-                      className="w-full h-full rounded-3xl border-2 border-[#f3dfa2]/90 flex flex-col items-center justify-between p-7 text-center relative z-20 overflow-hidden"
+                      className="w-full h-full rounded-3xl border-2 border-[#fff7c2] flex flex-col items-center justify-between p-7 text-center relative z-20 overflow-hidden"
                     >
-                      <div className="pointer-events-none absolute inset-2.5 rounded-2xl border border-[#3d2502]/40 shadow-[inset_0_1px_0_rgba(255,248,220,0.35)]" />
+                      <div className="pointer-events-none absolute inset-2.5 rounded-2xl border border-amber-950/24" />
                       <div
                         style={{
-                          transform: 'translateX(var(--gold-sheen-x, 0%)) skewX(-20deg)',
+                          transform: 'translateX(var(--gold-sheen-x, 145%)) skewX(-22deg)',
                           background:
-                            'linear-gradient(90deg, transparent 0%, rgba(255,248,220,0.36) 50%, transparent 100%)',
-                        }}
-                        className="pointer-events-none absolute inset-y-0 -inset-x-10 z-10"
-                      />
-                      <div
-                        style={{
-                          animation: 'd31-gold-foil-sheen 4.2s ease-in-out infinite',
-                          background:
-                            'linear-gradient(90deg, transparent 0%, rgba(255,252,235,0.42) 50%, transparent 100%)',
+                            'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.34) 50%, transparent 100%)',
+                          opacity: 'var(--gold-sheen-op, 0)',
                         }}
                         className="pointer-events-none absolute inset-y-0 w-24 z-10"
                       />
