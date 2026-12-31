@@ -635,7 +635,7 @@ export default function CalendarPage({ dateText, daysRemaining, index, onTear, o
         x: exitX, 
         y: exitY, 
         rotate: exitRotate,
-        opacity: 1,
+        opacity: isDec16UnderlyingHidden ? 0 : 1,
         scale: 1,
         transition: { duration: 1.2, ease: "easeIn" }
       }}

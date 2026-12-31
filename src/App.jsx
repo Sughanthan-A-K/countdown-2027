@@ -1600,7 +1600,7 @@ function App() {
     const isDec17Active = calendarDate.getFullYear() === 2026 && calendarDate.getMonth() === 11 && calendarDate.getDate() === 17;
     const canSwipePastDec17 = isDevMode || isDec18OrLater;
     const isSharedDiwaliInTutorial = (tutorialState === 3 || tutorialState === 4) && pendingSharedDate && pendingSharedDate.getMonth() === 10 && pendingSharedDate.getDate() === 8;
-    const pages = [0, 1, 2].map((i) => {
+    const pages = (isDec31Card ? [0] : [0, 1, 2]).map((i) => {
     const pageDate = addDays(calendarDate, i);
     const isHiddenBehindDec16 = (isDec16Active || dec17EntranceActive || (isDec17Active && (!canSwipePastDec17 || doomsdaySeqPhase !== 'idle')) || isDec31Card || isDec31TimeLoopCard) && i > 0;
     const isDiwaliDate = pageDate.getMonth() === 10 && pageDate.getDate() === 8;
