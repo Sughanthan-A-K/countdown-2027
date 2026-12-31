@@ -1,15 +1,22 @@
 // Lightweight Web Speech API hero dubbing engine for English subtitles
-// - Picks the most natural male English voice available on the device
-// - Adjusts rate/pitch/volume automatically to match each line's emotion
+// Fixed for Chrome/Windows/Mobile bugs:
+// - Never calls cancel() synchronously right before speak() (Chrome silently drops it!)
+// - Stores active utterance in a module ref so GC never kills it mid-sentence
+// - Always calls resume() before speak() to wake paused Chrome synth engine
 // - Speaks English ONLY (never reads Romanized Tanglish with an English voice!)
 
 let cachedVoice = null;
 let voicesListenerBound = false;
+let activeUtter = null;
+let pendingSpeakTimer = null;
+let primedOnce = false;
 
 const PREFERRED_MALE_HINTS = [
   'natural',
   'neural',
   'online',
+  'google uk english male',
+  'google us english',
   'guy',
   'andrew',
   'brian',
@@ -18,7 +25,6 @@ const PREFERRED_MALE_HINTS = [
   'eric',
   'steffan',
   'davis',
-  'google uk english male',
   'daniel',
   'oliver',
   'george',
@@ -42,10 +48,10 @@ function scoreVoice(v) {
   if (lang === 'en-us' || lang === 'en-gb') score += 8;
   else if (lang === 'en-in') score += 6;
 
-  // Strongly prefer natural/neural voices & male hero tone
   if (name.includes('natural') || name.includes('neural')) score += 45;
   if (name.includes('online')) score += 18;
-  if (name.includes('google us english') || name.includes('google uk english male')) score += 26;
+  if (name.includes('google uk english male')) score += 30;
+  if (name.includes('google us english')) score += 24;
 
   for (let i = 0; i < PREFERRED_MALE_HINTS.length; i += 1) {
     if (name.includes(PREFERRED_MALE_HINTS[i])) {
@@ -54,7 +60,6 @@ function scoreVoice(v) {
     }
   }
 
-  // Avoid clearly female names when picking a male hero voice
   if (/\b(female|samantha|victoria|karen|zira|aria|jenny|sara|maya|tessa|moira|libby|sonia|natasha)\b/i.test(name)) {
     score -= 22;
   }
@@ -102,16 +107,31 @@ export function unlockHeroVoice() {
   const synth = getSynth();
   if (!synth) return;
   try {
-    // Prime iOS/Android speech synthesis inside the user gesture
-    synth.resume?.();
+    if (synth.paused) synth.resume();
+    if (!primedOnce) {
+      primedOnce = true;
+      const p = new SpeechSynthesisUtterance(' ');
+      p.volume = 0;
+      p.rate = 2;
+      p.lang = 'en-US';
+      activeUtter = p;
+      p.onend = () => { if (activeUtter === p) activeUtter = null; };
+      p.onerror = () => { if (activeUtter === p) activeUtter = null; };
+      synth.speak(p);
+    }
   } catch {}
 }
 
 export function stopHeroVoice() {
+  if (pendingSpeakTimer) {
+    clearTimeout(pendingSpeakTimer);
+    pendingSpeakTimer = null;
+  }
+  activeUtter = null;
   const synth = getSynth();
   if (!synth) return;
   try {
-    synth.cancel();
+    if (synth.speaking || synth.pending) synth.cancel();
   } catch {}
 }
 
@@ -132,9 +152,9 @@ function detectEmotion(rawText) {
 }
 
 const EMOTION_PARAMS = {
-  whisper: { rate: 0.86, pitch: 0.86, volume: 0.78 },
-  calm:    { rate: 0.94, pitch: 0.92, volume: 0.92 },
-  shock:   { rate: 1.01, pitch: 0.99, volume: 0.95 },
+  whisper: { rate: 0.86, pitch: 0.86, volume: 0.85 },
+  calm:    { rate: 0.94, pitch: 0.92, volume: 1.0 },
+  shock:   { rate: 1.01, pitch: 0.99, volume: 1.0 },
   panic:   { rate: 1.09, pitch: 1.04, volume: 1.0 },
 };
 
@@ -144,19 +164,45 @@ export function speakHeroLine(text, options = {}) {
   const cleaned = cleanForSpeech(text);
   if (!cleaned) return;
 
-  ensureVoicesReady();
-  const voice = cachedVoice || pickBestHeroVoice();
-  const emotion = options.emotion || detectEmotion(text);
-  const preset = EMOTION_PARAMS[emotion] || EMOTION_PARAMS.calm;
+  if (pendingSpeakTimer) {
+    clearTimeout(pendingSpeakTimer);
+    pendingSpeakTimer = null;
+  }
 
+  ensureVoicesReady();
+
+  const doSpeak = () => {
+    try {
+      if (synth.paused) synth.resume();
+      const voice = cachedVoice || pickBestHeroVoice();
+      const emotion = options.emotion || detectEmotion(text);
+      const preset = EMOTION_PARAMS[emotion] || EMOTION_PARAMS.calm;
+
+      const utter = new SpeechSynthesisUtterance(cleaned);
+      utter.lang = voice?.lang || 'en-US';
+      if (voice) utter.voice = voice;
+      utter.rate = options.rate ?? preset.rate;
+      utter.pitch = options.pitch ?? preset.pitch;
+      utter.volume = options.volume ?? preset.volume;
+
+      activeUtter = utter;
+      utter.onend = () => { if (activeUtter === utter) activeUtter = null; };
+      utter.onerror = () => { if (activeUtter === utter) activeUtter = null; };
+      synth.speak(utter);
+    } catch {}
+  };
+
+  // Critical Chrome bug fix: wait ~65ms after cancel() before calling speak()!
   try {
-    if (options.interrupt !== false) synth.cancel();
-    const utter = new SpeechSynthesisUtterance(cleaned);
-    utter.lang = voice?.lang || 'en-US';
-    if (voice) utter.voice = voice;
-    utter.rate = options.rate ?? preset.rate;
-    utter.pitch = options.pitch ?? preset.pitch;
-    utter.volume = options.volume ?? preset.volume;
-    synth.speak(utter);
+    if (options.interrupt !== false && (synth.speaking || synth.pending)) {
+      synth.cancel();
+      pendingSpeakTimer = setTimeout(() => {
+        pendingSpeakTimer = null;
+        doSpeak();
+      }, 65);
+      return;
+    }
   } catch {}
+
+  doSpeak();
 }
