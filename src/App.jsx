@@ -10,6 +10,7 @@ import LokiTimelinePortal from './components/LokiTimelinePortal';
 import LokiLightMasterToolbox from './components/LokiLightMasterToolbox';
 import DoomsdayTunnelVFX from './components/DoomsdayTunnelVFX';
 import TimeLoopExperience from './components/TimeLoopExperience';
+import Dec31FinalEnding from './components/Dec31FinalEnding';
 import confetti from 'canvas-confetti';
 import { getDaysRemaining, formatDate, addDays, normalizeDate, getDiffDays, getOnboardingTier, isSpecialCardDate, isKeyEligible } from './utils/date';
 import { Moon, Sun, Info, X, Copy, Check, Calendar, RotateCcw } from 'lucide-react';
@@ -528,6 +529,7 @@ function App() {
   const isDec31Card = calendarDate.getFullYear() === 2026 && calendarDate.getMonth() === 11 && calendarDate.getDate() === 31;
   const isDec31TimeLoopCard = isDec31Card && (isDevMode || hasGandhiKey);
   const [showTimeLoop, setShowTimeLoop] = useState(false);
+  const [showDec31Ending, setShowDec31Ending] = useState(false);
   const [showNewYearToolbox, setShowNewYearToolbox] = useState(false);
   const [timeLoopInitialStage, setTimeLoopInitialStage] = useState('rewind'); // 'rewind' | 'galaxy'
   const [timeLoopJumpNonce, setTimeLoopJumpNonce] = useState(0);
@@ -1332,9 +1334,9 @@ function App() {
       return false;
     }
 
-    // Dec 31 Time Loop Trigger (for Key Holders & Developer Mode testing)
-    if (isDec31Card && (isDevMode || hasGandhiKey)) {
-      setShowTimeLoop(true);
+    // Dec 31 Simple Final Ending (all Time Loop / Space Exploration files stay preserved safely via Shift+N)
+    if (isDec31Card) {
+      setShowDec31Ending(true);
       return false;
     }
 
@@ -2259,10 +2261,8 @@ function App() {
                       isDec16Blocked={page.index === 0 && isDec16Card}
                       isDec31Blocked={page.index === 0 && isDec31TimeLoopCard}
                       onDec31Trigger={() => {
-                        if (isDec31TimeLoopCard && !showTimeLoop) {
-                          setTimeLoopInitialStage('rewind');
-                          setTimeLoopDevPlanet(null);
-                          setShowTimeLoop(true);
+                        if (isDec31Card && !showDec31Ending) {
+                          setShowDec31Ending(true);
                         }
                       }}
                       lokiCrackStage={page.index === 0 ? lokiCrackStage : 0}
@@ -2494,7 +2494,15 @@ function App() {
         paused={isDoomsdayPaused}
       />
 
-      {/* Dec 31 New Year Time Loop Experience */}
+      {/* Dec 31 Final Ending — simple heartfelt Golden Key unlock & thank-you message */}
+      <Dec31FinalEnding
+        isOpen={showDec31Ending}
+        hasKey={hasGandhiKey || isDevMode}
+        globalLang={globalLang}
+        onClose={() => setShowDec31Ending(false)}
+      />
+
+      {/* Dec 31 New Year Time Loop Experience (safely preserved, accessible via Shift+N Dev Toolbox) */}
       <AnimatePresence>
         {showTimeLoop && (
           <TimeLoopExperience
