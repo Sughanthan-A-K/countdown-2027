@@ -419,6 +419,82 @@ function RotatingStarSVG({ size = 14, color = '#fffbe6' }) {
   );
 }
 
+// 6 ultra-refined metallic collector's editions (zero basic flat colors!) cycled by tapping the final card
+const LUXURY_CARD_PALETTES = [
+  {
+    name: '24K Sovereign Gold',
+    bg: 'linear-gradient(145deg, #fff3a1 0%, #ffd700 22%, #e8ad00 48%, #ffe159 74%, #c98e00 100%)',
+    border: '#fff7c2',
+    glow: '0 0 68px rgba(255,215,0,0.52), 0 26px 64px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.85)',
+    halo: 'radial-gradient(circle, rgba(253,224,71,0.36) 0%, rgba(245,158,11,0.18) 38%, transparent 72%)',
+    backdrop: 'radial-gradient(ellipse at 50% 38%, #2e1804 0%, #140a02 48%, #040200 100%)',
+    ink: '#261202',
+    sub: '#4f2806',
+    year: '#fffbe6',
+    yearShadow: '0 3px 12px rgba(69,26,3,0.68), 0 0 24px rgba(255,248,196,0.6)',
+  },
+  {
+    name: 'Rose Gold Imperial',
+    bg: 'linear-gradient(145deg, #ffe8ef 0%, #f5b4c1 24%, #d67489 50%, #ffd3de 76%, #a64b60 100%)',
+    border: '#ffebf0',
+    glow: '0 0 68px rgba(244,158,176,0.52), 0 26px 64px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.85)',
+    halo: 'radial-gradient(circle, rgba(251,192,206,0.34) 0%, rgba(190,82,108,0.18) 40%, transparent 72%)',
+    backdrop: 'radial-gradient(ellipse at 50% 38%, #2e0d18 0%, #14050b 48%, #050203 100%)',
+    ink: '#3a0d1b',
+    sub: '#5c1f33',
+    year: '#fff7fa',
+    yearShadow: '0 3px 12px rgba(76,12,32,0.68), 0 0 24px rgba(255,232,240,0.6)',
+  },
+  {
+    name: 'Champagne Platinum',
+    bg: 'linear-gradient(145deg, #ffffff 0%, #f3ead5 24%, #c9bca0 50%, #faf3e4 76%, #9b8c6e 100%)',
+    border: '#ffffff',
+    glow: '0 0 68px rgba(245,236,214,0.5), 0 26px 64px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.9)',
+    halo: 'radial-gradient(circle, rgba(245,236,214,0.32) 0%, rgba(168,153,121,0.16) 40%, transparent 72%)',
+    backdrop: 'radial-gradient(ellipse at 50% 38%, #26221b 0%, #110f0c 48%, #040302 100%)',
+    ink: '#241f16',
+    sub: '#4a4030',
+    year: '#ffffff',
+    yearShadow: '0 3px 12px rgba(38,32,22,0.65), 0 0 24px rgba(255,252,240,0.65)',
+  },
+  {
+    name: 'Royal Amethyst Gold',
+    bg: 'linear-gradient(145deg, #f5ebff 0%, #d4b0ff 24%, #8d58d8 50%, #ebd8ff 76%, #5f2fa3 100%)',
+    border: '#f4e9ff',
+    glow: '0 0 68px rgba(196,154,255,0.52), 0 26px 64px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.85)',
+    halo: 'radial-gradient(circle, rgba(212,176,255,0.34) 0%, rgba(126,68,204,0.18) 40%, transparent 72%)',
+    backdrop: 'radial-gradient(ellipse at 50% 38%, #220b3b 0%, #0e041a 48%, #030106 100%)',
+    ink: '#230b40',
+    sub: '#401d69',
+    year: '#faf5ff',
+    yearShadow: '0 3px 12px rgba(46,12,84,0.68), 0 0 24px rgba(243,232,255,0.62)',
+  },
+  {
+    name: 'Emerald Aurora Gold',
+    bg: 'linear-gradient(145deg, #ecfff6 0%, #96ebc2 24%, #1fa474 50%, #ccfbe5 76%, #0f704e 100%)',
+    border: '#e6fff3',
+    glow: '0 0 68px rgba(110,231,183,0.48), 0 26px 64px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.85)',
+    halo: 'radial-gradient(circle, rgba(134,239,192,0.32) 0%, rgba(16,138,94,0.18) 40%, transparent 72%)',
+    backdrop: 'radial-gradient(ellipse at 50% 38%, #062b1f 0%, #02140e 48%, #010503 100%)',
+    ink: '#052b1f',
+    sub: '#0e4d39',
+    year: '#f0fff8',
+    yearShadow: '0 3px 12px rgba(4,48,34,0.68), 0 0 24px rgba(230,255,243,0.62)',
+  },
+  {
+    name: 'Sapphire Midnight Gold',
+    bg: 'linear-gradient(145deg, #eaf6ff 0%, #95d3fb 24%, #2d7cc6 50%, #cfeafe 76%, #1a4d8a 100%)',
+    border: '#e6f4ff',
+    glow: '0 0 68px rgba(125,211,252,0.5), 0 26px 64px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.85)',
+    halo: 'radial-gradient(circle, rgba(147,213,251,0.32) 0%, rgba(30,96,172,0.18) 40%, transparent 72%)',
+    backdrop: 'radial-gradient(ellipse at 50% 38%, #061c38 0%, #020c1a 48%, #010306 100%)',
+    ink: '#071f3d',
+    sub: '#143c69',
+    year: '#f2faff',
+    yearShadow: '0 3px 12px rgba(6,32,64,0.68), 0 0 24px rgba(234,246,255,0.62)',
+  },
+];
+
 // Living 24K Gold Display surface — continuously evolving glowing gold bubbles, ripples, drifting light pools & live crossfading patterns!
 const CARD_LIVE_BUBBLES = [
   { l: '10%', s: 24, dur: '7.8s', delay: '0.0s' },
@@ -619,7 +695,11 @@ export default function Dec31FinalEnding({
   const [shareCopied, setShareCopied] = useState(false);
   const [shareStarReady, setShareStarReady] = useState(false);
   const [isShareSpinning, setIsShareSpinning] = useState(false);
+  const [cardPaletteIdx, setCardPaletteIdx] = useState(0);
+  const [tapShimmer, setTapShimmer] = useState(false);
+  const cardTapStartRef = useRef({ x: 0, y: 0, moved: false });
   const shareTimerRef = useRef(null);
+  const activePalette = LUXURY_CARD_PALETTES[cardPaletteIdx];
 
   // Interactive Key Angle Tuner (Shortcut: Shift + K — tune Insert & Turn poses, Preview live, Copy JSON!)
   const [showKeyTuner, setShowKeyTuner] = useState(false);
@@ -938,10 +1018,17 @@ export default function Dec31FinalEnding({
 
   const handleCardPointerDown = (e) => {
     spinDragRef.current = { active: true, lastX: e.clientX, lastTs: performance.now() };
+    cardTapStartRef.current = { x: e.clientX, y: e.clientY, moved: false };
     spinVelRef.current = 0;
   };
   const handleCardPointerMove = (e) => {
     if (!spinDragRef.current.active) return;
+    if (
+      !cardTapStartRef.current.moved &&
+      Math.hypot(e.clientX - cardTapStartRef.current.x, e.clientY - cardTapStartRef.current.y) > 8
+    ) {
+      cardTapStartRef.current.moved = true;
+    }
     const now = performance.now();
     const dx = e.clientX - spinDragRef.current.lastX;
     const dt = Math.max(0.008, (now - spinDragRef.current.lastTs) / 1000);
@@ -952,8 +1039,26 @@ export default function Dec31FinalEnding({
     spinVelRef.current = Math.max(-1100, Math.min(1100, degDelta / dt));
   };
   const handleCardPointerUp = () => {
+    const wasTap = spinDragRef.current.active && !cardTapStartRef.current.moved;
     spinDragRef.current.active = false;
-    if (Math.abs(spinVelRef.current) > 120) {
+    if (wasTap) {
+      // Quick tap transforms the card into the next luxury metallic edition with a shimmer flash & soft chime!
+      setCardPaletteIdx((i) => (i + 1) % LUXURY_CARD_PALETTES.length);
+      setTapShimmer(true);
+      setTimeout(() => setTapShimmer(false), 620);
+      playKeyInsertClick();
+      if (navigator.vibrate) navigator.vibrate(14);
+      try {
+        confetti({
+          particleCount: 20,
+          spread: 72,
+          startVelocity: 24,
+          origin: { y: 0.52 },
+          colors: ['#ffffff', '#fef08a', '#f9a8d4', '#a7f3d0', '#c4b5fd', '#bae6fd'],
+          zIndex: 640,
+        });
+      } catch {}
+    } else if (Math.abs(spinVelRef.current) > 120) {
       playCardSpinWhoosh(spinVelRef.current);
     }
   };
@@ -1895,8 +2000,8 @@ export default function Dec31FinalEnding({
               animate={{ opacity: 1 }}
               transition={{ duration: 0.9, ease: 'easeOut' }}
               style={{
-                background:
-                  'radial-gradient(ellipse at 50% 38%, #2e1804 0%, #140a02 48%, #040200 100%)',
+                background: activePalette.backdrop,
+                transition: 'background 0.9s ease',
               }}
               className="absolute inset-0 flex flex-col items-center justify-center px-5 overflow-hidden"
             >
@@ -1942,12 +2047,12 @@ export default function Dec31FinalEnding({
                 className="pointer-events-none absolute -bottom-6 right-[18%] w-64 h-[85vh]"
               />
 
-              {/* Warm golden aura halo glowing behind the New Year 2027 card */}
+              {/* Dynamic metallic aura halo glowing behind the New Year 2027 card */}
               <div
                 className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[92vw] max-w-[440px] aspect-square rounded-full"
                 style={{
-                  background:
-                    'radial-gradient(circle, rgba(253,224,71,0.34) 0%, rgba(245,158,11,0.18) 38%, transparent 72%)',
+                  background: activePalette.halo,
+                  transition: 'background 0.9s ease',
                 }}
               />
 
@@ -1988,31 +2093,33 @@ export default function Dec31FinalEnding({
                   style={{ transformStyle: 'preserve-3d', willChange: 'transform' }}
                   className="relative w-[85vw] max-w-[340px] aspect-[3/4] max-h-[450px]"
                 >
-                  {/* ===== FRONT FACE: EXACT ORIGINAL HAPPY NEW YEAR 2027 CARD (PURE GOLD + FRESH HEX PATTERN) ===== */}
+                  {/* ===== FRONT FACE: PURE FLOATING LUXURY 2027 CARD (NO TOP ANCHOR TABS!) ===== */}
                   <div
                     style={{ backfaceVisibility: 'hidden' }}
                     className="absolute inset-0"
                   >
-                    {/* Original Golden Top Binder Rings */}
-                    <div
-                      style={{ background: 'linear-gradient(180deg, #fef08a 0%, #d9971f 100%)' }}
-                      className="absolute -top-3 left-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-amber-950/75 z-10"
-                    />
-                    <div
-                      style={{ background: 'linear-gradient(180deg, #fef08a 0%, #d9971f 100%)' }}
-                      className="absolute -top-3 right-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-amber-950/75 z-10"
-                    />
-
                     <div
                       style={{
-                        background:
-                          'linear-gradient(145deg, #fff3a1 0%, #ffd700 22%, #e8ad00 48%, #ffe159 74%, #c98e00 100%)',
+                        background: activePalette.bg,
+                        borderColor: activePalette.border,
                         filter: 'brightness(var(--gold-bright, 1))',
-                        boxShadow:
-                          '0 0 60px rgba(255,215,0,0.52), 0 26px 64px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.85)',
+                        boxShadow: activePalette.glow,
+                        transition: 'background 0.85s ease, border-color 0.85s ease, box-shadow 0.85s ease',
                       }}
-                      className="w-full h-full rounded-3xl border-2 border-[#fff7c2] flex flex-col items-center justify-between relative z-20 p-6 text-center overflow-hidden"
+                      className="w-full h-full rounded-3xl border-2 flex flex-col items-center justify-between relative z-20 p-6 text-center overflow-hidden"
                     >
+                      {/* Tap-triggered bright crystalline shimmer flash */}
+                      {tapShimmer && (
+                        <motion.div
+                          initial={{ opacity: 0.72 }}
+                          animate={{ opacity: 0 }}
+                          transition={{ duration: 0.6, ease: 'easeOut' }}
+                          className="pointer-events-none absolute inset-0 z-30"
+                          style={{
+                            background: 'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.95) 0%, rgba(255,250,210,0.4) 45%, transparent 78%)',
+                          }}
+                        />
+                      )}
                       <GoldenCardFoilPattern idPrefix="front" variant="front" />
 
                       {/* Subtle sweeping light reflection only while rotating */}
@@ -2056,10 +2163,16 @@ export default function Dec31FinalEnding({
                       ))}
 
                       <div className="flex flex-col items-center gap-1 w-full mt-5 z-20">
-                        <h1 className="text-2xl sm:text-3xl font-black leading-none tracking-tight text-[#2c1503] drop-shadow-[0_1px_0_rgba(255,255,255,0.5)]">
+                        <h1
+                          style={{ color: activePalette.ink, transition: 'color 0.8s ease' }}
+                          className="text-2xl sm:text-3xl font-black leading-none tracking-tight drop-shadow-[0_1px_0_rgba(255,255,255,0.5)]"
+                        >
                           CONGRATS!
                         </h1>
-                        <p className="font-bold text-[9px] sm:text-[10px] uppercase tracking-[0.22em] mt-1 text-[#4f2806]">
+                        <p
+                          style={{ color: activePalette.sub, transition: 'color 0.8s ease' }}
+                          className="font-bold text-[9px] sm:text-[10px] uppercase tracking-[0.22em] mt-1"
+                        >
                           You successfully reached
                         </p>
                       </div>
@@ -2117,52 +2230,60 @@ export default function Dec31FinalEnding({
                         animate={{ scale: [1, 1.045, 1] }}
                         transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}
                       >
-                        <h1 className="text-[2.5rem] sm:text-[3rem] font-black leading-[1] tracking-tighter text-[#261202] drop-shadow-[0_1px_0_rgba(255,255,255,0.5)]">
+                        <h1
+                          style={{ color: activePalette.ink, transition: 'color 0.8s ease' }}
+                          className="text-[2.5rem] sm:text-[3rem] font-black leading-[1] tracking-tighter drop-shadow-[0_1px_0_rgba(255,255,255,0.5)]"
+                        >
                           HAPPY<br />NEW YEAR
                         </h1>
-                        <span
-                          className="text-4xl sm:text-5xl font-black text-[#fffbe6] mt-2 tracking-[0.14em] pl-[0.14em]"
+                        <motion.span
+                          className="text-4xl sm:text-5xl font-black mt-2 tracking-[0.14em] pl-[0.14em]"
+                          animate={{ opacity: [0.92, 1, 0.92] }}
+                          transition={{ repeat: Infinity, duration: 2.4, ease: 'easeInOut' }}
                           style={{
-                            textShadow:
-                              '0 3px 12px rgba(69,26,3,0.68), 0 0 22px rgba(255,248,196,0.55)',
+                            color: activePalette.year,
+                            textShadow: activePalette.yearShadow,
+                            transition: 'color 0.8s ease, text-shadow 0.8s ease',
                           }}
                         >
                           2027
-                        </span>
+                        </motion.span>
                       </motion.div>
 
                       <div className="flex items-center justify-center gap-2 mb-5 z-20 opacity-55">
-                        <span className="h-px w-8 bg-[#3b1d04]" />
-                        <span className="w-1.5 h-1.5 rotate-45 bg-[#3b1d04]" />
-                        <span className="h-px w-8 bg-[#3b1d04]" />
+                        <span className="h-px w-8" style={{ backgroundColor: activePalette.ink }} />
+                        <span className="w-1.5 h-1.5 rotate-45" style={{ backgroundColor: activePalette.ink }} />
+                        <span className="h-px w-8" style={{ backgroundColor: activePalette.ink }} />
                       </div>
                     </div>
                   </div>
 
-                  {/* ===== BACK FACE: EXACT ORIGINAL GOLDEN BLESSING CARD (JANUARY 1, 2027) ===== */}
+                  {/* ===== BACK FACE: PURE FLOATING LUXURY BLESSING CARD (NO TOP ANCHOR TABS!) ===== */}
                   <div
                     style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
                     className="absolute inset-0"
                   >
                     <div
-                      style={{ background: 'linear-gradient(180deg, #fef08a 0%, #d9971f 100%)' }}
-                      className="absolute -top-3 left-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-amber-950/75 z-10"
-                    />
-                    <div
-                      style={{ background: 'linear-gradient(180deg, #fef08a 0%, #d9971f 100%)' }}
-                      className="absolute -top-3 right-[13%] w-12 h-4 rounded-t-lg border-t-2 border-l-2 border-r-2 border-amber-950/75 z-10"
-                    />
-
-                    <div
                       style={{
-                        background:
-                          'linear-gradient(155deg, #fff3a1 0%, #ffd700 26%, #e8ad00 54%, #ffdf4d 80%, #c98e00 100%)',
+                        background: activePalette.bg,
+                        borderColor: activePalette.border,
                         filter: 'brightness(var(--gold-bright, 1))',
-                        boxShadow:
-                          '0 0 60px rgba(255,215,0,0.5), 0 26px 64px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.8)',
+                        boxShadow: activePalette.glow,
+                        transition: 'background 0.85s ease, border-color 0.85s ease, box-shadow 0.85s ease',
                       }}
-                      className="w-full h-full rounded-3xl border-2 border-[#fff7c2] flex flex-col items-center justify-between p-7 text-center relative z-20 overflow-hidden"
+                      className="w-full h-full rounded-3xl border-2 flex flex-col items-center justify-between p-7 text-center relative z-20 overflow-hidden"
                     >
+                      {tapShimmer && (
+                        <motion.div
+                          initial={{ opacity: 0.72 }}
+                          animate={{ opacity: 0 }}
+                          transition={{ duration: 0.6, ease: 'easeOut' }}
+                          className="pointer-events-none absolute inset-0 z-30"
+                          style={{
+                            background: 'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.95) 0%, rgba(255,250,210,0.4) 45%, transparent 78%)',
+                          }}
+                        />
+                      )}
                       <GoldenCardFoilPattern idPrefix="back" variant="back" />
                       <div
                         style={{
@@ -2199,27 +2320,49 @@ export default function Dec31FinalEnding({
                         </motion.span>
                       ))}
 
-                      <span className="text-[10.5px] font-black tracking-[0.28em] uppercase text-[#452205] mt-2 z-10">
+                      <span
+                        style={{ color: activePalette.sub, transition: 'color 0.8s ease' }}
+                        className="text-[10.5px] font-black tracking-[0.28em] uppercase mt-2 z-10"
+                      >
                         January 1, 2027
                       </span>
 
                       <div className="flex flex-col items-center z-10">
-                        <h2 className="text-2xl font-black tracking-tight text-[#261202] drop-shadow-[0_1px_0_rgba(255,255,255,0.4)]">
+                        <h2
+                          style={{ color: activePalette.ink, transition: 'color 0.8s ease' }}
+                          className="text-2xl font-black tracking-tight drop-shadow-[0_1px_0_rgba(255,255,255,0.4)]"
+                        >
                           Happy New Year 2027
                         </h2>
-                        <p className="mt-4 text-[13px] font-semibold text-[#381b04] leading-relaxed">
+                        <p
+                          style={{ color: activePalette.sub, transition: 'color 0.8s ease' }}
+                          className="mt-4 text-[13px] font-semibold leading-relaxed"
+                        >
                           100 days complete! Wishing you endless joy, prosperity, and everything good in 2027.
                         </p>
-                        <p className="mt-3 text-[12.5px] font-bold text-[#2b1402] leading-relaxed">
+                        <p
+                          style={{ color: activePalette.ink, transition: 'color 0.8s ease' }}
+                          className="mt-3 text-[12.5px] font-bold leading-relaxed"
+                        >
                           100 days calendar-a mudichadhuku romba nandri! 2027-a sandhoshama kondadunga. Ungalukku ella valamum serndhu, nalladhe nadakka ennoda manamarndha vaazhthukkal!
                         </p>
-                        <div className="my-5 h-px w-16 bg-amber-950/40" />
-                        <p className="text-[16.5px] font-black tracking-wide text-[#fffbe6] drop-shadow-[0_2px_8px_rgba(69,26,3,0.7)]">
+                        <div className="my-5 h-px w-16 opacity-40" style={{ backgroundColor: activePalette.ink }} />
+                        <p
+                          className="text-[16.5px] font-black tracking-wide"
+                          style={{
+                            color: activePalette.year,
+                            textShadow: activePalette.yearShadow,
+                            transition: 'color 0.8s ease, text-shadow 0.8s ease',
+                          }}
+                        >
                           You are the final touch.
                         </p>
                       </div>
 
-                      <span className="text-[9.5px] font-extrabold tracking-[0.24em] uppercase text-[#452205] z-10">
+                      <span
+                        style={{ color: activePalette.sub, transition: 'color 0.8s ease' }}
+                        className="text-[9.5px] font-extrabold tracking-[0.24em] uppercase z-10"
+                      >
                         Welcome 2027
                       </span>
                     </div>
