@@ -522,17 +522,17 @@ export default function Dec31FinalEnding({
         if (navigator.vibrate) navigator.vibrate(14);
       });
       q(2350, () => {
-        // 4) Vertical line (|) turns 90° clockwise to horizontal (—)!
+        // 4) From the vertical inserted edge (rotateY: 78), slowly rotate clockwise RIGHT toward horizontal!
         setStage('key_turn');
         playKeyTurnGrind();
       });
-      q(3050, () => {
+      q(3250, () => {
         // 5) Unmistakable two-stage heavy "THA-DAK!" bolt unlock snap!
         setStage('key_thadak');
         playThadakUnlock();
         if (navigator.vibrate) navigator.vibrate([52, 26, 38]);
       });
-      q(3580, openPortal);
+      q(3750, openPortal);
     } else {
       openPortal();
     }
@@ -1279,15 +1279,15 @@ export default function Dec31FinalEnding({
                     }}
                   >
                     <motion.div
-                      initial={{ x: 0, y: 72, scale: 0.7, rotateY: 0, opacity: 0 }}
+                      initial={{ x: '48vw', y: '-34vh', scale: 0.7, rotateY: 0, rotateZ: 0, opacity: 0 }}
                       animate={
                         stage === 'key_intro'
-                          ? { x: 0, y: -12, scale: 1.55, rotateY: 0, opacity: 1 }
+                          ? { x: 0, y: -12, scale: 1.55, rotateY: 0, rotateZ: 0, opacity: 1 }
                           : stage === 'key_fly'
-                          ? { x: 0, y: 0, scale: 0.82, rotateY: 0, opacity: 1 }
+                          ? { x: 0, y: 0, scale: 0.82, rotateY: 0, rotateZ: 0, opacity: 1 }
                           : stage === 'key_insert'
-                          ? { x: 0, y: 0, scale: 0.68, rotateY: 0, opacity: 1 }
-                          : { x: 0, y: 0, scale: 0.68, rotateY: 78, opacity: 1 }
+                          ? { x: 0, y: 0, scale: 0.68, rotateY: 78, rotateZ: 0, opacity: 1 }
+                          : { x: 0, y: 0, scale: 0.68, rotateY: 78, rotateZ: 84, opacity: 1 }
                       }
                       transition={
                         stage === 'key_intro'
@@ -1295,8 +1295,8 @@ export default function Dec31FinalEnding({
                           : stage === 'key_fly'
                           ? { duration: 0.6, ease: [0.32, 0.08, 0.25, 1] }
                           : stage === 'key_insert'
-                          ? { duration: 0.35, ease: 'easeOut' }
-                          : { duration: 0.62, ease: [0.32, 0.08, 0.25, 1] }
+                          ? { duration: 0.36, ease: 'easeOut' }
+                          : { duration: 0.82, ease: [0.32, 0.08, 0.25, 1] }
                       }
                       style={{
                         width: '100%',
