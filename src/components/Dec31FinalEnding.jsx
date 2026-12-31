@@ -1188,7 +1188,7 @@ export default function Dec31FinalEnding({
                   )}
                 </motion.div>
 
-                {/* Real 3D Gandhi Key (GoldenKey3D): hero intro -> user's EXACT insert coords -> EXACT turn coords -> "THA-DAK!" */}
+                {/* Simple, clean, UPRIGHT Gandhi Key (GoldenKey3D): shows normally -> glides to keyhole -> inserts -> gentle 1-axis twist -> "THA-DAK!" */}
                 {showKey && (
                   <div
                     className="pointer-events-none absolute left-1/2 top-[53.7%] z-40"
@@ -1201,42 +1201,28 @@ export default function Dec31FinalEnding({
                       filter:
                         stage === 'key_thadak'
                           ? 'drop-shadow(0 0 24px rgba(254,240,138,0.96))'
-                          : stage === 'key_intro'
-                          ? 'drop-shadow(0 0 28px rgba(254,240,138,0.95)) drop-shadow(0 14px 28px rgba(0,0,0,0.85))'
-                          : 'drop-shadow(0 8px 16px rgba(0,0,0,0.75)) drop-shadow(0 0 12px rgba(251,191,36,0.72))',
+                          : 'drop-shadow(0 10px 22px rgba(0,0,0,0.78)) drop-shadow(0 0 14px rgba(251,191,36,0.72))',
                     }}
                   >
                     <motion.div
-                      initial={{
-                        x: 140,
-                        y: -110,
-                        scale: 1.85,
-                        rotateX: 0,
-                        rotateY: 0,
-                        rotateZ: 0,
-                        opacity: 0,
-                      }}
+                      initial={{ x: 0, y: 72, scale: 0.7, rotateY: 0, opacity: 0 }}
                       animate={
                         stage === 'key_intro'
-                          ? { x: 0, y: -16, scale: 1.95, rotateX: 0, rotateY: 720, rotateZ: 0, opacity: 1 }
+                          ? { x: 0, y: -12, scale: 1.55, rotateY: 0, opacity: 1 }
                           : stage === 'key_fly'
-                          ? { x: 1, y: -1, scale: 0.84, rotateX: 11, rotateY: 660, rotateZ: -47, opacity: 1 }
+                          ? { x: 0, y: 0, scale: 0.82, rotateY: 0, opacity: 1 }
                           : stage === 'key_insert'
-                          ? { x: 1, y: -1, scale: 0.74, rotateX: 11, rotateY: 617, rotateZ: -47, opacity: 1 }
-                          : stage === 'key_turn'
-                          ? { x: 0, y: -2, scale: 0.72, rotateX: -95, rotateY: 726, rotateZ: 42, opacity: 1 }
-                          : { x: 0, y: -2, scale: 0.72, rotateX: -95, rotateY: 726, rotateZ: 42, opacity: 1 }
+                          ? { x: 0, y: 0, scale: 0.68, rotateY: 0, opacity: 1 }
+                          : { x: 0, y: 0, scale: 0.68, rotateY: 78, opacity: 1 }
                       }
                       transition={
                         stage === 'key_intro'
-                          ? { duration: 1.15, ease: [0.22, 0.8, 0.28, 1] }
+                          ? { duration: 0.75, ease: [0.22, 0.85, 0.32, 1] }
                           : stage === 'key_fly'
-                          ? { duration: 0.65, ease: [0.32, 0.08, 0.25, 1] }
+                          ? { duration: 0.6, ease: [0.32, 0.08, 0.25, 1] }
                           : stage === 'key_insert'
-                          ? { duration: 0.36, ease: [0.35, 0.05, 0.25, 1] }
-                          : stage === 'key_turn'
-                          ? { duration: 0.72, ease: [0.32, 0.08, 0.25, 1] }
-                          : { duration: 0.18, ease: 'easeOut' }
+                          ? { duration: 0.35, ease: 'easeOut' }
+                          : { duration: 0.62, ease: [0.32, 0.08, 0.25, 1] }
                       }
                       style={{
                         width: '100%',
@@ -1319,26 +1305,7 @@ export default function Dec31FinalEnding({
             </motion.div>
           )}
 
-              {/* Key Tuner Toggle & Floating Panel — ALWAYS clickable outside door pointer-events-none (Shortcut: Shift + K!) */}
-              {showDoorScene && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (showKeyTuner) {
-                      setShowKeyTuner(false);
-                      onCloseKeyTuner?.();
-                    } else {
-                      clearTimers();
-                      setStage('locked');
-                      setShowKeyTuner(true);
-                    }
-                  }}
-                  className="pointer-events-auto fixed top-4 right-4 z-[620] px-3 py-1.5 rounded-full bg-black/85 border border-amber-400/55 text-amber-200 text-[10px] font-bold tracking-wider uppercase cursor-pointer shadow-lg"
-                >
-                  {showKeyTuner ? 'Close (Shift+K)' : 'Key Tuner (Shift+K)'}
-                </button>
-              )}
-
+              {/* Key Tuner stays completely hidden until Shift+K is pressed (clean cinematic door screen!) */}
               {showDoorScene && showKeyTuner && (
                 <div className="pointer-events-auto fixed bottom-3 left-1/2 -translate-x-1/2 z-[620] w-[94vw] max-w-[360px] p-3 rounded-2xl bg-neutral-950/95 border border-amber-400/50 text-white text-[11px] shadow-2xl backdrop-blur-md space-y-2">
                   <div className="flex items-center justify-between gap-2">
