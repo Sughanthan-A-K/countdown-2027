@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, Volume2, VolumeX } from 'lucide-react';
+import { Send } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import GoldenKey from './GoldenKey';
 
@@ -549,7 +549,6 @@ export default function Dec31FinalEnding({
   const [lockedLabelVisible, setLockedLabelVisible] = useState(false);
   const [doorShake, setDoorShake] = useState(false);
   const [goldFlood, setGoldFlood] = useState(0);
-  const [ambienceMuted, setAmbienceMuted] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   const [shareStarReady, setShareStarReady] = useState(false);
   const [isShareSpinning, setIsShareSpinning] = useState(false);
@@ -720,13 +719,13 @@ export default function Dec31FinalEnding({
 
   // Start real soft distant firework-shower shimmer when the golden 2027 card opens (respects mute toggle!)
   useEffect(() => {
-    if (!isOpen || stage !== 'card' || ambienceMuted) {
+    if (!isOpen || stage !== 'card') {
       stopGoldenAmbience();
       return undefined;
     }
     startGoldenAmbience();
     return () => stopGoldenAmbience();
-  }, [isOpen, stage, ambienceMuted]);
+  }, [isOpen, stage]);
 
   // Delay showing the corner Share emblem ~2.2s after the golden 2027 card reveals (matching all special cards!)
   useEffect(() => {
@@ -804,11 +803,11 @@ export default function Dec31FinalEnding({
           colors: ['#fffbeb', '#fef08a', '#fde047', '#f59e0b', '#d97706', '#ffffff'],
           zIndex: 640,
         });
-        if (!ambienceMuted) playSoftCelebrationPop();
+        playSoftCelebrationPop();
       } catch {}
     }, 5200);
     return () => clearInterval(iv);
-  }, [isOpen, stage, ambienceMuted]);
+  }, [isOpen, stage]);
 
   // Smooth 60fps inertia physics for the spinning New Year card (drag hard -> keeps spinning!)
   useEffect(() => {
@@ -1914,31 +1913,32 @@ export default function Dec31FinalEnding({
                         className="pointer-events-none absolute inset-y-0 w-24 z-10"
                       />
 
-                      {/* Clean, balanced symmetrical vector sparkles (inspired by original b66cc7f card — zero clutter!) */}
+                      {/* Natural organic starlight flares (soft breathing twinkle & micro-sway — no robotic pinwheel spin!) */}
                       {[
-                        { pos: 'top-8 left-6', s: 16, dur: 9, delay: 0 },
-                        { pos: 'top-28 right-6', s: 11, dur: 11, delay: 0.8 },
-                        { pos: 'bottom-16 left-7', s: 13, dur: 10, delay: 0.4 },
-                        { pos: 'bottom-16 right-7', s: 15, dur: 8.5, delay: 1.2 },
+                        { pos: 'top-8 left-6', s: 17, dur: 2.9, delay: 0.0 },
+                        { pos: 'top-28 right-6', s: 12, dur: 3.7, delay: 1.1 },
+                        { pos: 'bottom-16 left-7', s: 14, dur: 4.1, delay: 0.6 },
+                        { pos: 'bottom-16 right-7', s: 16, dur: 3.3, delay: 1.8 },
                       ].map((st, idx) => (
                         <motion.span
                           key={idx}
                           style={{
-                            filter: 'drop-shadow(0 0 6px rgba(255,252,230,0.9)) drop-shadow(0 1px 4px rgba(120,53,15,0.28))',
+                            filter: 'drop-shadow(0 0 8px rgba(255,253,232,0.95)) drop-shadow(0 0 14px rgba(255,220,100,0.55))',
                           }}
                           animate={{
-                            rotate: idx % 2 === 0 ? 360 : -360,
-                            opacity: [0.45, 0.98, 0.45],
-                            scale: [0.9, 1.12, 0.9],
+                            opacity: [0.18, 1, 0.25, 0.78, 0.18],
+                            scale: [0.55, 1.28, 0.72, 1.08, 0.55],
+                            rotate: idx % 2 === 0 ? [-6, 8, -4, 5, -6] : [6, -7, 4, -5, 6],
                           }}
                           transition={{
-                            rotate: { repeat: Infinity, duration: st.dur, ease: 'linear' },
-                            opacity: { repeat: Infinity, duration: 3.2, delay: st.delay, ease: 'easeInOut' },
-                            scale: { repeat: Infinity, duration: 3.2, delay: st.delay, ease: 'easeInOut' },
+                            repeat: Infinity,
+                            duration: st.dur,
+                            delay: st.delay,
+                            ease: 'easeInOut',
                           }}
                           className={`pointer-events-none absolute ${st.pos} z-10 inline-flex`}
                         >
-                          <RotatingStarSVG size={st.s} color="#fffdf2" />
+                          <RotatingStarSVG size={st.s} color="#fffef5" />
                         </motion.span>
                       ))}
 
@@ -2074,27 +2074,28 @@ export default function Dec31FinalEnding({
                         className="pointer-events-none absolute inset-y-0 w-24 z-10"
                       />
                       {[
-                        { pos: 'top-7 left-7', s: 12, dur: 9.5, delay: 0.2 },
-                        { pos: 'bottom-7 right-7', s: 12, dur: 9.5, delay: 1.0 },
+                        { pos: 'top-7 left-7', s: 13, dur: 3.4, delay: 0.3 },
+                        { pos: 'bottom-7 right-7', s: 13, dur: 3.9, delay: 1.4 },
                       ].map((st, idx) => (
                         <motion.span
                           key={idx}
                           style={{
-                            filter: 'drop-shadow(0 0 6px rgba(255,252,230,0.88)) drop-shadow(0 1px 4px rgba(120,53,15,0.28))',
+                            filter: 'drop-shadow(0 0 7px rgba(255,253,232,0.92)) drop-shadow(0 0 12px rgba(255,220,100,0.5))',
                           }}
                           animate={{
-                            rotate: idx % 2 === 0 ? 360 : -360,
-                            opacity: [0.4, 0.92, 0.4],
-                            scale: [0.9, 1.1, 0.9],
+                            opacity: [0.2, 0.95, 0.25, 0.72, 0.2],
+                            scale: [0.6, 1.22, 0.75, 1.05, 0.6],
+                            rotate: idx % 2 === 0 ? [-5, 7, -4, 5, -5] : [5, -6, 4, -5, 5],
                           }}
                           transition={{
-                            rotate: { repeat: Infinity, duration: st.dur, ease: 'linear' },
-                            opacity: { repeat: Infinity, duration: 3.4, delay: st.delay, ease: 'easeInOut' },
-                            scale: { repeat: Infinity, duration: 3.4, delay: st.delay, ease: 'easeInOut' },
+                            repeat: Infinity,
+                            duration: st.dur,
+                            delay: st.delay,
+                            ease: 'easeInOut',
                           }}
                           className={`pointer-events-none absolute ${st.pos} z-10 inline-flex`}
                         >
-                          <RotatingStarSVG size={st.s} color="#fffdf2" />
+                          <RotatingStarSVG size={st.s} color="#fffef5" />
                         </motion.span>
                       ))}
 
@@ -2125,16 +2126,6 @@ export default function Dec31FinalEnding({
                   </div>
                 </div>
               </motion.div>
-
-              {/* Golden Ambience Mute/Unmute Toggle */}
-              <button
-                type="button"
-                onClick={() => setAmbienceMuted((m) => !m)}
-                aria-label={ambienceMuted ? 'Unmute golden ambience' : 'Mute golden ambience'}
-                className="fixed top-5 right-5 z-30 w-10 h-10 rounded-full bg-black/55 border border-amber-300/45 text-amber-200 hover:bg-black/75 flex items-center justify-center backdrop-blur-sm cursor-pointer transition active:scale-95"
-              >
-                {ambienceMuted ? <VolumeX size={17} /> : <Volume2 size={17} />}
-              </button>
             </motion.div>
           )}
         </motion.div>
