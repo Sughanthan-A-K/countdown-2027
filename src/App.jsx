@@ -535,6 +535,7 @@ function App() {
   const [timeLoopInitialStage, setTimeLoopInitialStage] = useState('rewind'); // 'rewind' | 'galaxy'
   const [timeLoopJumpNonce, setTimeLoopJumpNonce] = useState(0);
   const [timeLoopDevPlanet, setTimeLoopDevPlanet] = useState(null); // null | { idx: 0..5, nonce }
+  const isDec31FinishedNormal = tutorialState === -1 && !isDevMode && getDaysRemaining(calendarDate) <= 0;
   const forceDec16Dark = isDec16Card || doomsdayMediaPhase === 'video';
   const effectiveDarkMode = isSharedCardView 
     ? (sharedCardData?.type === 'diwali' ? isDarkMode : false) 
@@ -1786,7 +1787,7 @@ function App() {
       <div>
         <div 
           className={`w-screen h-screen flex flex-col items-center justify-center relative overflow-hidden touch-none transition-colors duration-1000 ${
-            showTimeLoop || isDec31TimeLoopCard || lokiCrackStage >= 2 ? 'bg-black' : (effectiveDarkMode ? 'bg-black' : 'bg-neutral-100')
+            showTimeLoop || isDec31Card || isDec31TimeLoopCard || dec31TornAway || showDec31Ending || isDec31FinishedNormal || lokiCrackStage >= 2 ? 'bg-black' : (effectiveDarkMode ? 'bg-black' : 'bg-neutral-100')
           }`}
           onClick={(e) => {
             if (!isDoomsdaySeqRunning) return;
@@ -2507,14 +2508,11 @@ function App() {
 
       {/* Dec 31 Final Ending — simple heartfelt Golden Key unlock & thank-you message */}
       <Dec31FinalEnding
-        isOpen={showDec31Ending}
+        isOpen={showDec31Ending || isDec31FinishedNormal}
+        startAtCard={isDec31FinishedNormal && !showDec31Ending}
         hasKey={hasGandhiKey || isDevMode}
         isDarkMode={effectiveDarkMode}
         globalLang={globalLang}
-        onClose={() => {
-          setShowDec31Ending(false);
-          setDec31TornAway(false);
-        }}
       />
 
       {/* Dec 31 New Year Time Loop Experience (safely preserved, accessible via Shift+N Dev Toolbox) */}

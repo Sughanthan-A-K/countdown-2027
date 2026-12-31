@@ -46,6 +46,81 @@ const playLockedThud = () => {
   } catch {}
 };
 
+const playKeyWhoosh = () => {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.65), ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      const t = i / d.length;
+      d[i] = (Math.random() * 2 - 1) * Math.sin(t * Math.PI) * 0.9;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(320, now);
+    bp.frequency.exponentialRampToValueAtTime(1400, now + 0.35);
+    bp.frequency.exponentialRampToValueAtTime(520, now + 0.62);
+    bp.Q.setValueAtTime(1.6, now);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.11, now + 0.25);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.64);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(ctx.destination);
+    src.start(now);
+  } catch {}
+};
+
+const playKeyInsertClick = () => {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    [920, 1480].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + i * 0.035);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.65, now + i * 0.035 + 0.06);
+      g.gain.setValueAtTime(0.09, now + i * 0.035);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.035 + 0.09);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now + i * 0.035);
+      osc.stop(now + i * 0.035 + 0.1);
+    });
+  } catch {}
+};
+
+const playKeyTurnGrind = () => {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    [0, 0.14, 0.28, 0.42].forEach((offset, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(240 + i * 55, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(110, now + offset + 0.05);
+      g.gain.setValueAtTime(0.032, now + offset);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.07);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.08);
+    });
+  } catch {}
+};
+
 // Crisp heavy metallic "THADAK!" lock click sound
 const playThadakUnlock = () => {
   try {
@@ -93,18 +168,43 @@ const playDoorOpenSweep = () => {
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     const now = ctx.currentTime;
-    [261.63, 329.63, 392.0, 523.25, 659.25].forEach((freq, i) => {
+    // Deep majestic golden chord swell as the vault swings open
+    [130.81, 196.0, 261.63, 329.63, 392.0, 523.25].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = i < 2 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.09);
+      g.gain.setValueAtTime(0.0001, now + i * 0.09);
+      g.gain.linearRampToValueAtTime(i < 2 ? 0.042 : 0.036, now + i * 0.09 + 0.45);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.09 + 2.8);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now + i * 0.09);
+      osc.stop(now + i * 0.09 + 2.85);
+    });
+  } catch {}
+};
+
+const playCelebrationFanfare = () => {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5];
+    notes.forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const g = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + i * 0.11);
-      g.gain.setValueAtTime(0.0001, now + i * 0.11);
-      g.gain.linearRampToValueAtTime(0.05, now + i * 0.11 + 0.08);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.11 + 2.2);
+      const t = now + i * 0.11;
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.055, t + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.15);
       osc.connect(g);
       g.connect(ctx.destination);
-      osc.start(now + i * 0.11);
-      osc.stop(now + i * 0.11 + 2.25);
+      osc.start(t);
+      osc.stop(t + 1.2);
     });
   } catch {}
 };
@@ -142,16 +242,16 @@ const OUTER_CRACKS = [
 
 export default function Dec31FinalEnding({
   isOpen,
+  startAtCard = false,
   hasKey = false,
   isDarkMode = true,
   globalLang = 'english',
-  onClose,
 }) {
-  // Stages: 'forming' -> 'flash' -> 'locked' -> 'key_spin' -> 'key_thadak' -> 'opening' -> 'card'
-  const [stage, setStage] = useState('forming');
+  // Stages: 'forming' -> 'locked' -> 'key_fly' -> 'key_insert' -> 'key_turn' -> 'key_thadak' -> 'opening' -> 'card'
+  const [stage, setStage] = useState(startAtCard ? 'card' : 'forming');
   const [lockedLabelVisible, setLockedLabelVisible] = useState(false);
   const [doorShake, setDoorShake] = useState(false);
-  const [whiteFlood, setWhiteFlood] = useState(0);
+  const [goldFlood, setGoldFlood] = useState(0);
 
   // Interactive 3D inertia card spinner (drag/swipe left-right to whirl like a key/coin!)
   const spinAngleRef = useRef(0);
@@ -178,11 +278,12 @@ export default function Dec31FinalEnding({
     const openPortal = () => {
       setStage('opening');
       playDoorOpenSweep();
-      // Gradually flood viewport pure radiant white as camera dives deep PAST the door
-      q(900, () => setWhiteFlood(1));
+      // Seamless warm golden light floods viewport as camera glides inside the vault!
+      q(1050, () => setGoldFlood(1));
       q(2750, () => {
         setStage('card');
-        setWhiteFlood(0);
+        setGoldFlood(0);
+        playCelebrationFanfare();
         fireCelebrationConfetti();
         if (navigator.vibrate) navigator.vibrate([32, 22, 38]);
       });
@@ -190,16 +291,27 @@ export default function Dec31FinalEnding({
 
     if (withKeyAnim) {
       setLockedLabelVisible(false);
-      // Key spawns & spins 2-3 full rotations right before your eyes -> enters keyhole!
-      setStage('key_spin');
-      if (navigator.vibrate) navigator.vibrate([16, 18]);
-      q(1550, () => {
-        // Key snaps into keyhole -> "THADAK!" latch click!
+      // 1) Golden Key flies in smoothly from off-screen straight to the keyhole!
+      setStage('key_fly');
+      playKeyWhoosh();
+      q(820, () => {
+        // 2) Slides straight INTO the keyhole (clipped so shaft enters inside the lock!)
+        setStage('key_insert');
+        playKeyInsertClick();
+        if (navigator.vibrate) navigator.vibrate(14);
+      });
+      q(1180, () => {
+        // 3) Turns firmly clockwise to the RIGHT inside the lock with brass tumbler sound!
+        setStage('key_turn');
+        playKeyTurnGrind();
+      });
+      q(1860, () => {
+        // 4) Heavy "THADAK!" latch unlock snap!
         setStage('key_thadak');
         playThadakUnlock();
-        if (navigator.vibrate) navigator.vibrate([45, 25, 30]);
+        if (navigator.vibrate) navigator.vibrate([48, 22, 34]);
       });
-      q(2150, openPortal);
+      q(2260, openPortal);
     } else {
       openPortal();
     }
@@ -211,18 +323,14 @@ export default function Dec31FinalEnding({
     setStage('forming');
     setLockedLabelVisible(false);
     setDoorShake(false);
-    setWhiteFlood(0);
+    setGoldFlood(0);
     spinAngleRef.current = 0;
     spinVelRef.current = 0;
     playForgeGlow();
 
     const q = (ms, fn) => timersRef.current.push(setTimeout(fn, ms));
-    // Very slow, majestic 4.2s golden crack forging!
-    q(4100, () => {
-      setStage('flash');
-      if (navigator.vibrate) navigator.vibrate([20, 22]);
-    });
-    q(4650, () => {
+    // Slow, majestic golden crack forging -> solid royal vault door!
+    q(3800, () => {
       setStage('locked');
       if (!hasKey) {
         // Non-key holders: no lock barrier — door opens smoothly after brief reveal!
@@ -236,9 +344,34 @@ export default function Dec31FinalEnding({
       clearTimers();
       return;
     }
+    if (startAtCard) {
+      setStage('card');
+      setGoldFlood(0);
+      fireCelebrationConfetti();
+      return clearTimers;
+    }
     startFormation();
     return clearTimers;
-  }, [isOpen, hasKey]);
+  }, [isOpen, hasKey, startAtCard]);
+
+  // Periodic gentle celebratory confetti shimmer while enjoying the final disco New Year card
+  useEffect(() => {
+    if (!isOpen || stage !== 'card') return undefined;
+    const iv = setInterval(() => {
+      try {
+        confetti({
+          particleCount: 24,
+          angle: 60 + Math.random() * 60,
+          spread: 72,
+          startVelocity: 26,
+          origin: { x: 0.15 + Math.random() * 0.7, y: 0.28 },
+          colors: ['#fef08a', '#f59e0b', '#ec4899', '#38bdf8', '#a855f7'],
+          zIndex: 640,
+        });
+      } catch {}
+    }, 5200);
+    return () => clearInterval(iv);
+  }, [isOpen, stage]);
 
   // Smooth 60fps inertia physics for the spinning New Year card (drag hard -> keeps spinning!)
   useEffect(() => {
@@ -340,6 +473,21 @@ export default function Dec31FinalEnding({
   const isDoorOpen = stage === 'opening';
   const showDoorScene = stage !== 'card';
   const isSolidDoor = stage !== 'forming';
+  const showKey =
+    hasKey &&
+    (stage === 'key_fly' ||
+      stage === 'key_insert' ||
+      stage === 'key_turn' ||
+      stage === 'key_thadak');
+  const isKeyInserted =
+    stage === 'key_insert' || stage === 'key_turn' || stage === 'key_thadak';
+  const isKeyTurnedRight = stage === 'key_turn' || stage === 'key_thadak';
+  const showClosedSeam =
+    stage === 'forming' ||
+    stage === 'locked' ||
+    stage === 'key_fly' ||
+    stage === 'key_insert' ||
+    stage === 'key_turn';
 
   return (
     <AnimatePresence>
@@ -517,19 +665,20 @@ export default function Dec31FinalEnding({
                     transition={{ duration: 3.4, ease: [0.28, 0.04, 0.25, 1] }}
                     style={{ filter: 'drop-shadow(0 0 8px rgba(217,119,6,0.62))' }}
                   />
-                  {/* Center seam light cutting down the middle */}
-                  <motion.line
-                    x1="150"
-                    y1="52"
-                    x2="150"
-                    y2="404"
-                    stroke="#f59e0b"
-                    strokeWidth="2"
-                    initial={{ pathLength: 0, opacity: 0.85 }}
-                    animate={{ pathLength: 1, opacity: isDoorOpen ? 0 : isSolidDoor ? 0.38 : 0.85 }}
-                    transition={{ duration: 2.1, delay: 1.5, ease: 'easeOut' }}
-                    style={{ filter: 'drop-shadow(0 0 6px rgba(217,119,6,0.55))' }}
-                  />
+                  {/* Center seam line ONLY during initial crack forging — completely GONE before doors open! */}
+                  {stage === 'forming' && (
+                    <motion.line
+                      x1="150"
+                      y1="52"
+                      x2="150"
+                      y2="404"
+                      stroke="#d97706"
+                      strokeWidth="1.8"
+                      initial={{ pathLength: 0, opacity: 0.8 }}
+                      animate={{ pathLength: 1, opacity: 0.7 }}
+                      transition={{ duration: 2.0, delay: 1.4, ease: 'easeOut' }}
+                    />
+                  )}
                 </svg>
 
                 {/* Solid Architectural Portal Frame + Carved Double Doors */}
@@ -627,12 +776,12 @@ export default function Dec31FinalEnding({
                       boxShadow: 'inset 0 0 28px rgba(0,0,0,0.4)',
                     }}
                   >
-                    {/* Volumetric bright core revealed as doors swing open */}
+                    {/* Seamless warm golden portal glow revealed as doors swing wide open (NO center line!) */}
                     <div
                       className="pointer-events-none absolute inset-0"
                       style={{
                         background:
-                          'radial-gradient(circle at 50% 48%, #ffffff 0%, #fffef2 55%, #fef3c7 100%)',
+                          'radial-gradient(circle at 50% 48%, #fffbeb 0%, #fef08a 28%, #f59e0b 68%, #92400e 100%)',
                       }}
                     />
 
@@ -708,8 +857,8 @@ export default function Dec31FinalEnding({
                         <circle cx="78" cy="236" r="4" fill="#1c1108" />
                         <circle cx="78" cy="252" r="12" fill="none" stroke="url(#d31TrimL)" strokeWidth="3.2" />
 
-                        {/* Center seam inner gold bevel */}
-                        <line x1="111" y1="0" x2="111" y2="356" stroke="#fef08a" strokeWidth="2.2" />
+                        {/* Center seam inner bronze bevel (no glaring yellow line) */}
+                        <line x1="111.5" y1="0" x2="111.5" y2="356" stroke="rgba(180,83,9,0.5)" strokeWidth="1" />
                       </svg>
                     </motion.div>
 
@@ -769,32 +918,39 @@ export default function Dec31FinalEnding({
                         <circle cx="78" cy="236" r="10.5" fill="url(#d31TrimR)" stroke="#3b1d06" strokeWidth="1.2" />
                         <circle cx="78" cy="236" r="4" fill="#1c1108" />
                         <circle cx="78" cy="252" r="12" fill="none" stroke="url(#d31TrimR)" strokeWidth="3.2" />
-                        <line x1="111" y1="0" x2="111" y2="356" stroke="#fef08a" strokeWidth="2.2" />
+                        <line x1="111.5" y1="0" x2="111.5" y2="356" stroke="rgba(180,83,9,0.5)" strokeWidth="1" />
                       </svg>
                     </motion.div>
 
-                    {/* Breathing warm-gold light bleeding softly through the center seam */}
-                    {!isDoorOpen && (
+                    {/* Soft breathing seam ONLY while locked — vanishes before doors crack open! */}
+                    {showClosedSeam && stage !== 'forming' && (
                       <div
-                        className="pointer-events-none absolute left-1/2 top-0 bottom-0 w-[2px] -translate-x-1/2"
+                        className="pointer-events-none absolute left-1/2 top-0 bottom-0 w-[1.5px] -translate-x-1/2"
                         style={{
                           background:
-                            'linear-gradient(180deg, rgba(217,119,6,0.12) 0%, #d97706 48%, rgba(217,119,6,0.5) 100%)',
-                          boxShadow: '0 0 6px rgba(217,119,6,0.45)',
+                            'linear-gradient(180deg, rgba(180,83,9,0.08) 0%, rgba(217,119,6,0.65) 50%, rgba(180,83,9,0.22) 100%)',
                           animation: 'd31-seam-breathe 2.6s ease-in-out infinite',
                         }}
                       />
                     )}
                   </div>
 
-                  {/* ===== REGAL ASTROLABE LOCK MEDALLION (Straddles center seam until open!) ===== */}
+                  {/* ===== REGAL ASTROLABE LOCK MEDALLION (Inner cylinder rotates RIGHT with the key!) ===== */}
                   {!isDoorOpen && (
                     <motion.div
                       initial={{ scale: 0.9, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      transition={{ duration: 0.45 }}
-                      className="pointer-events-none absolute left-1/2 top-[53.7%] -translate-x-1/2 -translate-y-1/2 z-30 w-[72px] h-[72px]"
-                      style={{ filter: 'drop-shadow(0 0 22px rgba(253,224,71,0.55))' }}
+                      animate={{
+                        scale: stage === 'key_thadak' ? [1, 1.09, 1] : 1,
+                        opacity: 1,
+                      }}
+                      transition={{ duration: stage === 'key_thadak' ? 0.24 : 0.45 }}
+                      className="pointer-events-none absolute left-1/2 top-[53.7%] -translate-x-1/2 -translate-y-1/2 z-30 w-[74px] h-[74px]"
+                      style={{
+                        filter:
+                          stage === 'key_thadak'
+                            ? 'drop-shadow(0 0 26px rgba(251,191,36,0.92))'
+                            : 'drop-shadow(0 0 18px rgba(217,119,6,0.48))',
+                      }}
                     >
                       <svg viewBox="0 0 80 80" className="w-full h-full">
                         <defs>
@@ -811,38 +967,57 @@ export default function Dec31FinalEnding({
                         </defs>
                         <circle cx="40" cy="40" r="35" fill="url(#d31Medallion)" stroke="url(#d31RingGold)" strokeWidth="3.5" />
                         <circle cx="40" cy="40" r="28" fill="none" stroke="rgba(253,224,71,0.5)" strokeWidth="1" strokeDasharray="3 4" />
-                        {/* 4 Cardinal engraved diamond points */}
                         <polygon points="40,7 43,13 40,16 37,13" fill="#fef08a" />
                         <polygon points="40,73 43,67 40,64 37,67" fill="#fef08a" />
                         <polygon points="7,40 13,37 16,40 13,43" fill="#fef08a" />
                         <polygon points="73,40 67,37 64,40 67,43" fill="#fef08a" />
-                        {/* Inner beveled ring & glowing keyhole */}
-                        <circle cx="40" cy="40" r="18" fill="#070507" stroke="url(#d31RingGold)" strokeWidth="2" />
-                        <circle cx="40" cy="35" r="5" fill="#fde047" style={{ filter: 'drop-shadow(0 0 6px #fef08a)' }} />
-                        <polygon points="37,39 43,39 45,51 35,51" fill="#fde047" style={{ filter: 'drop-shadow(0 0 6px #fef08a)' }} />
+                        {/* Rotating inner keyhole cylinder — turns RIGHT 90deg clockwise in lockstep with the key! */}
+                        <motion.g
+                          animate={{ rotate: isKeyTurnedRight ? 90 : 0 }}
+                          transition={{ duration: 0.62, ease: [0.32, 0.08, 0.25, 1] }}
+                          style={{ transformOrigin: '40px 40px' }}
+                        >
+                          <circle cx="40" cy="40" r="18" fill="#070507" stroke="url(#d31RingGold)" strokeWidth="2.2" />
+                          <circle cx="40" cy="35" r="4.8" fill="#fde047" style={{ filter: 'drop-shadow(0 0 6px #f59e0b)' }} />
+                          <polygon points="37,38.5 43,38.5 44.5,51 35.5,51" fill="#fde047" style={{ filter: 'drop-shadow(0 0 6px #f59e0b)' }} />
+                        </motion.g>
                       </svg>
                     </motion.div>
                   )}
                 </motion.div>
 
-                {/* Summoned Golden Key: spawns out of nowhere -> spins 2-3 times -> snaps into lock ("THADAK!") */}
-                {hasKey && (stage === 'key_spin' || stage === 'key_thadak') && (
+                {/* Summoned Golden Key: flies in from OFF-SCREEN -> inserts INTO keyhole (clipped!) -> turns RIGHT 90deg -> "THADAK!" */}
+                {showKey && (
                   <motion.div
-                    initial={{ scale: 0.25, y: 90, rotate: 0, opacity: 0 }}
+                    initial={{ x: '48vw', y: '56vh', scale: 1.45, rotate: -18, opacity: 0.2 }}
                     animate={
-                      stage === 'key_spin'
-                        ? { scale: [0.25, 1.38, 1.1], y: [90, -28, 6], rotate: [0, 720, 1080], opacity: 1 }
-                        : { scale: 0.88, y: 6, rotate: 1170, opacity: 1 }
+                      stage === 'key_fly'
+                        ? { x: 0, y: 0, scale: 0.96, rotate: 45, opacity: 1 }
+                        : stage === 'key_insert'
+                        ? { x: 0, y: 12, scale: 0.68, rotate: 45, opacity: 1 }
+                        : stage === 'key_turn'
+                        ? { x: 0, y: 12, scale: 0.68, rotate: 135, opacity: 1 }
+                        : { x: 0, y: 12, scale: 0.64, rotate: 135, opacity: 1 }
                     }
                     transition={
-                      stage === 'key_spin'
-                        ? { duration: 1.5, ease: [0.22, 0.85, 0.32, 1] }
-                        : { duration: 0.25, ease: 'easeOut' }
+                      stage === 'key_fly'
+                        ? { duration: 0.8, ease: [0.22, 0.85, 0.32, 1] }
+                        : stage === 'key_insert'
+                        ? { duration: 0.32, ease: [0.35, 0.05, 0.25, 1] }
+                        : stage === 'key_turn'
+                        ? { duration: 0.62, ease: [0.32, 0.08, 0.25, 1] }
+                        : { duration: 0.18, ease: 'easeOut' }
                     }
                     className="pointer-events-none absolute left-1/2 top-[53.7%] -translate-x-1/2 -translate-y-1/2 z-40"
-                    style={{ filter: 'drop-shadow(0 0 24px rgba(254,240,138,0.9))' }}
+                    style={{
+                      transformOrigin: '50% 50%',
+                      filter:
+                        stage === 'key_thadak'
+                          ? 'drop-shadow(0 0 26px rgba(254,240,138,0.98))'
+                          : 'drop-shadow(0 6px 18px rgba(0,0,0,0.75)) drop-shadow(0 0 14px rgba(251,191,36,0.75))',
+                    }}
                   >
-                    <GoldenKey size={88} />
+                    <GoldenKey size={90} isInserted={isKeyInserted} />
                   </motion.div>
                 )}
               </div>
@@ -876,46 +1051,79 @@ export default function Dec31FinalEnding({
             </motion.div>
           )}
 
-          {/* Blinding Pure White Screen passing deep through the Golden Door */}
+          {/* Warm Radiant Golden Light Flood gliding smoothly into the Disco New Year Finale */}
           <motion.div
             initial={false}
-            animate={{ opacity: whiteFlood }}
-            transition={{ duration: 1.05, ease: 'easeInOut' }}
-            className="fixed inset-0 z-[530] bg-white pointer-events-none"
+            animate={{ opacity: goldFlood }}
+            transition={{ duration: 1.1, ease: 'easeInOut' }}
+            style={{
+              background:
+                'radial-gradient(circle at 50% 48%, #fffdf0 0%, #fde68a 38%, #f59e0b 78%, #b45309 100%)',
+            }}
+            className="fixed inset-0 z-[530] pointer-events-none"
           />
 
-          {/* ==================== STAGE 6: ORIGINAL HAPPY NEW YEAR 2027 CARD + DISCO LIGHTS + 3D FREE-SPIN ==================== */}
+          {/* ==================== STAGE 6: PERMANENT GLOWING NEW YEAR 2027 CARD + FULL DISCO ARENA (NO CLOSE BUTTON!) ==================== */}
           {stage === 'card' && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.65, ease: 'easeOut' }}
+              transition={{ duration: 0.9, ease: 'easeOut' }}
               style={{
                 background:
-                  'radial-gradient(ellipse at 50% 34%, #2e1065 0%, #100622 52%, #04020a 100%)',
+                  'radial-gradient(ellipse at 50% 38%, #3b0764 0%, #14082a 48%, #04020a 100%)',
               }}
               className="absolute inset-0 flex flex-col items-center justify-center px-5 overflow-hidden"
             >
-              {/* Colorful Sweeping Disco Lights around the Original New Year Card */}
+              {/* Multi-Color Sweeping Disco Light Beams across the entire screen */}
               <div
                 style={{
                   transformOrigin: 'top center',
-                  animation: 'd31-beam-l 3.8s ease-in-out infinite',
+                  animation: 'd31-beam-l 3.4s ease-in-out infinite',
                   background:
-                    'linear-gradient(180deg, rgba(250, 204, 21, 0.42) 0%, rgba(236, 72, 153, 0.22) 50%, transparent 100%)',
-                  clipPath: 'polygon(42% 0%, 58% 0%, 100% 100%, 0% 100%)',
+                    'linear-gradient(180deg, rgba(250, 204, 21, 0.48) 0%, rgba(236, 72, 153, 0.28) 52%, transparent 100%)',
+                  clipPath: 'polygon(40% 0%, 60% 0%, 100% 100%, 0% 100%)',
                 }}
-                className="pointer-events-none absolute -top-6 left-[8%] w-64 h-[110vh]"
+                className="pointer-events-none absolute -top-6 left-[4%] w-72 h-[112vh]"
               />
               <div
                 style={{
                   transformOrigin: 'top center',
-                  animation: 'd31-beam-r 3.2s ease-in-out infinite',
+                  animation: 'd31-beam-r 2.9s ease-in-out infinite',
                   background:
-                    'linear-gradient(180deg, rgba(56, 189, 248, 0.42) 0%, rgba(168, 85, 247, 0.22) 50%, transparent 100%)',
-                  clipPath: 'polygon(42% 0%, 58% 0%, 100% 100%, 0% 100%)',
+                    'linear-gradient(180deg, rgba(56, 189, 248, 0.48) 0%, rgba(168, 85, 247, 0.28) 52%, transparent 100%)',
+                  clipPath: 'polygon(40% 0%, 60% 0%, 100% 100%, 0% 100%)',
                 }}
-                className="pointer-events-none absolute -top-6 right-[8%] w-64 h-[110vh]"
+                className="pointer-events-none absolute -top-6 right-[4%] w-72 h-[112vh]"
+              />
+              <div
+                style={{
+                  transformOrigin: 'bottom center',
+                  animation: 'd31-beam-l 4.6s ease-in-out infinite reverse',
+                  background:
+                    'linear-gradient(0deg, rgba(244, 114, 182, 0.32) 0%, rgba(251, 191, 36, 0.16) 48%, transparent 100%)',
+                  clipPath: 'polygon(0% 0%, 100% 0%, 62% 100%, 38% 100%)',
+                }}
+                className="pointer-events-none absolute -bottom-6 left-[18%] w-64 h-[85vh]"
+              />
+              <div
+                style={{
+                  transformOrigin: 'bottom center',
+                  animation: 'd31-beam-r 4.2s ease-in-out infinite reverse',
+                  background:
+                    'linear-gradient(0deg, rgba(192, 132, 252, 0.32) 0%, rgba(56, 189, 248, 0.16) 48%, transparent 100%)',
+                  clipPath: 'polygon(0% 0%, 100% 0%, 62% 100%, 38% 100%)',
+                }}
+                className="pointer-events-none absolute -bottom-6 right-[18%] w-64 h-[85vh]"
+              />
+
+              {/* Warm golden aura halo glowing behind the New Year 2027 card */}
+              <div
+                className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[92vw] max-w-[440px] aspect-square rounded-full"
+                style={{
+                  background:
+                    'radial-gradient(circle, rgba(253,224,71,0.34) 0%, rgba(245,158,11,0.18) 38%, transparent 72%)',
+                }}
               />
 
               {/* Sparkling Disco Dots */}
@@ -937,8 +1145,11 @@ export default function Dec31FinalEnding({
                 ))}
               </div>
 
-              {/* 3D Interactive Free-Spinning Card Container (swipe/flick left or right!) */}
-              <div
+              {/* 3D Card enters glowing out of the golden light — NO Close button, this is the final disco celebration! */}
+              <motion.div
+                initial={{ scale: 0.84, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ duration: 0.95, ease: [0.22, 0.85, 0.32, 1] }}
                 style={{ perspective: '1200px' }}
                 onPointerDown={handleCardPointerDown}
                 onPointerMove={handleCardPointerMove}
@@ -1059,15 +1270,7 @@ export default function Dec31FinalEnding({
                     </div>
                   </div>
                 </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={onClose}
-                className="relative z-20 mt-7 px-6 py-2 rounded-full border border-white/25 bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold tracking-[0.2em] uppercase cursor-pointer transition active:scale-95"
-              >
-                Close
-              </button>
+              </motion.div>
             </motion.div>
           )}
         </motion.div>
