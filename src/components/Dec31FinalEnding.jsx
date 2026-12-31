@@ -161,6 +161,7 @@ export default function Dec31FinalEnding({
 
   const timersRef = useRef([]);
   const lastTapRef = useRef(0);
+  const unlockStartedRef = useRef(false);
   const isTanglish = globalLang !== 'english';
 
   const clearTimers = () => {
@@ -169,6 +170,8 @@ export default function Dec31FinalEnding({
   };
 
   const startUnlockAndZoom = (withKeyAnim) => {
+    if (unlockStartedRef.current) return;
+    unlockStartedRef.current = true;
     clearTimers();
     const q = (ms, fn) => timersRef.current.push(setTimeout(fn, ms));
 
@@ -204,6 +207,7 @@ export default function Dec31FinalEnding({
 
   const startFormation = () => {
     clearTimers();
+    unlockStartedRef.current = false;
     setStage('forming');
     setLockedLabelVisible(false);
     setDoorShake(false);
@@ -313,6 +317,18 @@ export default function Dec31FinalEnding({
     []
   );
 
+  const floorEmbers = useMemo(
+    () =>
+      Array.from({ length: 14 }, (_, i) => ({
+        id: i,
+        left: `${12 + ((i * 23) % 76)}%`,
+        size: i % 3 === 0 ? 3.2 : 2,
+        delay: `${(i * 0.42).toFixed(2)}s`,
+        dur: `${2.8 + (i % 4) * 0.75}s`,
+      })),
+    []
+  );
+
   // Original CalendarPage.jsx palette tokens for authentic New Year card restoration
   const cardBg = isDarkMode ? 'bg-neutral-900' : 'bg-white';
   const cardBorder = isDarkMode ? 'border-neutral-300' : 'border-neutral-800';
@@ -358,21 +374,30 @@ export default function Dec31FinalEnding({
               0%, 100% { transform: scale(0.7); opacity: 0.2; }
               50%      { transform: scale(1.3) translate3d(0, -8px, 0); opacity: 0.95; }
             }
+            @keyframes d31-ember-rise {
+              0%   { transform: translate3d(0, 0, 0) scale(0.6); opacity: 0; }
+              20%  { opacity: 0.9; }
+              100% { transform: translate3d(0, -110px, 0) scale(0.2); opacity: 0; }
+            }
+            @keyframes d31-seam-breathe {
+              0%, 100% { opacity: 0.45; }
+              50%      { opacity: 1; }
+            }
           `}</style>
 
-          {/* ==================== STAGE 1–5: OBSIDIAN BLACK SCREEN + GOLDEN CRACKS + UNIQUE CURVED-TOP / SHARP-BOTTOM PORTAL DOOR ==================== */}
+          {/* ==================== STAGE 1–5: OBSIDIAN SANCTUM + GOLDEN CRACKS + ROYAL ART DECO ARCHED VAULT DOOR ==================== */}
           {showDoorScene && (
             <motion.div
               onClick={handleDoorTap}
               onDoubleClick={() => hasKey && stage === 'locked' && startUnlockAndZoom(true)}
-              animate={isDoorOpen ? { scale: 5.2 } : { scale: 1 }}
+              animate={isDoorOpen ? { scale: 5.4 } : { scale: 1 }}
               transition={isDoorOpen ? { duration: 2.55, ease: [0.45, 0.02, 0.25, 1] } : { duration: 0.2 }}
-              style={{ perspective: '1200px', transformOrigin: '50% 52%' }}
-              className={`absolute inset-0 bg-[#040304] flex items-center justify-center overflow-hidden ${
+              style={{ perspective: '1300px', transformOrigin: '50% 51%' }}
+              className={`absolute inset-0 bg-[#040305] flex items-center justify-center overflow-hidden ${
                 hasKey && stage === 'locked' ? 'cursor-pointer' : 'pointer-events-none'
               }`}
             >
-              {/* Full-screen glowing golden stone crack veins surrounding the portal door (ZERO empty void!) */}
+              {/* Full-screen dark stone wall & glowing golden lightning fissures */}
               <svg
                 viewBox="0 0 390 844"
                 preserveAspectRatio="xMidYMid slice"
@@ -380,156 +405,434 @@ export default function Dec31FinalEnding({
               >
                 <defs>
                   <linearGradient id="d31VeinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#fef9c3" />
-                    <stop offset="50%" stopColor="#f59e0b" />
+                    <stop offset="0%" stopColor="#fffbeb" />
+                    <stop offset="45%" stopColor="#fcd34d" />
                     <stop offset="100%" stopColor="#d97706" />
                   </linearGradient>
-                  <radialGradient id="d31WallGlow" cx="50%" cy="50%" r="55%">
-                    <stop offset="0%" stopColor="rgba(217, 119, 6, 0.28)" />
-                    <stop offset="58%" stopColor="rgba(120, 53, 15, 0.14)" />
+                  <radialGradient id="d31WallGlow" cx="50%" cy="51%" r="58%">
+                    <stop offset="0%" stopColor="rgba(217, 119, 6, 0.30)" />
+                    <stop offset="48%" stopColor="rgba(92, 42, 10, 0.14)" />
+                    <stop offset="100%" stopColor="rgba(2, 2, 4, 0)" />
+                  </radialGradient>
+                  <radialGradient id="d31FloorGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stopColor="rgba(253, 224, 71, 0.36)" />
+                    <stop offset="55%" stopColor="rgba(217, 119, 6, 0.12)" />
                     <stop offset="100%" stopColor="rgba(0, 0, 0, 0)" />
                   </radialGradient>
                 </defs>
 
-                {/* Warm ambient obsidian-stone glow behind the cracks */}
+                {/* Subtle monumental wall slab framing lines */}
+                <g stroke="rgba(251,191,36,0.06)" strokeWidth="1">
+                  <line x1="0" y1="210" x2="390" y2="210" />
+                  <line x1="0" y1="422" x2="390" y2="422" />
+                  <line x1="0" y1="636" x2="390" y2="636" />
+                  <line x1="195" y1="0" x2="195" y2="844" />
+                  <line x1="65" y1="0" x2="65" y2="844" />
+                  <line x1="325" y1="0" x2="325" y2="844" />
+                </g>
+
                 <rect x="0" y="0" width="390" height="844" fill="url(#d31WallGlow)" />
 
-                {/* Branching glowing golden cracks spreading outward/inward */}
+                {/* Branching glowing golden fissures spreading from the vault */}
                 {OUTER_CRACKS.map((cr, idx) => (
                   <g key={idx} style={isSolidDoor ? { animation: `d31-crack-pulse ${2.4 + (idx % 3) * 0.6}s ease-in-out ${idx * 0.12}s infinite` } : undefined}>
                     <motion.path
                       d={cr.d}
                       fill="none"
-                      stroke="rgba(245,158,11,0.42)"
-                      strokeWidth="5.5"
+                      stroke="rgba(245,158,11,0.34)"
+                      strokeWidth="5"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       initial={{ pathLength: 0, opacity: 0 }}
-                      animate={{ pathLength: 1, opacity: 0.7 }}
+                      animate={{ pathLength: 1, opacity: 0.65 }}
                       transition={{ duration: cr.dur, delay: cr.delay, ease: [0.32, 0.05, 0.28, 1] }}
                     />
                     <motion.path
                       d={cr.d}
                       fill="none"
                       stroke="url(#d31VeinGrad)"
-                      strokeWidth="1.8"
+                      strokeWidth="1.4"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       initial={{ pathLength: 0, opacity: 0 }}
-                      animate={{ pathLength: 1, opacity: 1 }}
+                      animate={{ pathLength: 1, opacity: 0.95 }}
                       transition={{ duration: cr.dur, delay: cr.delay, ease: [0.32, 0.05, 0.28, 1] }}
                     />
                   </g>
                 ))}
+
+                {/* Reflective warm gold pool beneath the sharp square door threshold */}
+                <motion.ellipse
+                  cx="195"
+                  cy="642"
+                  rx="155"
+                  ry="26"
+                  fill="url(#d31FloorGlow)"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: isSolidDoor ? 0.95 : 0.25 }}
+                  transition={{ duration: 0.9 }}
+                />
               </svg>
 
-              {/* Unique Curved-Top / Razor-Sharp-Square-Bottom Portal Door */}
+              {/* Softly rising golden dust embers from the threshold */}
+              {isSolidDoor && !isDoorOpen && (
+                <div className="pointer-events-none absolute inset-x-0 bottom-[22%] h-36 z-20 overflow-hidden">
+                  {floorEmbers.map((em) => (
+                    <span
+                      key={em.id}
+                      style={{
+                        left: em.left,
+                        bottom: 0,
+                        width: em.size,
+                        height: em.size,
+                        backgroundColor: '#fef08a',
+                        boxShadow: '0 0 8px rgba(251,191,36,0.9)',
+                        animation: `d31-ember-rise ${em.dur} ease-out ${em.delay} infinite`,
+                      }}
+                      className="absolute rounded-full"
+                    />
+                  ))}
+                </div>
+              )}
+
+              {/* ========== ROYAL OBSIDIAN & ANTIQUE-GOLD ARCHED VAULT DOOR (Curved Top / Sharp Square Base) ========== */}
               <div
                 style={{
+                  aspectRatio: '300 / 430',
                   animation: doorShake ? 'd31-lock-shake 0.3s ease-in-out' : undefined,
                 }}
-                className="relative z-10 w-[72vw] max-w-[276px] h-[52vh] max-h-[416px] flex items-center justify-center"
+                className="relative z-10 w-[min(78vw,304px,40vh)] flex items-end justify-center"
               >
-                {/* Slow glowing golden crack outline sketching the unique portal shape */}
+                {/* Slow glowing molten-gold crack outline sketching the arched vault silhouette */}
                 <svg
-                  viewBox="0 0 260 390"
+                  viewBox="0 0 300 430"
                   className="pointer-events-none absolute inset-0 w-full h-full z-30 overflow-visible"
                 >
                   <defs>
-                    <linearGradient id="d31FrameGold" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#fffbeb" />
-                      <stop offset="45%" stopColor="#fbbf24" />
+                    <linearGradient id="d31CrackSketch" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#ffffff" />
+                      <stop offset="35%" stopColor="#fde047" />
                       <stop offset="100%" stopColor="#b45309" />
                     </linearGradient>
                   </defs>
-                  {/* Curved top arch + sharp crisp square bottom base */}
+                  {/* Outer sculpted arch outline sketching slowly */}
                   <motion.path
-                    d="M 10,382 L 10,126 C 10,48 64,12 130,12 C 196,12 250,48 250,126 L 250,382 Z"
+                    d="M 18,414 L 18,164 C 18,74 76,20 150,20 C 224,20 282,74 282,164 L 282,414 Z"
                     fill="none"
-                    stroke="url(#d31FrameGold)"
-                    strokeWidth="5"
+                    stroke="url(#d31CrackSketch)"
+                    strokeWidth="4.2"
                     strokeLinejoin="miter"
-                    initial={{ pathLength: 0, opacity: 0.95 }}
-                    animate={{ pathLength: 1, opacity: isDoorOpen ? 0 : 1 }}
+                    initial={{ pathLength: 0, opacity: 0.98 }}
+                    animate={{ pathLength: 1, opacity: isDoorOpen ? 0 : isSolidDoor ? 0.5 : 1 }}
                     transition={{ duration: 3.4, ease: [0.28, 0.04, 0.25, 1] }}
-                    style={{ filter: 'drop-shadow(0 0 14px rgba(251,191,36,0.9))' }}
+                    style={{ filter: 'drop-shadow(0 0 14px rgba(251,191,36,0.92))' }}
                   />
-                  {/* Center seam crack glowing right down the middle */}
+                  {/* Center seam light cutting down the middle */}
                   <motion.line
-                    x1="130"
-                    y1="14"
-                    x2="130"
-                    y2="380"
-                    stroke="#fef08a"
-                    strokeWidth="2.8"
-                    initial={{ pathLength: 0, opacity: 0.9 }}
+                    x1="150"
+                    y1="52"
+                    x2="150"
+                    y2="404"
+                    stroke="#fef9c3"
+                    strokeWidth="2.4"
+                    initial={{ pathLength: 0, opacity: 0.95 }}
                     animate={{ pathLength: 1, opacity: isDoorOpen ? 0 : 0.92 }}
                     transition={{ duration: 2.1, delay: 1.5, ease: 'easeOut' }}
-                    style={{ filter: 'drop-shadow(0 0 10px rgba(254,240,138,0.85))' }}
+                    style={{ filter: 'drop-shadow(0 0 10px rgba(254,240,138,0.95))' }}
                   />
                 </svg>
 
-                {/* Solid Ornate Obsidian & Molten Gold Portal Door (Curved Top, Sharp Square Bottom!) */}
+                {/* Solid Architectural Portal Frame + Carved Double Doors */}
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: isSolidDoor ? 1 : 0 }}
                   transition={{ duration: 0.55 }}
-                  className="relative w-full h-full rounded-t-[136px] rounded-b-none p-[8px]"
-                  style={{
-                    background:
-                      'linear-gradient(155deg, #fef9c3 0%, #f59e0b 28%, #451a03 62%, #d97706 100%)',
-                    boxShadow:
-                      stage === 'flash'
-                        ? '0 0 120px rgba(254,240,138,0.95), 0 0 48px rgba(255,255,255,0.95)'
-                        : '0 0 58px rgba(245,158,11,0.38), 0 28px 64px rgba(0,0,0,0.92)',
-                  }}
+                  className="relative w-full h-full flex items-end justify-center"
                 >
-                  {/* PURE BLINDING WHITE LIGHT INSIDE THE OPEN PORTAL */}
-                  <div className="relative w-full h-full rounded-t-[128px] rounded-b-none overflow-hidden flex bg-white">
-                    {/* Left Panel */}
+                  {/* Outer Fluted Stone & Antique-Gold Arch Surround (SVG) */}
+                  <svg
+                    viewBox="0 0 300 430"
+                    className="pointer-events-none absolute inset-0 w-full h-full z-10 overflow-visible"
+                    style={{
+                      filter:
+                        stage === 'flash'
+                          ? 'drop-shadow(0 0 42px rgba(255,255,255,0.95)) drop-shadow(0 0 22px rgba(253,224,71,0.95))'
+                          : 'drop-shadow(0 28px 48px rgba(0,0,0,0.92)) drop-shadow(0 0 26px rgba(217,119,6,0.28))',
+                    }}
+                  >
+                    <defs>
+                      <linearGradient id="d31BrassOuter" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#fff7d6" />
+                        <stop offset="22%" stopColor="#d99f2b" />
+                        <stop offset="50%" stopColor="#6b3e0a" />
+                        <stop offset="78%" stopColor="#f5c95b" />
+                        <stop offset="100%" stopColor="#5a3008" />
+                      </linearGradient>
+                      <linearGradient id="d31BrassDark" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stopColor="#261b12" />
+                        <stop offset="50%" stopColor="#140e0b" />
+                        <stop offset="100%" stopColor="#090708" />
+                      </linearGradient>
+                      <linearGradient id="d31GoldLip" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="#78420c" />
+                        <stop offset="50%" stopColor="#fef08a" />
+                        <stop offset="100%" stopColor="#78420c" />
+                      </linearGradient>
+                    </defs>
+
+                    {/* Outer carved obsidian-bronze arch shell */}
+                    <path
+                      d="M 16,416 L 16,164 C 16,72 75,18 150,18 C 225,18 284,72 284,164 L 284,416 Z"
+                      fill="url(#d31BrassDark)"
+                      stroke="url(#d31BrassOuter)"
+                      strokeWidth="5"
+                    />
+                    {/* Secondary recessed brass molding ring */}
+                    <path
+                      d="M 27,408 L 27,165 C 27,82 81,31 150,31 C 219,31 273,82 273,165 L 273,408 Z"
+                      fill="none"
+                      stroke="rgba(251,191,36,0.52)"
+                      strokeWidth="1.6"
+                    />
+                    {/* Fluted side pilaster grooves (Left) */}
+                    <line x1="21" y1="186" x2="21" y2="404" stroke="rgba(253,224,71,0.32)" strokeWidth="1" />
+                    <line x1="33" y1="186" x2="33" y2="404" stroke="rgba(253,224,71,0.38)" strokeWidth="1" />
+                    {/* Fluted side pilaster grooves (Right) */}
+                    <line x1="279" y1="186" x2="279" y2="404" stroke="rgba(253,224,71,0.32)" strokeWidth="1" />
+                    <line x1="267" y1="186" x2="267" y2="404" stroke="rgba(253,224,71,0.38)" strokeWidth="1" />
+
+                    {/* Capital collars where the curved arch springs upward */}
+                    <rect x="11" y="166" width="28" height="7" fill="url(#d31BrassOuter)" />
+                    <rect x="261" y="166" width="28" height="7" fill="url(#d31BrassOuter)" />
+
+                    {/* Sharp corner square plinth threshold base */}
+                    <rect x="4" y="408" width="292" height="10" fill="url(#d31GoldLip)" />
+                    <rect x="0" y="418" width="300" height="10" fill="#18120f" stroke="rgba(251,191,36,0.5)" strokeWidth="1" />
+
+                    {/* Ornate crown keystone crest at the top apex */}
+                    <polygon
+                      points="150,2 167,20 159,46 141,46 133,20"
+                      fill="url(#d31BrassOuter)"
+                      stroke="#3f2306"
+                      strokeWidth="1.2"
+                    />
+                    <polygon
+                      points="150,11 158,24 150,37 142,24"
+                      fill="#fffbeb"
+                      style={{ filter: 'drop-shadow(0 0 6px rgba(254,240,138,0.95))' }}
+                    />
+                  </svg>
+
+                  {/* INNER DOORWAY APERTURE (Curved top, razor-sharp square bottom) */}
+                  <div
+                    className="absolute left-1/2 -translate-x-1/2 z-20 flex bg-white overflow-hidden"
+                    style={{
+                      width: '74%',
+                      height: '82.2%',
+                      bottom: '5.1%',
+                      borderTopLeftRadius: '999px',
+                      borderTopRightRadius: '999px',
+                      borderBottomLeftRadius: '0px',
+                      borderBottomRightRadius: '0px',
+                      boxShadow: 'inset 0 0 28px rgba(0,0,0,0.4)',
+                    }}
+                  >
+                    {/* Volumetric bright core revealed as doors swing open */}
+                    <div
+                      className="pointer-events-none absolute inset-0"
+                      style={{
+                        background:
+                          'radial-gradient(circle at 50% 48%, #ffffff 0%, #fffef2 55%, #fef3c7 100%)',
+                      }}
+                    />
+
+                    {/* ===== LEFT CARVED OBSIDIAN-GOLD DOOR LEAF ===== */}
                     <motion.div
                       initial={{ rotateY: 0 }}
-                      animate={isDoorOpen ? { rotateY: -112 } : { rotateY: 0 }}
+                      animate={isDoorOpen ? { rotateY: -116 } : { rotateY: 0 }}
                       transition={{ duration: 1.85, ease: [0.22, 0.8, 0.3, 1] }}
-                      style={{
-                        transformOrigin: 'left center',
-                        background:
-                          'linear-gradient(180deg, #1f140d 0%, #3b2010 26%, #1c1009 68%, #0e0704 100%)',
-                        borderRight: '2px solid rgba(254, 240, 138, 0.78)',
-                      }}
-                      className="w-1/2 h-full relative flex flex-col items-center justify-center p-3"
+                      style={{ transformOrigin: 'left center', backfaceVisibility: 'hidden' }}
+                      className="w-1/2 h-full relative"
                     >
-                      <div className="w-full h-[36%] rounded-t-[48px] border border-amber-300/50 mb-3 bg-gradient-to-b from-amber-400/15 to-transparent" />
-                      <div className="w-full h-[46%] rounded-none border border-amber-300/45 bg-gradient-to-b from-amber-500/10 to-transparent" />
-                      <div className="absolute right-2.5 top-[52%] w-2.5 h-8 bg-gradient-to-b from-yellow-100 via-amber-400 to-amber-700 shadow-[0_0_8px_rgba(251,191,36,0.65)]" />
+                      <svg viewBox="0 0 112 356" preserveAspectRatio="none" className="w-full h-full block">
+                        <defs>
+                          <linearGradient id="d31LeafL" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stopColor="#080608" />
+                            <stop offset="48%" stopColor="#171216" />
+                            <stop offset="86%" stopColor="#231a18" />
+                            <stop offset="100%" stopColor="#352414" />
+                          </linearGradient>
+                          <linearGradient id="d31TrimL" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stopColor="#fef08a" />
+                            <stop offset="45%" stopColor="#d97706" />
+                            <stop offset="100%" stopColor="#78350f" />
+                          </linearGradient>
+                          <radialGradient id="d31SunL" cx="100%" cy="100%" r="105%">
+                            <stop offset="0%" stopColor="rgba(253,224,71,0.34)" />
+                            <stop offset="60%" stopColor="rgba(217,119,6,0.08)" />
+                            <stop offset="100%" stopColor="rgba(0,0,0,0)" />
+                          </radialGradient>
+                        </defs>
+                        {/* Dark hammered obsidian-lacquer leaf */}
+                        <rect x="0" y="0" width="112" height="356" fill="url(#d31LeafL)" />
+                        {/* Subtle radial sunrise glow toward the center lock */}
+                        <rect x="0" y="0" width="112" height="190" fill="url(#d31SunL)" />
+
+                        {/* Outer gold edge trim */}
+                        <rect x="5" y="12" width="103" height="338" fill="none" stroke="url(#d31TrimL)" strokeWidth="2.4" opacity="0.88" />
+
+                        {/* Upper arched panel engraving + radiating sunburst clock rays */}
+                        <path
+                          d="M 16,162 L 16,86 C 16,46 52,22 108,22 L 108,162 Z"
+                          fill="rgba(12,8,10,0.65)"
+                          stroke="#d97706"
+                          strokeWidth="1.5"
+                        />
+                        <g stroke="rgba(253,224,71,0.42)" strokeWidth="1.15">
+                          <line x1="108" y1="162" x2="28" y2="62" />
+                          <line x1="108" y1="162" x2="54" y2="34" />
+                          <line x1="108" y1="162" x2="82" y2="24" />
+                          <line x1="108" y1="162" x2="18" y2="104" />
+                          <line x1="108" y1="162" x2="18" y2="138" />
+                        </g>
+                        {/* Subtle concentric arc matching lock medallion */}
+                        <path d="M 48,162 A 60,60 0 0 1 108,102" fill="none" stroke="#f59e0b" strokeWidth="1.3" opacity="0.7" />
+                        <path d="M 72,162 A 36,36 0 0 1 108,126" fill="none" stroke="#fef08a" strokeWidth="1.1" opacity="0.6" />
+
+                        {/* Mid crossrail gold divider bar */}
+                        <rect x="8" y="176" width="104" height="8" fill="#1b120e" stroke="url(#d31TrimL)" strokeWidth="1.2" />
+
+                        {/* Lower Art Deco carved rectangular coffer */}
+                        <rect x="16" y="198" width="88" height="138" fill="rgba(10,7,9,0.7)" stroke="#d97706" strokeWidth="1.5" />
+                        <rect x="24" y="206" width="72" height="122" fill="none" stroke="rgba(253,224,71,0.34)" strokeWidth="1.1" />
+                        <polyline points="24,328 60,214 96,328" fill="none" stroke="rgba(245,158,11,0.42)" strokeWidth="1.3" />
+                        <line x1="60" y1="206" x2="60" y2="328" stroke="rgba(253,224,71,0.3)" strokeWidth="1.1" />
+
+                        {/* Ornate riveted corner rosettes */}
+                        <circle cx="10" cy="180" r="2.2" fill="#fde047" />
+                        <circle cx="22" cy="346" r="2.2" fill="#f59e0b" />
+                        <circle cx="96" cy="346" r="2.2" fill="#f59e0b" />
+
+                        {/* Sculpted brass ring-handle knocker */}
+                        <circle cx="78" cy="236" r="10.5" fill="url(#d31TrimL)" stroke="#3b1d06" strokeWidth="1.2" />
+                        <circle cx="78" cy="236" r="4" fill="#1c1108" />
+                        <circle cx="78" cy="252" r="12" fill="none" stroke="url(#d31TrimL)" strokeWidth="3.2" />
+
+                        {/* Center seam inner gold bevel */}
+                        <line x1="111" y1="0" x2="111" y2="356" stroke="#fef08a" strokeWidth="2.2" />
+                      </svg>
                     </motion.div>
 
-                    {/* Right Panel */}
+                    {/* ===== RIGHT CARVED OBSIDIAN-GOLD DOOR LEAF (Mirrored Symmetry) ===== */}
                     <motion.div
                       initial={{ rotateY: 0 }}
-                      animate={isDoorOpen ? { rotateY: 112 } : { rotateY: 0 }}
+                      animate={isDoorOpen ? { rotateY: 116 } : { rotateY: 0 }}
                       transition={{ duration: 1.85, ease: [0.22, 0.8, 0.3, 1] }}
-                      style={{
-                        transformOrigin: 'right center',
-                        background:
-                          'linear-gradient(180deg, #1f140d 0%, #3b2010 26%, #1c1009 68%, #0e0704 100%)',
-                        borderLeft: '2px solid rgba(254, 240, 138, 0.78)',
-                      }}
-                      className="w-1/2 h-full relative flex flex-col items-center justify-center p-3"
+                      style={{ transformOrigin: 'right center', backfaceVisibility: 'hidden' }}
+                      className="w-1/2 h-full relative"
                     >
-                      <div className="w-full h-[36%] rounded-t-[48px] border border-amber-300/50 mb-3 bg-gradient-to-b from-amber-400/15 to-transparent" />
-                      <div className="w-full h-[46%] rounded-none border border-amber-300/45 bg-gradient-to-b from-amber-500/10 to-transparent" />
-                      <div className="absolute left-2.5 top-[52%] w-2.5 h-8 bg-gradient-to-b from-yellow-100 via-amber-400 to-amber-700 shadow-[0_0_8px_rgba(251,191,36,0.65)]" />
+                      <svg viewBox="0 0 112 356" preserveAspectRatio="none" className="w-full h-full block -scale-x-100">
+                        <defs>
+                          <linearGradient id="d31LeafR" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stopColor="#080608" />
+                            <stop offset="48%" stopColor="#171216" />
+                            <stop offset="86%" stopColor="#231a18" />
+                            <stop offset="100%" stopColor="#352414" />
+                          </linearGradient>
+                          <linearGradient id="d31TrimR" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stopColor="#fef08a" />
+                            <stop offset="45%" stopColor="#d97706" />
+                            <stop offset="100%" stopColor="#78350f" />
+                          </linearGradient>
+                          <radialGradient id="d31SunR" cx="100%" cy="100%" r="105%">
+                            <stop offset="0%" stopColor="rgba(253,224,71,0.34)" />
+                            <stop offset="60%" stopColor="rgba(217,119,6,0.08)" />
+                            <stop offset="100%" stopColor="rgba(0,0,0,0)" />
+                          </radialGradient>
+                        </defs>
+                        <rect x="0" y="0" width="112" height="356" fill="url(#d31LeafR)" />
+                        <rect x="0" y="0" width="112" height="190" fill="url(#d31SunR)" />
+                        <rect x="5" y="12" width="103" height="338" fill="none" stroke="url(#d31TrimR)" strokeWidth="2.4" opacity="0.88" />
+                        <path
+                          d="M 16,162 L 16,86 C 16,46 52,22 108,22 L 108,162 Z"
+                          fill="rgba(12,8,10,0.65)"
+                          stroke="#d97706"
+                          strokeWidth="1.5"
+                        />
+                        <g stroke="rgba(253,224,71,0.42)" strokeWidth="1.15">
+                          <line x1="108" y1="162" x2="28" y2="62" />
+                          <line x1="108" y1="162" x2="54" y2="34" />
+                          <line x1="108" y1="162" x2="82" y2="24" />
+                          <line x1="108" y1="162" x2="18" y2="104" />
+                          <line x1="108" y1="162" x2="18" y2="138" />
+                        </g>
+                        <path d="M 48,162 A 60,60 0 0 1 108,102" fill="none" stroke="#f59e0b" strokeWidth="1.3" opacity="0.7" />
+                        <path d="M 72,162 A 36,36 0 0 1 108,126" fill="none" stroke="#fef08a" strokeWidth="1.1" opacity="0.6" />
+                        <rect x="8" y="176" width="104" height="8" fill="#1b120e" stroke="url(#d31TrimR)" strokeWidth="1.2" />
+                        <rect x="16" y="198" width="88" height="138" fill="rgba(10,7,9,0.7)" stroke="#d97706" strokeWidth="1.5" />
+                        <rect x="24" y="206" width="72" height="122" fill="none" stroke="rgba(253,224,71,0.34)" strokeWidth="1.1" />
+                        <polyline points="24,328 60,214 96,328" fill="none" stroke="rgba(245,158,11,0.42)" strokeWidth="1.3" />
+                        <line x1="60" y1="206" x2="60" y2="328" stroke="rgba(253,224,71,0.3)" strokeWidth="1.1" />
+                        <circle cx="10" cy="180" r="2.2" fill="#fde047" />
+                        <circle cx="22" cy="346" r="2.2" fill="#f59e0b" />
+                        <circle cx="96" cy="346" r="2.2" fill="#f59e0b" />
+                        <circle cx="78" cy="236" r="10.5" fill="url(#d31TrimR)" stroke="#3b1d06" strokeWidth="1.2" />
+                        <circle cx="78" cy="236" r="4" fill="#1c1108" />
+                        <circle cx="78" cy="252" r="12" fill="none" stroke="url(#d31TrimR)" strokeWidth="3.2" />
+                        <line x1="111" y1="0" x2="111" y2="356" stroke="#fef08a" strokeWidth="2.2" />
+                      </svg>
                     </motion.div>
 
-                    {/* Glowing Central Keyhole */}
+                    {/* Breathing golden light bleeding cleanly through the center seam */}
                     {!isDoorOpen && (
-                      <div className="pointer-events-none absolute left-1/2 top-[52%] -translate-x-1/2 -translate-y-1/2 w-11 h-14 rounded-t-full border-2 border-amber-200/85 bg-neutral-950/95 flex flex-col items-center justify-center shadow-[0_0_24px_rgba(253,224,71,0.65)]">
-                        <div className="w-3.5 h-3.5 rounded-full bg-amber-300 shadow-[0_0_10px_#fde047]" />
-                        <div className="w-2 h-4 -mt-0.5 bg-amber-300" style={{ clipPath: 'polygon(15% 0%, 85% 0%, 100% 100%, 0% 100%)' }} />
-                      </div>
+                      <div
+                        className="pointer-events-none absolute left-1/2 top-0 bottom-0 w-[3px] -translate-x-1/2"
+                        style={{
+                          background:
+                            'linear-gradient(180deg, rgba(254,240,138,0.2) 0%, #fffbeb 48%, rgba(254,240,138,0.85) 100%)',
+                          boxShadow: '0 0 12px rgba(253,224,71,0.9)',
+                          animation: 'd31-seam-breathe 2.6s ease-in-out infinite',
+                        }}
+                      />
                     )}
                   </div>
+
+                  {/* ===== REGAL ASTROLABE LOCK MEDALLION (Straddles center seam until open!) ===== */}
+                  {!isDoorOpen && (
+                    <motion.div
+                      initial={{ scale: 0.9, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ duration: 0.45 }}
+                      className="pointer-events-none absolute left-1/2 top-[53.7%] -translate-x-1/2 -translate-y-1/2 z-30 w-[72px] h-[72px]"
+                      style={{ filter: 'drop-shadow(0 0 22px rgba(253,224,71,0.55))' }}
+                    >
+                      <svg viewBox="0 0 80 80" className="w-full h-full">
+                        <defs>
+                          <radialGradient id="d31Medallion" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stopColor="#2c190a" />
+                            <stop offset="68%" stopColor="#140c08" />
+                            <stop offset="100%" stopColor="#090606" />
+                          </radialGradient>
+                          <linearGradient id="d31RingGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stopColor="#fffbeb" />
+                            <stop offset="40%" stopColor="#f59e0b" />
+                            <stop offset="100%" stopColor="#78350f" />
+                          </linearGradient>
+                        </defs>
+                        <circle cx="40" cy="40" r="35" fill="url(#d31Medallion)" stroke="url(#d31RingGold)" strokeWidth="3.5" />
+                        <circle cx="40" cy="40" r="28" fill="none" stroke="rgba(253,224,71,0.5)" strokeWidth="1" strokeDasharray="3 4" />
+                        {/* 4 Cardinal engraved diamond points */}
+                        <polygon points="40,7 43,13 40,16 37,13" fill="#fef08a" />
+                        <polygon points="40,73 43,67 40,64 37,67" fill="#fef08a" />
+                        <polygon points="7,40 13,37 16,40 13,43" fill="#fef08a" />
+                        <polygon points="73,40 67,37 64,40 67,43" fill="#fef08a" />
+                        {/* Inner beveled ring & glowing keyhole */}
+                        <circle cx="40" cy="40" r="18" fill="#070507" stroke="url(#d31RingGold)" strokeWidth="2" />
+                        <circle cx="40" cy="35" r="5" fill="#fde047" style={{ filter: 'drop-shadow(0 0 6px #fef08a)' }} />
+                        <polygon points="37,39 43,39 45,51 35,51" fill="#fde047" style={{ filter: 'drop-shadow(0 0 6px #fef08a)' }} />
+                      </svg>
+                    </motion.div>
+                  )}
                 </motion.div>
 
                 {/* Summoned Golden Key: spawns out of nowhere -> spins 2-3 times -> snaps into lock ("THADAK!") */}
@@ -546,7 +849,7 @@ export default function Dec31FinalEnding({
                         ? { duration: 1.5, ease: [0.22, 0.85, 0.32, 1] }
                         : { duration: 0.25, ease: 'easeOut' }
                     }
-                    className="pointer-events-none absolute left-1/2 top-[52%] -translate-x-1/2 -translate-y-1/2 z-40"
+                    className="pointer-events-none absolute left-1/2 top-[53.7%] -translate-x-1/2 -translate-y-1/2 z-40"
                     style={{ filter: 'drop-shadow(0 0 24px rgba(254,240,138,0.9))' }}
                   >
                     <GoldenKey size={88} />

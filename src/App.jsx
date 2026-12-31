@@ -1324,7 +1324,7 @@ function App() {
   const handleTear = () => {
     if (tutorialState === 0 || tutorialState === 3 || tutorialState === 4) return false;
     if (tutorialState === 2 && tutorialTears >= 10) return false;
-    if (tutorialState === -1 && !isDevMode && missedDays <= 0) {
+    if (tutorialState === -1 && !isDevMode && !isDec31Card && missedDays <= 0) {
        return false;
     }
 
@@ -1567,7 +1567,7 @@ function App() {
     tutorialState === 4 || 
     doomsdaySeqPhase !== 'idle' ||
     (tutorialState === 2 && tutorialTears >= 10) || 
-    (tutorialState === -1 && !isDevMode && missedDays <= 0);
+    (tutorialState === -1 && !isDevMode && !isDec31Card && missedDays <= 0);
 
     const isTutorialActive = tutorialState !== -1 || !isSpecialEventsUnlocked;
     const isDec16Active = isDec16Card;
@@ -1576,7 +1576,7 @@ function App() {
     const isSharedDiwaliInTutorial = (tutorialState === 3 || tutorialState === 4) && pendingSharedDate && pendingSharedDate.getMonth() === 10 && pendingSharedDate.getDate() === 8;
     const pages = [0, 1, 2].map((i) => {
     const pageDate = addDays(calendarDate, i);
-    const isHiddenBehindDec16 = (isDec16Active || dec17EntranceActive || (isDec17Active && (!canSwipePastDec17 || doomsdaySeqPhase !== 'idle')) || isDec31TimeLoopCard) && i > 0;
+    const isHiddenBehindDec16 = (isDec16Active || dec17EntranceActive || (isDec17Active && (!canSwipePastDec17 || doomsdaySeqPhase !== 'idle')) || isDec31Card || isDec31TimeLoopCard) && i > 0;
     const isDiwaliDate = pageDate.getMonth() === 10 && pageDate.getDate() === 8;
     return {
       id: `${pageDate.getTime()}-${resetCount}`, 
@@ -2501,7 +2501,10 @@ function App() {
         hasKey={hasGandhiKey || isDevMode}
         isDarkMode={effectiveDarkMode}
         globalLang={globalLang}
-        onClose={() => setShowDec31Ending(false)}
+        onClose={() => {
+          setShowDec31Ending(false);
+          if (isDec31Card) setResetCount(c => c + 1);
+        }}
       />
 
       {/* Dec 31 New Year Time Loop Experience (safely preserved, accessible via Shift+N Dev Toolbox) */}
