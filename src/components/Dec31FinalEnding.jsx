@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Star, PartyPopper, Share2, Volume2, VolumeX } from 'lucide-react';
+import { Sparkles, Star, PartyPopper, Volume2, VolumeX } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import GoldenKey from './GoldenKey';
 
@@ -438,6 +438,18 @@ const DEFAULT_TURN_POSE = {
   rotateZ: 42,
   hideInHole: true,
 };
+
+// Crisp vector 4-point twinkling star SVG (slowly rotates in a seamless loop — zero emojis!)
+function RotatingStarSVG({ size = 14, color = '#fffbe6' }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className="block">
+      <path
+        d="M12 0 L14.4 9.6 L24 12 L14.4 14.4 L12 24 L9.6 14.4 L0 12 L9.6 9.6 Z"
+        fill={color}
+      />
+    </svg>
+  );
+}
 
 // Fresh sleek modern matte-black geometric chevron-ribbon pattern (clean, subtle, limited-edition metal card feel)
 function GoldenCardFoilPattern({ idPrefix = 'f', variant = 'front' }) {
@@ -1844,31 +1856,38 @@ export default function Dec31FinalEnding({
                         className="pointer-events-none absolute inset-y-0 w-24 z-10"
                       />
 
+                      {/* Natural slowly-rotating vector stars twinkling in a seamless loop (NO emojis!) */}
                       {[
-                        { l: '14%', t: '14%', s: 6, d: '0.0s', dur: '2.2s' },
-                        { l: '84%', t: '18%', s: 5, d: '0.6s', dur: '2.6s' },
-                        { l: '22%', t: '38%', s: 4, d: '1.1s', dur: '2.4s' },
-                        { l: '78%', t: '42%', s: 6, d: '0.3s', dur: '2.9s' },
-                        { l: '12%', t: '68%', s: 5, d: '1.5s', dur: '2.3s' },
-                        { l: '86%', t: '64%', s: 4, d: '0.9s', dur: '2.7s' },
-                        { l: '32%', t: '82%', s: 4, d: '1.8s', dur: '2.5s' },
-                        { l: '70%', t: '84%', s: 5, d: '0.4s', dur: '2.1s' },
-                        { l: '50%', t: '12%', s: 4, d: '1.3s', dur: '2.8s' },
-                        { l: '90%', t: '36%', s: 3.5, d: '2.0s', dur: '2.4s' },
-                      ].map((gl, idx) => (
-                        <span
+                        { l: '12%', t: '14%', s: 13, dur: 6.5, delay: 0 },
+                        { l: '18%', t: '40%', s: 10, dur: 7.4, delay: 0.9 },
+                        { l: '80%', t: '44%', s: 12, dur: 6.8, delay: 0.4 },
+                        { l: '12%', t: '72%', s: 11, dur: 7.8, delay: 1.3 },
+                        { l: '84%', t: '70%', s: 10, dur: 6.2, delay: 0.7 },
+                        { l: '30%', t: '86%', s: 9, dur: 8.2, delay: 1.6 },
+                        { l: '70%', t: '86%', s: 11, dur: 7.0, delay: 0.2 },
+                        { l: '48%', t: '11%', s: 9, dur: 7.6, delay: 1.1 },
+                      ].map((st, idx) => (
+                        <motion.span
                           key={idx}
                           style={{
-                            left: gl.l,
-                            top: gl.t,
-                            width: gl.s,
-                            height: gl.s,
-                            background: 'radial-gradient(circle, #ffffff 0%, #fef08a 55%, transparent 100%)',
-                            boxShadow: '0 0 10px rgba(255,255,255,0.95), 0 0 18px rgba(255,215,0,0.85)',
-                            animation: `d31-sparkle ${gl.dur} ease-in-out ${gl.d} infinite`,
+                            left: st.l,
+                            top: st.t,
+                            filter: 'drop-shadow(0 0 6px rgba(255,255,255,0.9)) drop-shadow(0 0 10px rgba(255,215,0,0.75))',
                           }}
-                          className="pointer-events-none absolute rounded-full z-10"
-                        />
+                          animate={{
+                            rotate: 360,
+                            opacity: [0.35, 1, 0.35],
+                            scale: [0.85, 1.15, 0.85],
+                          }}
+                          transition={{
+                            rotate: { repeat: Infinity, duration: st.dur, ease: 'linear' },
+                            opacity: { repeat: Infinity, duration: st.dur * 0.45, delay: st.delay, ease: 'easeInOut' },
+                            scale: { repeat: Infinity, duration: st.dur * 0.45, delay: st.delay, ease: 'easeInOut' },
+                          }}
+                          className="pointer-events-none absolute z-10 inline-flex"
+                        >
+                          <RotatingStarSVG size={st.s} color="#fffbe6" />
+                        </motion.span>
                       ))}
 
                       <div className="flex flex-col items-center gap-1 w-full mt-4 z-20">
@@ -1880,19 +1899,41 @@ export default function Dec31FinalEnding({
                         </p>
                       </div>
 
-                      {/* Subtle corner golden jikna / star sparkles */}
-                      <motion.span className="pointer-events-none absolute top-6 left-5 text-[#fff9d6] drop-shadow-[0_0_8px_rgba(255,255,255,0.9)] z-10" animate={{ opacity: [0.35, 1, 0.35], scale: [0.85, 1.2, 0.85] }} transition={{ repeat: Infinity, duration: 2.1, ease: 'easeInOut' }}>
-                        <Sparkles size={18} />
-                      </motion.span>
-                      <motion.span className="pointer-events-none absolute top-14 right-6 text-[#fff9d6] drop-shadow-[0_0_8px_rgba(255,255,255,0.9)] z-10" animate={{ opacity: [1, 0.35, 1], scale: [1.1, 0.82, 1.1] }} transition={{ repeat: Infinity, duration: 2.7, ease: 'easeInOut' }}>
-                        <Star size={14} fill="currentColor" />
-                      </motion.span>
-                      <motion.span className="pointer-events-none absolute bottom-12 left-6 text-[#fff9d6] drop-shadow-[0_0_8px_rgba(255,255,255,0.9)] z-10" animate={{ opacity: [0.45, 1, 0.45], scale: [0.85, 1.18, 0.85] }} transition={{ repeat: Infinity, duration: 2.4, ease: 'easeInOut' }}>
-                        <Star size={13} fill="currentColor" />
-                      </motion.span>
-                      <motion.span className="pointer-events-none absolute bottom-10 right-5 text-[#fff9d6] drop-shadow-[0_0_8px_rgba(255,255,255,0.9)] z-10" animate={{ opacity: [0.35, 1, 0.35], scale: [0.9, 1.24, 0.9] }} transition={{ repeat: Infinity, duration: 1.9, ease: 'easeInOut' }}>
-                        <Sparkles size={20} />
-                      </motion.span>
+                      {/* Special Corner SHARE Star — uniquely glowing, pulsing halo in top-right corner like every other special card! */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleShareFinale();
+                        }}
+                        aria-label="Share New Year 2027 card"
+                        className="absolute top-3.5 right-3.5 z-30 w-10 h-10 flex items-center justify-center cursor-pointer focus:outline-none"
+                      >
+                        <motion.span
+                          className="absolute inset-0 rounded-full border border-white/80"
+                          animate={{ scale: [0.75, 1.35], opacity: [0.85, 0] }}
+                          transition={{ repeat: Infinity, duration: 1.7, ease: 'easeOut' }}
+                        />
+                        <motion.span
+                          className="relative inline-flex items-center justify-center"
+                          animate={{
+                            scale: [1, 1.22, 1],
+                            rotate: [0, 18, -18, 0],
+                          }}
+                          transition={{ repeat: Infinity, duration: 2.1, ease: 'easeInOut' }}
+                          style={{
+                            filter: 'drop-shadow(0 0 8px rgba(255,255,255,1)) drop-shadow(0 0 16px rgba(255,235,120,0.95))',
+                          }}
+                        >
+                          <Star size={22} className="text-white" fill="#fffdf0" stroke="#78350f" strokeWidth={1.3} />
+                        </motion.span>
+                      </button>
+
+                      {shareCopied && (
+                        <div className="pointer-events-none absolute top-14 right-3 z-30 px-2.5 py-1 rounded-full bg-[#1a1003]/95 border border-amber-200/70 text-[#fff3a1] text-[9px] font-bold tracking-wider uppercase shadow-lg">
+                          Link Copied!
+                        </div>
+                      )}
 
                       <motion.div
                         className="flex flex-col items-center justify-center w-full my-auto z-20"
@@ -2003,16 +2044,6 @@ export default function Dec31FinalEnding({
                 className="fixed top-5 right-5 z-30 w-10 h-10 rounded-full bg-black/55 border border-amber-300/45 text-amber-200 hover:bg-black/75 flex items-center justify-center backdrop-blur-sm cursor-pointer transition active:scale-95"
               >
                 {ambienceMuted ? <VolumeX size={17} /> : <Volume2 size={17} />}
-              </button>
-
-              {/* Sleek Golden Share Button */}
-              <button
-                type="button"
-                onClick={handleShareFinale}
-                className="relative z-20 mt-7 px-6 py-2.5 rounded-full bg-gradient-to-r from-[#fef08a] via-[#f5c43a] to-[#d99a14] text-[#2a1503] border border-[#fff7c2] shadow-[0_10px_28px_rgba(245,196,58,0.35)] text-[11px] font-black tracking-[0.2em] uppercase flex items-center gap-2 cursor-pointer transition hover:brightness-105 active:scale-95"
-              >
-                <Share2 size={14} />
-                <span>{shareCopied ? 'Link Copied!' : 'Share'}</span>
               </button>
             </motion.div>
           )}
