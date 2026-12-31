@@ -113,25 +113,85 @@ const playKeyInsertClick = () => {
   } catch {}
 };
 
-const playKeyTurnGrind = () => {
+// Multi-click realistic brass vault tumbler clicks (rises slightly in pitch on every quarter-turn!)
+const playLockQuarterClick = (stepIdx = 0) => {
   try {
     const ctx = getAudioCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
-    [0, 0.16, 0.32, 0.48].forEach((offset, i) => {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(220 + i * 50, now + offset);
-      osc.frequency.exponentialRampToValueAtTime(105, now + offset + 0.06);
-      g.gain.setValueAtTime(0.048, now + offset);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.08);
-      osc.connect(g);
-      g.connect(ctx.destination);
-      osc.start(now + offset);
-      osc.stop(now + offset + 0.09);
-    });
+    // Crisp metallic noise tick
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.045), ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.0);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1100 + stepIdx * 85, now);
+    bp.Q.setValueAtTime(2.6, now);
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.16, now);
+    ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.042);
+    src.connect(bp);
+    bp.connect(ng);
+    ng.connect(ctx.destination);
+    src.start(now);
+
+    // Tight spring bolt click tone
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(300 + stepIdx * 24, now);
+    osc.frequency.exponentialRampToValueAtTime(120, now + 0.05);
+    g.gain.setValueAtTime(0.085, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.07);
   } catch {}
+};
+
+// Silky metallic air whoosh when flicking/spinning the golden 2027 card
+const playCardSpinWhoosh = (speed = 500) => {
+  try {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const intensity = Math.min(1, Math.max(0.25, Math.abs(speed) / 900));
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.42), ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      const t = i / d.length;
+      d[i] = (Math.random() * 2 - 1) * Math.sin(t * Math.PI);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(420, now);
+    bp.frequency.exponentialRampToValueAtTime(1250 + intensity * 700, now + 0.16);
+    bp.frequency.exponentialRampToValueAtTime(360, now + 0.4);
+    bp.Q.setValueAtTime(1.4, now);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.095 * intensity, now + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.41);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(ctx.destination);
+    src.start(now);
+  } catch {}
+};
+
+const playKeyTurnGrind = () => {
+  // Schedules crisp quarter-turn tumbler clicks across all 9 steps (0° → 810°)
+  for (let i = 0; i < 9; i++) {
+    setTimeout(() => {
+      playLockQuarterClick(i);
+      if (navigator.vibrate) navigator.vibrate(8);
+    }, i * 250 + 40);
+  }
 };
 
 // Crisp heavy two-stage metallic "THA-DAK!" vault latch unlock sound
@@ -511,17 +571,17 @@ export default function Dec31FinalEnding({
         if (navigator.vibrate) navigator.vibrate(14);
       });
       q(2750, () => {
-        // 4) From the vertical inserted edge, visibly rotates clockwise RIGHT to horizontal (—)!
+        // 4) Key clicks clockwise 9 quarter-turns inside the keyhole (| → — → | → — ... ending at 810° —)!
         setStage('key_turn');
         playKeyTurnGrind();
       });
-      q(3650, () => {
+      q(5150, () => {
         // 5) Unmistakable two-stage heavy "THA-DAK!" bolt unlock snap!
         setStage('key_thadak');
         playThadakUnlock();
         if (navigator.vibrate) navigator.vibrate([52, 26, 38]);
       });
-      q(4150, openPortal);
+      q(5650, openPortal);
     } else {
       openPortal();
     }
@@ -663,6 +723,9 @@ export default function Dec31FinalEnding({
   };
   const handleCardPointerUp = () => {
     spinDragRef.current.active = false;
+    if (Math.abs(spinVelRef.current) > 120) {
+      playCardSpinWhoosh(spinVelRef.current);
+    }
   };
 
   const sparkles = useMemo(
@@ -1277,7 +1340,16 @@ export default function Dec31FinalEnding({
                           ? { x: 0, y: 0, scale: 0.82, rotateZ: 0, opacity: 1 }
                           : stage === 'key_insert'
                           ? { x: 0, y: 0, scale: 0.68, rotateZ: 0, opacity: 1 }
-                          : { x: 0, y: 0, scale: 0.68, rotateZ: 90, opacity: 1 }
+                          : {
+                              x: 0,
+                              y: 0,
+                              scale: 0.68,
+                              rotateZ:
+                                stage === 'key_turn'
+                                  ? [0, 90, 180, 270, 360, 450, 540, 630, 720, 810]
+                                  : 810,
+                              opacity: 1,
+                            }
                       }
                       transition={
                         stage === 'key_intro'
@@ -1286,7 +1358,9 @@ export default function Dec31FinalEnding({
                           ? { duration: 0.58, ease: [0.32, 0.08, 0.25, 1] }
                           : stage === 'key_insert'
                           ? { duration: 0.36, ease: 'easeOut' }
-                          : { duration: 0.82, ease: [0.32, 0.08, 0.25, 1] }
+                          : stage === 'key_turn'
+                          ? { duration: 2.35, ease: 'easeInOut' }
+                          : { duration: 0.18, ease: 'easeOut' }
                       }
                       style={{
                         width: '100%',
